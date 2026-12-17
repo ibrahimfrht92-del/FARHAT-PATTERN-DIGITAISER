@@ -1,0 +1,174 @@
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+let page='home',settings,list=[],poll,selected=[],notice
+function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(notice);notice=setTimeout(()=>$('toast').hidden=true,6000)}
+window.onunhandledrejection=e=>toast(e.reason.message)
+async function api(action,data={}){
+ let r=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-Farahat':'1'},body:JSON.stringify(data)})
+ if(!r.ok)throw Error((ar?'تعذّر التنفيذ • ':'')+await r.text())
+ return r.json()
+}
+const pages={
+ home:[L('Dashboard','الرئيسية'),'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
+ new:[L('New digitization','رقمنة جديدة'),'M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M7 12h10M12 7v10'],
+ process:[L('Image processing','معالجة الصور'),'M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6M6 15v6'],
+ editor:[L('Pattern editor','محرر الباترون'),'M5 5l14 3-4 12L5 5M3 3h4v4H3zm14 3h4v4h-4zm-4 12h4v4h-4z'],
+ quality:[L('Quality inspection','فحص الجودة'),'M10 3a7 7 0 1 0 .01 0M15 15l6 6M7 10l2 2 4-4'],
+ library:[L('Pattern library','مكتبة الباترونات'),'M2 6h8l2 2h10v12H2zM2 11h20'],
+ export:[L('Export center','مركز التصدير'),'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5'],
+ board:[L('Calibration board','لوحة المعايرة'),'M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18'],
+ camera:[L('Camera calibration','معايرة الكاميرا'),'M2 7h5l2-3h6l2 3h5v13H2zM12 9a4 4 0 1 0 .01 0'],
+ settings:[L('Settings','الإعدادات'),'M12 3v3m0 12v3M3 12h3m12 0h3M12 6a6 6 0 1 0 .01 0M12 10a2 2 0 1 0 .01 0']
+}
+function icon(k){return `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="${pages[k][1]}"/></svg>`}
+const btn=(k,title=pages[k][0],cls='')=>`<button class="${cls}" onclick="go('${k}')">${icon(k)}${title}</button>`
+function shell(html){
+ document.body.className=localStorage.theme||''
+ $('app').innerHTML=`<nav><div class="brand" dir="ltr"><svg width="34" height="38" viewBox="0 0 34 38" fill="currentColor"><path d="M1 36V2H34L28 10H10V26ZM14 14H26L20 22H14Z"/></svg><div>FARAHAT<small>PATTERN DIGITIZER</small></div></div>
+ ${Object.keys(pages).map(k=>(k==='home'?`<h4>${L('WORKSPACE','مساحة العمل')}</h4>`:k==='board'?`<h4>${L('CONFIGURATION','التهيئة')}</h4>`:'')+btn(k,pages[k][0],k===page?'on':'')).join('')}
+ <footer>V1.0 • ${L('Engineering preview','نسخة تجريبية')}</footer></nav>
+ <main><header><b>${pages[page][0]}</b><span class="grow"></span><small class="live">● &nbsp;${L('Local workspace','مساحة محلية')}</small><button onclick="language()">${L('العربية','English')}</button><button onclick="theme()" title="Theme">◐</button></header><div class="content ${page==='editor'?'full':''}">${html}</div></main>`
+}
+function theme(){document.body.className=localStorage.theme=document.body.className?'':'light'}
+function stats(m){return `<h3 dir="ltr">${m.width.toFixed(2)} × ${m.height.toFixed(2)} mm</h3><div dir="ltr" class="mono">${m.area.toFixed(1)} mm² &nbsp; P ${m.perimeter.toFixed(2)} mm<br>Hausdorff ≈ ${m.hausdorff.toFixed(3)} mm</div>`}
+function thumb(a){
+ let [x,y,u,v]=a.bounds
+ return `<svg class="thumb" viewBox="${x-8} ${y-8} ${u-x+16} ${v-y+16}"><path d="${a.preview.map(p=>'M'+p.join(' ')+'Z').join(' ')}" fill-rule="evenodd" vector-effect="non-scaling-stroke"/></svg>`
+}
+async function loadPart(id){openPart(await api('get',{id}))}
+function cards(items){
+ return items.map(a=>`<article><button class="tile" onclick="loadPart('${a.id}')">${thumb(a)}<strong>${esc(a.name)}</strong><small>${a.width.toFixed(1)} × ${a.height.toFixed(1)} mm • v${a.version}</small></button><div class="row"><small>${state(a.status)}</small><span class="grow"></span><input type="checkbox" aria-label="Select" value="${a.id}" class="pick"></div></article>`).join('')
+}
+function state(s){return ({reviewed:L('Reviewed','تمت المراجعة'),dimensions_passed:L('Two dimensions passed','نجح فحص بُعدين'),failed:L('Check failed','فشل الفحص'),unverified:L('Unverified','غير متحقق')})[s]}
+function home(){
+ let live=list.filter(a=>!a.archived)
+ shell(`<div class="hero"><div><div class="tag">01 &nbsp; / &nbsp; ${L('DIGITIZATION','الرقمنة')}</div><h1>${L('Digitize a pattern','رقمنة باترون')}</h1><p>${L('Import an overhead board photograph to extract editable contours in millimeters.','استورد صورة علوية للوحة لاستخراج حدود قابلة للتحرير بالمليمتر.')}</p><div class="row">${btn('new',L('Import photos','استيراد صور'),'primary')}<button onclick="sample()">▷ &nbsp; ${L('Run synthetic sample','تجربة صورة اصطناعية')}</button></div></div>
+ <svg class="figure" viewBox="0 0 380 240" fill="none" stroke="currentColor"><defs><pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 16V0H16" opacity=".22"/></pattern></defs><rect width="380" height="240" fill="url(#grid)"/>
+ <g transform="translate(45 38) rotate(-8 150 80)"><path d="M15 22Q80 2 140 12L145 19L150 12Q250 14 275 36L290 128Q225 162 165 142Q104 123 26 148L0 96Z" fill="currentColor" fill-opacity=".12" stroke-width="2"/><path d="M22 30Q85 9 150 21Q245 24 267 42L280 123Q223 150 165 133Q100 114 31 136L10 95Z" stroke-dasharray="6 4"/><path d="M80 80H210l-10 -6m10 6-10 6M0 162v18m0-9h290m0-9v18M302 36h16m-8 0v92m-8 0h16"/>${[[15,22],[140,12],[145,19],[150,12],[275,36],[290,128],[165,142],[26,148],[0,96]].map(([x,y])=>`<rect x="${x-3}" y="${y-3}" width="6" height="6" fill="#16252b"/>`).join('')}</g></svg></div>
+ <div class="summary">${[[L('Active patterns','الباترونات'),live.length],[L('Board • mm','اللوحة • مم'),'1500 × 1500'],[L('Camera profile','ملف الكاميرا'),esc(settings.profile?.name||L('No profile','دون معايرة'))]].map(([k,v])=>`<section><small>${k}</small><h2>${v}</h2></section>`).join('')}</div>
+ <div class="row"><h2>${L('Recent patterns','آخر الباترونات')}</h2><span class="grow"></span>${btn('library')}</div>
+ ${live.length?`<div class="cards">${cards(live.slice(0,4))}</div>`:`<div class="empty">${icon('library')} ${L('Processed patterns will appear here.','ستظهر القطع هنا بعد المعالجة.')}</div>`}`)
+}
+async function sample(){await importFiles([await (await fetch('/sample')).blob()])}
+async function importFiles(files){
+ stop=false
+ for(let f of files){await send(f,'/upload');if(stop)return}
+ go('process')
+}
+function acquire(){
+ shell(`<div class="cols"><section id="drop"><h2>${L('Original photographs','الصور الأصلية')}</h2><p>JPEG • PNG • TIFF &nbsp; / &nbsp; 40 MiB • 50 MP</p><input id="files" type="file" accept="image/*" multiple onchange="importFiles(this.files)"><p>${L('Drop files here or select a folder','اسحب الصور هنا أو اختر مجلداً')}</p><input type="file" webkitdirectory multiple onchange="importFiles([...this.files].filter(f=>/image/.test(f.type)))"><progress id="progress" max="1"></progress><button onclick="stop=true;transfer?.abort()">${L('Cancel transfer','إلغاء النقل')}</button></section>
+ <section><h2>${L('Phone upload','رفع من الهاتف')}</h2><p>${L('Trusted local Wi-Fi only • HTTP • 10 min. Enter laptop IPv4.','شبكة محلية موثوقة فقط • اتصال غير مشفر لعشر دقائق. أدخل عنوان الحاسوب.')}</p><input id="ip" placeholder="192.168.1.20"><button onclick="phone($('ip').value)">QR</button><button onclick="phone('')">${L('Revoke','إلغاء الرابط')}</button><div id="qr"></div></section></div><section><h3>${L('Capture guide','إرشادات التصوير')}</h3><p>${guide}</p>${btn('process')}</section>`)
+ $('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();importFiles(e.dataTransfer.files)}
+}
+async function phone(address){let r=await api('phone',{address});$('qr').innerHTML=r.url?`<img width="200" src="data:image/png;base64,${r.qr}"><small>${esc(r.url)}</small>`:''}
+async function processing(){
+ shell('<div id="queue"></div>')
+ async function update(){
+ let jobs=await (await fetch('/jobs')).json()
+ if(!$('queue'))return
+ $('queue').innerHTML=Object.entries(jobs).reverse().map(([k,j])=>`<section><div class="row"><b class="mono">${k.slice(0,8)}</b> ${ar?({queued:'انتظار',inspect:'فحص',calibrate:'معايرة',trace:'تتبع',store:'حفظ',done:'اكتمل',error:'تعذرت المعالجة'})[j.state]:j.state} ${esc(j.reason)} ${!['done','error'].includes(j.state)?`<button onclick="api('cancel',{job:'${k}'})">×</button>`:''}</div>${inspection({...j,job:k})}<div class="row">${j.ids.map((id,i)=>`<button onclick="loadPart('${id}')">${L('Edit piece','تحرير القطعة')} ${i+1} ↗</button>`).join('')}</div></section>`).join('')||btn('new')
+ }
+ await update();poll=setInterval(update,1500)
+}
+const formats=['dxf','svg','pdf','a4','a3','json','png']
+function links(board=false){
+ return formats.filter(f=>!board||!['png','dxf'].includes(f)).map(f=>`<button onclick="downloadFile('${f}',${board})">${f.toUpperCase()}</button>`).join('')
+}
+async function downloadFile(fmt,b){
+ await chain
+ let url=b?'/board/'+fmt:'/export/'+fmt+'?dpi='+$('dpi').value+selected.map(id=>'&id='+id).join('')
+ let r=await fetch(url)
+ if(!r.ok)throw Error(await r.text())
+ let a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=(b?'board':'pattern')+'.'+(!b&&selected.length>1?'zip':['a3','a4'].includes(fmt)?'pdf':fmt);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+function board(){
+ shell(`<section><h2>1500 × 1500 mm • ArUco 4×4</h2><p>${L('Preliminary only. Print at actual size. Measure before use. Edit size and centers in mm. Enter actual width, height, references, deviations and measured marker corners by ID, clockwise from top left.','تصميم أولي. اطبع بالحجم الفعلي وقس اللوحة. عدّل حجم العلامة ومراكز العلامات بالمليمتر. أدخل العرض والارتفاع الفعليين والمراجع والانحرافات وزوايا كل علامة مقاسة بترتيب عقارب الساعة من أعلى اليسار.')}</p><div class="row">${links(true)}</div><textarea id="config">${esc(JSON.stringify(settings.board,null,2))}</textarea><button class="primary" onclick="saveSettings({board:JSON.parse($('config').value),profile:null})">${L('Save and deselect lens','حفظ وإلغاء اختيار العدسة')}</button></section>`)
+}
+async function saveSettings(d){settings=await api('settings',Object.assign({},settings,d));toast(L('Saved','تم الحفظ'))}
+function camera(){
+ shell(`<section><h2>${L('Lens profiles','ملفات العدسات')}</h2><p>${L('8–25 views of the empty board at different tilts about both axes. Match lens, crop, resolution and mode.','٨ إلى ٢٥ صورة للوحة فارغة بميل مختلف حول المحورين. طابق العدسة والقص والدقة والوضع.')}</p><select id="profiles" onchange="saveSettings({profile:settings.profiles[this.value]||null})"><option value="">—</option>${settings.profiles.map((p,i)=>`<option value="${i}" ${p.name===settings.profile?.name?'selected':''}>${esc(p.name)} • RMS ${p.rms_px.toFixed(3)} px</option>`).join('')}</select><input id="lens" placeholder="Camera / lens / mode"><input type="file" multiple id="views"><progress max="1" id="progress"></progress><button class="primary" onclick="calibrate()">${L('Calibrate','معايرة')}</button></section>`)
+}
+async function calibrate(){
+ stop=false
+ let files=[],name=$('lens').value
+ if(!name||settings.profiles.some(p=>p.name===name))throw Error(L('Unique name required','اختر اسماً فريداً'))
+ for(let f of $('views').files)files.push((await send(f,'/upload?camera=1')).source)
+ let profile=await api('camera',{files,name})
+ await saveSettings({profile,profiles:[...settings.profiles,profile]});camera()
+}
+function preferences(){
+ shell(`<section><h2>${L('Tracing','التتبع')}</h2><label>${L('Paper brightness threshold','عتبة سطوع الورق')}<input id="threshold" type="number" value="${settings.threshold}"></label><label>${L('Polyline tolerance • mm','سماحية التقريب • مم')}<input id="t" type="number" step=".1" value="${settings.t}"></label><button onclick="saveSettings({threshold:+$('threshold').value,t:+$('t').value})">${L('Save','حفظ')}</button></section><section><a href="/backup">${L('Download full backup','تنزيل نسخة احتياطية كاملة')} ZIP</a></section>`)
+}
+const fields={make:['Manufacturer','الشركة'],model:['Model','الطراز'],year:['Year','السنة'],generation:['Generation','الجيل'],seat:['Seat','المقعد'],component:['Component','المكوّن'],side:['Side','الجانب'],material:['Material','الخامة'],notes:['Notes','ملاحظات']}
+function library(){
+ shell(`<div class="row"><input id="search" oninput="filter()" placeholder="${L('Search name or metadata','ابحث في الاسم أو البيانات')}"><label><input type="checkbox" id="archive" onchange="filter()">${L('Archived','الأرشيف')}</label><label><input type="checkbox" id="sort" onchange="filter()">A–Z</label>${btn('export')}</div><div id="results" class="cards"></div>`)
+ filter()
+}
+function filter(){
+ const q=$('search').value.toLowerCase()
+ let results=list.filter(a=>a.archived===$('archive').checked&&JSON.stringify([a.name,a.id,a.source,a.status,a.meta]).toLowerCase().includes(q))
+ if($('sort').checked)results.sort((a,b)=>a.name.localeCompare(b.name))
+ $('results').innerHTML=cards(results)||L('No matches','لا نتائج')
+}
+async function quality(){
+ let a=part,m=a.metrics,c=a.calibration,v=await api('versions',{id:a.id})
+ shell(`<div class="cols"><section><h2>${esc(a.name)}</h2>${stats(m)}<p>${state(m.status)} • ${L('Check flat, axis-aligned extents independently. Perimeter includes holes.','تحقق مستقلاً من الامتداد على المحورين. يشمل المحيط الفتحات.')}</p>
+ ${['width','height','limit'].map((k,i)=>`<label>${L(['Width','Height','Allowed error'][i],['العرض','الارتفاع','الخطأ المسموح'][i])} mm<input type="number" id="${k}" value="${esc(a.physical?.[k])}"></label>`).join('')}
+ <label><input type="checkbox" id="review" ${a.reviewed?'checked':''}>${L('I reviewed all edges and separation','راجعت الحدود وانفصال القطع')}</label>
+ ${m.delta?`<p>Δ ${m.delta.map(x=>x.toFixed(3))} mm • MAE ${m.mae.toFixed(3)} • RMS ${m.rms.toFixed(3)}</p>`:''}
+ <h3>${L('Capture','التصوير')}</h3><p>${esc(c.profile?.name||L('No lens correction','دون تصحيح العدسة'))} • ${c.px_mm.toFixed(2)} px/mm<br>${L('Held-out RMS / max','جذر متوسط المربعات / الأقصى لنقاط الفحص')} ${c.check_rms.toFixed(3)} / ${c.check_max.toFixed(3)} mm</p>
+ <details><summary>${L('Calibration data','بيانات المعايرة')}</summary><pre>${esc(JSON.stringify(c,null,2))}</pre></details>
+ <button onclick="api('duplicate',{id:part.id}).then(d=>loadPart(d.id))">${L('Duplicate','تكرار')}</button> <a href="/original/${a.id}">${L('Download original','تنزيل الأصل')}</a>
+ <p>${L('Version history','سجل النسخ')}</p><select id="version">${v.map(n=>`<option>${n}</option>`).join('')}</select><button onclick="restoreVersion()">${L('Restore as new version','استعادة كنسخة جديدة')}</button>
+ </section><section>${Object.entries(fields).map(([k,n])=>`<label>${L(...n)}<input id="${k}" value="${esc(a.meta[k])}"></label>`).join('')}
+ <label><input type="checkbox" id="archived" ${a.archived?'checked':''}>${L('Archive','أرشفة')}</label>
+ <div class="row"><button class="primary" onclick="review()">${L('Save review','حفظ المراجعة')}</button>${btn('export')}</div></section></div>`)
+}
+async function restoreVersion(){
+ let a=await api('get',{id:part.id,version:+$('version').value})
+ a.physical??={};a.reviewed??=false;a.offset??=0
+ await api('save',a);loadPart(a.id)
+}
+async function review(){
+ let d=copy(part);d.reviewed=$('review').checked;d.archived=$('archived').checked
+ d.physical=Object.fromEntries(['width','height','limit'].map(k=>[k,+$(k).value]))
+ for(let k in fields)d.meta[k]=$(k).value
+ await api('save',d);part=await api('get',{id:d.id});quality()
+}
+function exportsPage(){
+ shell(`<section><h2>${selected.length} • ${L('Saved patterns','باترونات محفوظة')}</h2><p>${L('Check geometry before cutting. Print at 100% with fit disabled. Measure the 100 mm ruler. PNG is preview only.','راجع الحدود قبل القص. اطبع بنسبة ١٠٠٪ دون ملاءمة وقس مسطرة ١٠٠ مم. الصورة للمعاينة فقط.')}</p>
+ <label>PNG DPI<input type="number" id="dpi" value="96"></label><div class="row">${links()}</div></section><div class="cards">${cards(list.filter(a=>selected.includes(a.id)))}</div>`)
+}
+async function go(k){
+ clearInterval(poll);await chain
+ if(part?.invalid&&page==='editor'){toast(L('Undo or fix invalid edit first','صحح التعديل أو تراجع عنه أولاً'));return}
+ let ids=[...document.querySelectorAll('.pick:checked')].map(e=>e.value)
+ if(k==='export')selected=ids.length?ids:part?[part.id]:[]
+ if((['quality','editor'].includes(k)&&!part)||(k==='export'&&!selected.length)){toast(L('Open or select a pattern first','افتح أو اختر باترون أولاً'));k='library'}
+ settings=await api('settings')
+ if(['home','library','export'].includes(k))list=await api('list')
+ page=k
+ return ({home,new:acquire,process:processing,editor,quality,library,export:exportsPage,board,camera,settings:preferences})[k]()
+}
+go('home')
+async function repair(job){
+ clearInterval(poll)
+ const j=(await (await fetch('/jobs')).json())[job],b=j.settings.board
+ let strokes=structuredClone(j.settings.strokes||[]),drawing=false
+ shell(`<div class="row"><button id="fg" class="on">${L('Paper','ورق')}</button><button id="bg">${L('Board','لوحة')}</button><input id="size" type="range" min="1" max="50" value="6"> mm<button id="back">↶</button><button class="primary" id="apply">${L('Trace new copies','تتبّع نسخاً جديدة')}</button></div><small>${L('Paint only visible evidence. Manual masks override the shadow guard.','حدّد المناطق المرئية فقط. التعديل اليدوي يتجاوز فحص الظل.')}</small>
+ <svg id="mask" style="width:100%;height:68vh;touch-action:none;cursor:crosshair" viewBox="0 0 ${b.width} ${b.height}"><image href="/image/${job}" width="${b.width}" height="${b.height}" preserveAspectRatio="none"/><g id="ink"></g></svg>`)
+ let svg=$('mask')
+ const paint=()=>$('ink').innerHTML=strokes.map(([points,d,f])=>`<polyline stroke="${f?'#3ecbaa':'#ff6744'}" opacity=".7" stroke-linecap="round" fill="none" points="${points.join(' ')}" stroke-width="${d}"/>`).join('')
+ const point=e=>{let p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return [Math.max(0,Math.min(b.width,p.x)),Math.max(0,Math.min(b.height,p.y))]}
+ $('fg').onclick=$('bg').onclick=e=>{for(let k of ['fg','bg'])$(k).classList.toggle('on',k===e.target.id)}
+ svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);drawing=true;strokes.push([[point(e),point(e)],+$('size').value,$('fg').classList.contains('on')]);paint()}
+ svg.onpointermove=e=>{if(drawing){strokes.at(-1)[0].push(point(e));paint()}}
+ svg.onpointerup=svg.onpointercancel=()=>drawing=false
+ $('back').onclick=()=>{strokes.pop();paint()}
+ $('apply').onclick=async()=>{await api('repair',{job,strokes});go('process')}
+ paint()
+}
+function inspection(j){
+ if(!j.rectified)return ''
+ let i=j.inspection
+ return `<small>${i.shape.join(' × ')} • ${L('Focus','التركيز')} ${i.focus.toFixed(1)} • ${L('Contrast','التباين')} ${i.contrast.toFixed(1)} • ${i.warnings.length?L('Warnings','تنبيهات')+' '+i.warnings.map(w=>ar?({lens:'غياب معايرة العدسة',markers:'علامات ناقصة',blur:'ضبابية',exposure:'تعريض'})[w]:w).join(', '):L('Inspection passed','تم الفحص')}</small> <button onclick="repair('${j.job}')">${L('Correct mask','تعديل القناع')}</button>`
+}

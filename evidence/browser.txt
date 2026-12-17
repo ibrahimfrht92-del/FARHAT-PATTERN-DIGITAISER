@@ -1,0 +1,3 @@
+PASS phone viewport transfer and processing
+JS errors []
+PASS synthetic import, editor measurement, mirror autosave, failed dimension check, DXF, RTL navigation, SHA256

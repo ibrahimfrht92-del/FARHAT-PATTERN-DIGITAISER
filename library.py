@@ -1,0 +1,116 @@
+import sqlite3,json,os,uuid,zipfile,time,threading
+from pathlib import Path
+from contextlib import contextmanager
+from calibration import default,corners
+from geometry import evaluate,polygon
+root=Path(os.environ.get('FARAHAT_DATA','storage')).resolve()
+root.mkdir(parents=True,exist_ok=True)
+mutex=threading.RLock()
+
+@contextmanager
+def transaction():
+    with mutex:
+        con=sqlite3.connect(root/'library.db')
+        try:
+            with con: yield con
+        finally: con.close()
+
+with transaction() as c:
+    c.executescript('''
+    CREATE TABLE IF NOT EXISTS config (id INTEGER PRIMARY KEY,value TEXT);
+    CREATE TABLE IF NOT EXISTS original (id TEXT PRIMARY KEY,value TEXT);
+    CREATE TABLE IF NOT EXISTS history (id TEXT,version INTEGER,value TEXT,summary TEXT,PRIMARY KEY(id,version));
+    PRAGMA user_version=1;
+    ''')
+
+def pack(d): return json.dumps(d,allow_nan=False,ensure_ascii=False)
+
+def settings(d=None):
+    with transaction() as c:
+        if d:
+            corners(d['board'])
+            if not 110<=d['threshold']<=245 or not 0<=d['t']<=5: raise ValueError('Threshold 110–245, tolerance 0–5')
+            c.execute('REPLACE INTO config VALUES (1,?)',(pack(d),))
+        row=c.execute('SELECT value FROM config').fetchone()
+        return json.loads(row[0]) if row else dict(board=default,t=1,threshold=145,profiles=[],profile=None)
+
+def create(parts,report,source,job,settings):
+    ids=[]
+    with transaction() as c:
+        for i,a in enumerate(parts):
+            key=uuid.uuid4().hex
+            ids.append(key)
+            original=dict(id=key,raw=a.pop('raw'),calibration=report,source=source,job=job,created=time.time(),threshold=settings['threshold'],strokes=settings.get('strokes',[]))
+            c.execute('INSERT INTO original VALUES (?,?)',(key,pack(original)))
+            record(c,dict(a,**original,version=0,lines=[],name=f'{job[:6].upper()} / {i+1:02}',meta={},archived=False))
+    return ids
+
+def record(c,a):
+    a['metrics']=m=evaluate(a)
+    a['version']+=1
+    a['modified']=time.time()
+    p=polygon(a['rings'])
+    q=p.simplify(2)
+    summary={k:a[k] for k in ('id','name','meta','modified','archived','version','source')}
+    summary.update(bounds=p.bounds,preview=[list(l.coords) for l in [q.exterior,*q.interiors]],**{k:m[k] for k in ('width','height','status')})
+    data={k:a[k] for k in ('rings','lines','name','meta','version','modified','metrics','tolerance','offset','archived','physical','reviewed') if k in a}
+    c.execute('INSERT INTO history VALUES (?,?,?,?)',(a['id'],a['version'],pack(data),pack(summary)))
+    return dict(version=a['version'],metrics=m)
+
+def get(key,v=None):
+    with transaction() as c:
+        orig,data=c.execute('SELECT o.value,h.value FROM original o JOIN history h USING(id) WHERE id=? AND (? IS NULL OR version=?) ORDER BY version DESC LIMIT 1',(key,v,v)).fetchone()
+        return json.loads(orig)|json.loads(data)
+
+def save(d):
+    with transaction() as c:
+        a=get(d['id'])
+        for k in ('rings','lines','name','meta','tolerance','offset','archived','physical','reviewed'):
+            if k in d:a[k]=d[k]
+        return record(c,a)
+
+def listing():
+    with transaction() as c:
+        return [json.loads(row[0]) for row in c.execute('SELECT summary FROM history WHERE rowid IN (SELECT max(rowid) FROM history GROUP BY id) ORDER BY rowid DESC')]
+
+def versions(key):
+    with transaction() as c:
+        return [row[0] for row in c.execute('SELECT version FROM history WHERE id=? ORDER BY version DESC',(key,))]
+
+def backup():
+    dest=root/'backup.zip'
+    with transaction() as c:
+        temp=root/'backup.tmp'
+        with zipfile.ZipFile(temp,'w',zipfile.ZIP_STORED,allowZip64=True) as z:
+            for f in root.iterdir():
+                if f.suffix in ('.db','.photo','.png'): z.write(f,f.name)
+        temp.replace(dest)
+    return dest
+
+def restore(path,destination):
+    import re
+    dest=Path(destination)
+    dest.mkdir(exist_ok=False)
+    with zipfile.ZipFile(path) as z:
+        if 'library.db' not in z.namelist() or z.testzip(): raise ValueError('Archive')
+        for f in z.infolist():
+            if not re.fullmatch(r'library\.db|[a-f0-9]{64}\.photo|[a-f0-9]{32}(-undistorted)?\.png',f.filename): raise ValueError('Unsafe path')
+            z.extract(f,dest)
+    with sqlite3.connect(dest/'library.db') as c:
+        if c.execute('pragma integrity_check').fetchone()!=('ok',): raise ValueError('Database')
+        for data, in c.execute('SELECT value FROM original'):
+            a=json.loads(data)
+            if not all((dest/n).is_file() for n in [a['source'],a['job']+'.png']): raise ValueError('Missing assets')
+if __name__=='__main__':
+    import sys
+    restore(*sys.argv[1:])
+
+def duplicate(key):
+    a=get(key)
+    new=uuid.uuid4().hex
+    a.update(id=new,name=a['name']+' • 2',version=0,created=time.time(),archived=False,physical={},reviewed=False)
+    with transaction() as c:
+        original={k:a[k] for k in ('id','raw','calibration','source','job','created','threshold','strokes')}
+        c.execute('INSERT INTO original VALUES (?,?)',(new,pack(original)))
+        record(c,a)
+    return dict(id=new)

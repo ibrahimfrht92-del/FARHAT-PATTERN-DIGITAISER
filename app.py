@@ -1,0 +1,201 @@
+from flask import Flask,request,send_file,abort,send_from_directory,Response
+import io,hashlib,secrets,threading,shutil,ipaddress,qrcode,os,time,uuid,socket,zipfile
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from PIL import Image,ImageOps
+from calibration import *
+from geometry import inspect,segment,evaluate,fit,quadratic
+from exports import export
+import library as db
+from waitress import serve
+root=db.root
+app=Flask(__name__,static_folder=None)
+mobile=Flask('phone',static_folder=None)
+pool=ThreadPoolExecutor(1)
+jobs={}
+lock=threading.Lock()
+token=''
+expires=0
+listener=None
+limit=40*1024*1024
+Image.MAX_IMAGE_PIXELS=51000000
+
+def atomic(path,data):
+    temp=root/(uuid.uuid4().hex+'.tmp')
+    temp.write_bytes(data)
+    temp.replace(path)
+
+def decode(data):
+    with Image.open(io.BytesIO(data),formats=['JPEG','PNG','TIFF']) as im:
+        if im.width*im.height>50000000 or max(im.size)>15000 or min(im.size)<300 or getattr(im,'n_frames',1)!=1: raise ValueError('Image dimensions')
+        return np.asarray(ImageOps.exif_transpose(im).convert('L'))
+
+def error(e):
+    return (str(e)[:160] if isinstance(e,ValueError) else 'Invalid file or request'),400
+
+def secure(response):
+    response.headers.update({'X-Content-Type-Options':'nosniff','Cache-Control':'no-store','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; img-src 'self' blob: data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"})
+    return response
+
+for server in [app,mobile]:
+    server.config['MAX_CONTENT_LENGTH']=limit
+    server.register_error_handler(Exception,error)
+    server.after_request(secure)
+
+@app.before_request
+def local():
+    if request.host.split(':')[0] not in ('localhost','127.0.0.1'): abort(403)
+    if request.method=='POST' and request.headers.get('X-Farahat')!='1': abort(403)
+
+@app.get('/')
+def index(): return send_from_directory('web','index.html')
+@app.get('/web/<name>')
+def asset(name): return send_from_directory('web',name)
+@app.get('/sample')
+def sample(): return send_file('tests/sample.png')
+
+def process(job,settings):
+    j=jobs[job]
+    def stage(s):
+        if j.get('cancel'): raise ValueError('Cancelled')
+        j['state']=s
+    try:
+        stage('inspect')
+        data=(root/j['source']).read_bytes()
+        g=decode(data)
+        info=inspect(g)
+        stage('calibrate')
+        im,r,corrected=rectify(g,settings['board'],settings.get('profile'))
+        if not r['profile']: info['warnings'].append('lens')
+        if len(r['detected'])<12: info['warnings'].append('markers')
+        r['inspection']=info
+        if r['profile']: atomic(root/(job+'-undistorted.png'),cv.imencode('.png',corrected)[1].tobytes())
+        del corrected,g,data
+        stage('trace')
+        atomic(root/(job+'.png'),cv.imencode('.png',im)[1].tobytes())
+        j.update(rectified=True,inspection=info,settings=settings)
+        parts=segment(im,r,settings['t'],settings['threshold'],settings.get('strokes',[]))
+        stage('store')
+        j['ids']=db.create(parts,r,j['source'],job,settings)
+        j['state']='done'
+    except Exception as e:
+        j.update(state='error',reason=error(e)[0])
+
+def upload(phone=False):
+    with lock:
+        if sum(j['state'] not in ('error','done') for j in jobs.values())>=6 or shutil.disk_usage(root).free<1500000000: raise ValueError('Queue or disk full')
+        data=request.get_data()
+        sha=hashlib.sha256(data).hexdigest()
+        if request.headers.get('X-Digest')!=sha: raise ValueError('Checksum')
+        decode(data)
+        source=sha+'.photo'
+        if not (root/source).exists(): atomic(root/source,data)
+        if not phone and request.args.get('camera'): return dict(source=source,sha=sha)
+        return enqueue(source,db.settings(),sha)
+
+def enqueue(source,s,sha=''):
+    job=uuid.uuid4().hex
+    jobs[job]=dict(source=source,state='queued',ids=[])
+    pool.submit(process,job,s)
+    return dict(job=job,sha=sha)
+
+@app.post('/upload')
+def receive(): return upload()
+@app.get('/jobs')
+def status(): return jobs
+@app.get('/image/<uuid:job>')
+def rectified(job): return send_from_directory(root,job.hex+'.png')
+@app.get('/original/<uuid:key>')
+def original(key): return send_from_directory(root,db.get(key.hex)['source'],as_attachment=True)
+@app.post('/api/<action>')
+def api(action):
+    d=request.get_json()
+    if action=='cancel':
+        jobs[d['job']]['cancel']=True
+        return {}
+    if action=='settings': return db.settings(d or None)
+    if action=='camera':
+        if not 8<=len(d['files'])<=25: raise ValueError('8–25 photos')
+        def images():
+            for n in d['files']:
+                if len(n)!=70 or not n.endswith('.photo') or not n[:64].isalnum(): raise ValueError('Filename')
+                yield decode((root/n).read_bytes())
+        profile=pool.submit(camera,images(),db.settings()['board']).result()
+        profile['name']=d['name']
+        return profile
+    if action=='phone': return phone(d['address'])
+    if action=='duplicate': return db.duplicate(d['id'])
+    if action=='get': return db.get(d['id'],d.get('version'))
+    if action=='curve': return quadratic(*d['points'],d['t'])
+    if action=='fit': return fit(db.get(d['id'])['raw'],d['t'])
+    if action=='save': return db.save(d)
+    if action=='list': return db.listing()
+    if action=='versions': return db.versions(d['id'])
+    if action=='repair':
+        j=jobs[d['job']]
+        if not j.get('rectified'): raise ValueError('Calibration required')
+        strokes=d['strokes']
+        if not strokes or len(strokes)>100 or any(not 1<=w<=50 or len(points)>10000 or not np.all((np.array(points)>=0)&(np.array(points)<1600)) for points,w,_ in strokes): raise ValueError('Brush')
+        return enqueue(j['source'],dict(j['settings'],strokes=strokes))
+    if action=='retry':
+        a=db.get(d['id'])
+        return enqueue(a['source'],dict(db.settings(),board=a['calibration']['board'],profile=a['calibration']['profile'],strokes=d['strokes']))
+    abort(404)
+
+def attachment(data,name):
+    return send_file(io.BytesIO(data),as_attachment=True,download_name=name)
+@app.get('/board/<fmt>')
+def design(fmt):
+    if fmt not in ['svg','pdf','json','a4','a3']: abort(404)
+    return attachment(board(db.settings()['board'],fmt),'board.'+('pdf' if fmt.startswith('a') else fmt))
+
+@app.get('/export/<fmt>')
+def download(fmt):
+    ids=request.args.getlist('id')
+    def single(k):
+        a=db.get(k)
+        return export(a,fmt,int(request.args.get('dpi',96))),a['id']+'.'+('pdf' if fmt in ('a3','a4') else fmt)
+    if len(ids)==1: return attachment(*single(ids[0]))
+    if not 1<len(ids)<=50: abort(400)
+    buf=io.BytesIO()
+    with zipfile.ZipFile(buf,'w',zipfile.ZIP_DEFLATED) as z:
+        for k in ids:
+            data,name=single(k)
+            z.writestr(name,data)
+    return attachment(buf.getvalue(),'patterns.zip')
+
+@app.get('/backup')
+def backup(): return send_file(db.backup(),as_attachment=True,download_name='farahat.zip')
+
+def phone(address):
+    global listener,token,expires
+    if not address:
+        token=''
+        return {}
+    ip=ipaddress.IPv4Address(address)
+    if not any(ip in ipaddress.ip_network(s) for s in ['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16']): raise ValueError('Private IPv4 required')
+    if listener and listener!=address: raise ValueError('Restart to change address')
+    if not listener:
+        from waitress import create_server
+        srv=create_server(mobile,host=address,port=8732,threads=2,max_request_body_size=limit)
+        threading.Thread(target=srv.run,daemon=True).start()
+        listener=address
+    token=secrets.token_urlsafe(32)
+    expires=time.time()+600
+    import base64
+    url=f'http://{address}:8732/{token}/'
+    buf=io.BytesIO()
+    qrcode.make(url).save(buf,format='PNG')
+    return dict(url=url,qr=base64.b64encode(buf.getvalue()).decode())
+
+@mobile.route('/<key>/',methods=['GET','POST'])
+@mobile.get('/<key>/<name>')
+def remote(key,name='phone.html'):
+    if time.time()>expires or not token or not secrets.compare_digest(token,key): abort(403)
+    if request.method=='POST': return upload(True)
+    if name in ('phone.html','upload.js','style.css'): return send_from_directory('web',name)
+    if name in jobs: return dict(state=jobs[name]['state'])
+    abort(404)
+
+if __name__=='__main__':
+    serve(app,host='127.0.0.1',port=8731,threads=4,max_request_body_size=limit)

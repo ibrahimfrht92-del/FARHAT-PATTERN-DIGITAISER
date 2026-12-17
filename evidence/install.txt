@@ -1,0 +1,22 @@
+Looking in links: .wheels
+Processing ./.wheels/blinker-1.9.0-py3-none-any.whl (from -r requirements.txt (line 1))
+Processing ./.wheels/charset_normalizer-3.5.3-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (from -r requirements.txt (line 2))
+Processing ./.wheels/click-8.5.1-py3-none-any.whl (from -r requirements.txt (line 3))
+Processing ./.wheels/ezdxf-1.4.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (from -r requirements.txt (line 4))
+Processing ./.wheels/flask-3.1.3-py3-none-any.whl (from -r requirements.txt (line 5))
+Processing ./.wheels/fonttools-4.69.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (from -r requirements.txt (line 6))
+Processing ./.wheels/itsdangerous-2.2.0-py3-none-any.whl (from -r requirements.txt (line 7))
+Processing ./.wheels/jinja2-3.1.6-py3-none-any.whl (from -r requirements.txt (line 8))
+Processing ./.wheels/markupsafe-3.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (from -r requirements.txt (line 9))
+Processing ./.wheels/numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (from -r requirements.txt (line 10))
+Processing ./.wheels/opencv_python_headless-5.1.0.95-cp37-abi3-manylinux_2_28_x86_64.whl (from -r requirements.txt (line 11))
+Processing ./.wheels/pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (from -r requirements.txt (line 12))
+Processing ./.wheels/pyparsing-3.3.4-py3-none-any.whl (from -r requirements.txt (line 13))
+Processing ./.wheels/qrcode-8.3.1-py3-none-any.whl (from -r requirements.txt (line 14))
+Processing ./.wheels/reportlab-5.1.3-py3-none-any.whl (from -r requirements.txt (line 15))
+Processing ./.wheels/shapely-2.2.0-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (from -r requirements.txt (line 16))
+Processing ./.wheels/typing_extensions-4.16.0-py3-none-any.whl (from -r requirements.txt (line 17))
+Processing ./.wheels/waitress-3.0.2-py3-none-any.whl (from -r requirements.txt (line 18))
+Processing ./.wheels/werkzeug-3.1.9-py3-none-any.whl (from -r requirements.txt (line 19))
+Installing collected packages: waitress, typing_extensions, qrcode, pyparsing, pillow, numpy, MarkupSafe, itsdangerous, fonttools, click, charset-normalizer, blinker, Werkzeug, shapely, reportlab, opencv-python-headless, Jinja2, ezdxf, Flask
+Successfully installed Flask-3.1.3 Jinja2-3.1.6 MarkupSafe-3.0.4 Werkzeug-3.1.9 blinker-1.9.0 charset-normalizer-3.5.3 click-8.5.1 ezdxf-1.4.5 fonttools-4.69.1 itsdangerous-2.2.0 numpy-2.5.5 opencv-python-headless-5.1.0.95 pillow-13.0.0 pyparsing-3.3.4 qrcode-8.3.1 reportlab-5.1.3 shapely-2.2.0 typing_extensions-4.16.0 waitress-3.0.2

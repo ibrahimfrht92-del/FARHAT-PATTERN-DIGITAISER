@@ -1,0 +1,217 @@
+blinker 1.9.0 >=3.9 ['Development Status :: 5 - Production/Stable', 'License :: OSI Approved :: MIT License', 'Programming Language :: Python', 'Typing :: Typed'] ['Chat, https://discord.gg/pallets', 'Documentation, https://blinker.readthedocs.io', 'Source, https://github.com/pallets-eco/blinker/'] # Blinker
+
+Blinker provides a fast dispatching system that allows any number of
+interested parties to subscribe to events, or "signals".
+
+
+## Pallets Community Ecosystem
+
+> [!IMPORTANT]\
+> This project is part of the Pallets Community Ecosystem. Pallets is the open
+> source organization that maintains Flask; Pallets-Eco enables community
+> maintenance of related projects. If you are interested in helping maintain
+> this project, please reach out 
+charset-normalizer 3.5.3 >=3.7 MIT ['Changelog, https://github.com/jawah/charset_normalizer/blob/master/CHANGELOG.md', 'Documentation, https://charset-normalizer.readthedocs.io/', 'Code, https://github.com/jawah/charset_normalizer', 'Issue tracker, https://github.com/jawah/charset_normalizer/issues'] <h1 align="center">Charset Detection, for Everyone ����</h1>
+
+<p align="center">
+  <sup>What I want is to get readable text, the best I can.</sup><br>
+  <a href="https://pypi.org/project/charset-normalizer">
+    <img src="https://img.shields.io/pypi/pyversions/charset_normalizer.svg?orange=blue" />
+  </a>
+  <a href="https://pepy.tech/project/charset-normalizer/">
+    <img alt="Download Count Total" src="https://static.pepy.tech/personalized-badge
+click 8.5.1 >=3.10 BSD-3-Clause ['Changes, https://click.palletsprojects.com/page/changes/', 'Chat, https://discord.gg/pallets', 'Documentation, https://click.palletsprojects.com/', 'Donate, https://palletsprojects.com/donate', 'Source, https://github.com/pallets/click/'] <div align="center"><img src="https://raw.githubusercontent.com/pallets/click/refs/heads/stable/docs/_static/click-name.svg" alt="" height="150"></div>
+
+# Click
+
+Click is a Python package for creating beautiful command line interfaces
+in a composable way with as little code as necessary. It's the "Command
+Line Interface Creation Kit". It's highly configurable but comes with
+sensible defaults out of the box.
+
+It aims to make the process of writing
+ezdxf 1.4.5 >=3.10 ['Development Status :: 5 - Production/Stable', 'License :: OSI Approved :: MIT License', 'Operating System :: OS Independent', 'Programming Language :: Python :: 3', 'Programming Language :: Python :: 3.11', 'Programming Language :: Python :: 3.12', 'Programming Language :: Python :: 3.13', 'Programming Language :: Python :: 3.14', 'Programming Language :: Python :: 3.15', 'Programming Language :: Python :: Implementation :: CPython', 'Programming Language :: Python :: Implementation :: PyPy', 'Intended Audience :: Developers', 'Topic :: Software Development :: Libraries :: Python Modules', 'Typing :: Typed'] ['Repository, https://github.com/mozman/ezdxf', 'Documentation, https://ezdxf.readthedocs.io', 'Changelog, https://ezdxf.mozman.at/notes/#/page/changelog', 'Forum, https://github.com/mozman/ezdxf/discussions', 'Issues, https://github.com/mozman/ezdxf/issues', 'Website, https://ezdxf.mozman.at', 'Download, https://pypi.org/project/ezdxf'] 
+# ezdxf
+
+## Abstract
+
+This Python package is designed to facilitate the creation and manipulation of DXF 
+documents, with compatibility across various DXF versions. It empowers users to 
+seamlessly load and edit DXF files while preserving all content, except for comments.
+
+Any unfamiliar DXF tags encountered in the document are gracefully ignored but retained 
+for future modifications. This feature enables the processing of DXF documents 
+contai
+Flask 3.1.3 >=3.9 BSD-3-Clause ['Changes, https://flask.palletsprojects.com/page/changes/', 'Chat, https://discord.gg/pallets', 'Documentation, https://flask.palletsprojects.com/', 'Donate, https://palletsprojects.com/donate', 'Source, https://github.com/pallets/flask/'] <div align="center"><img src="https://raw.githubusercontent.com/pallets/flask/refs/heads/stable/docs/_static/flask-name.svg" alt="" height="150"></div>
+
+# Flask
+
+Flask is a lightweight [WSGI] web application framework. It is designed
+to make getting started quick and easy, with the ability to scale up to
+complex applications. It began as a simple wrapper around [Werkzeug]
+and [Jinja], and has become one of the most popular Python web
+application 
+fonttools 4.69.1 >=3.11 MIT None |CI Build Status| |Coverage Status| |PyPI| |Gitter Chat|
+
+What is this?
+~~~~~~~~~~~~~
+
+| fontTools is a library for manipulating fonts, written in Python. The
+  project includes the TTX tool, that can convert TrueType and OpenType
+  fonts to and from an XML text format, which is also called TTX. It
+  supports TrueType, OpenType, AFM and to an extent Type 1 and some
+  Mac-specific formats. The project has an `MIT open-source
+  license <LICENSE>`__
+itsdangerous 2.2.0 >=3.8 ['Development Status :: 5 - Production/Stable', 'Intended Audience :: Developers', 'License :: OSI Approved :: BSD License', 'Operating System :: OS Independent', 'Programming Language :: Python', 'Typing :: Typed'] ['Changes, https://itsdangerous.palletsprojects.com/changes/', 'Chat, https://discord.gg/pallets', 'Documentation, https://itsdangerous.palletsprojects.com/', 'Donate, https://palletsprojects.com/donate', 'Source, https://github.com/pallets/itsdangerous/'] # ItsDangerous
+
+... so better sign this
+
+Various helpers to pass data to untrusted environments and to get it
+back safe and sound. Data is cryptographically signed to ensure that a
+token has not been tampered with.
+
+It's possible to customize how data is serialized. Data is compressed as
+needed. A timestamp can be added and verified automatically while
+loading a token.
+
+
+## A Simple Example
+
+Here's how you could generate a token for transmitting 
+Jinja2 3.1.6 >=3.7 ['Development Status :: 5 - Production/Stable', 'Environment :: Web Environment', 'Intended Audience :: Developers', 'License :: OSI Approved :: BSD License', 'Operating System :: OS Independent', 'Programming Language :: Python', 'Topic :: Internet :: WWW/HTTP :: Dynamic Content', 'Topic :: Text Processing :: Markup :: HTML', 'Typing :: Typed'] ['Changes, https://jinja.palletsprojects.com/changes/', 'Chat, https://discord.gg/pallets', 'Documentation, https://jinja.palletsprojects.com/', 'Donate, https://palletsprojects.com/donate', 'Source, https://github.com/pallets/jinja/'] # Jinja
+
+Jinja is a fast, expressive, extensible templating engine. Special
+placeholders in the template allow writing code similar to Python
+syntax. Then the template is passed data to render the final document.
+
+It includes:
+
+-   Template inheritance and inclusion.
+-   Define and import macros within templates.
+-   HTML templates can use autoescaping to prevent XSS from untrusted
+    user input.
+-   A sandboxed environment can safely render unt
+MarkupSafe 3.0.4 >=3.9 BSD-3-Clause ['Donate, https://palletsprojects.com/donate', 'Documentation, https://markupsafe.palletsprojects.com/', 'Changes, https://markupsafe.palletsprojects.com/page/changes/', 'Source, https://github.com/pallets/markupsafe/', 'Chat, https://discord.gg/pallets'] <div align="center"><img src="https://raw.githubusercontent.com/pallets/markupsafe/refs/heads/stable/docs/_static/markupsafe-name.svg" alt="" height="150"></div>
+
+# MarkupSafe
+
+MarkupSafe implements a text object that escapes characters so it is
+safe to use in HTML and XML. Characters that have special meanings are
+replaced so that they display as the actual characters. This mitigates
+injection attacks, meaning untrusted user input can safely be 
+numpy 2.5.5 >=3.12 BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 ['homepage, https://numpy.org', 'documentation, https://numpy.org/doc/', 'source, https://github.com/numpy/numpy', 'download, https://pypi.org/project/numpy/#files', 'tracker, https://github.com/numpy/numpy/issues', 'release notes, https://numpy.org/doc/stable/release'] <h1 align="center">
+<img src="https://raw.githubusercontent.com/numpy/numpy/main/branding/logo/primary/numpylogo.svg" width="300">
+</h1><br>
+
+
+[![Powered by NumFOCUS](https://img.shields.io/badge/powered%20by-NumFOCUS-orange.svg?style=flat&colorA=E1523D&colorB=007D8A)](
+https://numfocus.org)
+[![PyPI Downloads](https://img.shields.io/pypi/dm/numpy.svg?label=PyPI%20downloads)](
+https://pypi.org/project/numpy/)
+[![Conda Downloads](https://img.shield
+opencv-python-headless 5.1.0.95 >=3.6 Apache 2.0 None [![Downloads](https://static.pepy.tech/badge/opencv-python)](http://pepy.tech/project/opencv-python)
+
+### Keep OpenCV Free
+
+OpenCV is raising funds to keep the library free for everyone, and we need the support of the entire community to do it. [Donate to OpenCV on Github](https://github.com/sponsors/opencv) to show your support.
+
+- [OpenCV on Wheels](#opencv-on-wheels)
+  - [Installation and Usage](#installation-and-usage)
+- [Frequently Asked Que
+pillow 13.0.0 >=3.11 MIT-CMU ['Release notes, https://pillow.readthedocs.io/en/stable/releasenotes/index.html', 'Changelog, https://github.com/python-pillow/Pillow/releases', 'Documentation, https://pillow.readthedocs.io', 'Funding, https://tidelift.com/lifter/search/pypi/pillow', 'Homepage, https://python-pillow.org', 'Mastodon, https://fosstodon.org/@pillow', 'Security, https://pillow.readthedocs.io/en/stable/handbook/security.html', 'Source, https://github.com/python-pillow/Pillow'] <p align="center">
+    <img width="248" height="250" src="https://raw.githubusercontent.com/python-pillow/pillow-logo/main/pillow-logo-248x250.png" alt="Pillow logo">
+</p>
+
+# Pillow
+
+## Python Imaging Library (Fork)
+
+Pillow is the friendly PIL fork by [Jeffrey 'Alex' Clark and
+contributors](https://github.com/python-pillow/Pillow/graphs/contributors).
+PIL is the Python Imaging Library by Fredrik Lundh and contributors.
+Development is supported by
+pyparsing 3.3.4 >=3.9 MIT ['Documentation, https://pyparsing-docs.readthedocs.io/en/latest/', 'Homepage, https://github.com/pyparsing/pyparsing/', 'Source, https://github.com/pyparsing/pyparsing.git'] PyParsing -- A Python Parsing Module
+====================================
+
+|Version| |Build Status| |Coverage| |License| |Python Versions| |Snyk Score|
+
+Introduction
+============
+
+The pyparsing module is an alternative approach to creating and
+executing simple grammars, vs. the traditional lex/yacc approach, or the
+use of regular expressions. The pyparsing module provides a library of
+classes that client code uses to construct the grammar directl
+qrcode 8.3.1 >=3.10 BSD-3-Clause ['Bug Tracker, https://github.com/lincolnloop/python-qrcode/issues', 'Documentation, https://github.com/lincolnloop/python-qrcode#readme', 'Homepage, https://github.com/lincolnloop/python-qrcode', 'Repository, https://github.com/lincolnloop/python-qrcode.git', 'changelog, https://github.com/lincolnloop/python-qrcode/blob/main/CHANGES.rst'] =============================
+Pure python QR Code generator
+=============================
+
+Generate QR codes.
+
+A standard install can render QR codes directly to the console or generate SVG
+files without any extra dependencies::
+
+    pip install qrcode
+
+For PNG image output using pypng_, install qrcode with the ``png`` extra::
+
+    pip install "qrcode[png]"
+
+For more image functionality, install qrcode with the ``pil`` dependency so
+that pillow_ 
+reportlab 5.1.3 >=3.10,<4 BSD license (see license.txt for details), Copyright (c) 2000-2025, ReportLab Inc. None The ReportLab Toolkit. An Open Source Python library for generating PDFs and graphics.
+
+shapely 2.2.0 >=3.11 BSD-3-Clause ['Documentation, https://shapely.readthedocs.io/', 'Repository, https://github.com/shapely/shapely'] =======
+Shapely
+=======
+
+.. Documentation at RTD ��� https://readthedocs.org
+
+.. image:: https://readthedocs.org/projects/shapely/badge/?version=stable
+   :alt: Documentation Status
+   :target: https://shapely.readthedocs.io/en/stable/
+
+.. Github Actions status ��� https://github.com/shapely/shapely/actions
+
+.. |github-actions| image:: https://github.com/shapely/shapely/workflows/Tests/badge.svg?branch=main
+   :alt: Github Actions status
+   :targ
+typing_extensions 4.16.0 >=3.9 PSF-2.0 ['Bug Tracker, https://github.com/python/typing_extensions/issues', 'Changes, https://github.com/python/typing_extensions/blob/main/CHANGELOG.md', 'Documentation, https://typing-extensions.readthedocs.io/', 'Home, https://github.com/python/typing_extensions', 'Q & A, https://github.com/python/typing/discussions', 'Repository, https://github.com/python/typing_extensions'] # Typing Extensions
+
+[![Chat at https://gitter.im/python/typing](https://badges.gitter.im/python/typing.svg)](https://gitter.im/python/typing)
+
+[Documentation](https://typing-extensions.readthedocs.io/en/latest/#) ���
+[PyPI](https://pypi.org/project/typing-extensions/)
+
+## Overview
+
+The `typing_extensions` module serves two related purposes:
+
+- Enable use of new type system features on older Python versions. For example,
+  `typing.TypeGuard` is n
+waitress 3.0.2 >=3.9.0 ZPL 2.1 ['Documentation, https://docs.pylonsproject.org/projects/waitress/en/latest/index.html', 'Changelog, https://docs.pylonsproject.org/projects/waitress/en/latest/index.html#change-history', 'Issue Tracker, https://github.com/Pylons/waitress/issues'] Waitress
+========
+
+.. image:: https://img.shields.io/pypi/v/waitress.svg
+    :target: https://pypi.org/project/waitress/
+    :alt: latest version of waitress on PyPI
+
+.. image:: https://github.com/Pylons/waitress/actions/workflows/ci-tests.yml/badge.svg
+    :target: https://github.com/Pylons/waitress/actions/workflows/ci-tests.yml
+
+.. image:: https://readthedocs.org/projects/waitress/badge/?version=stable
+        :target: https://docs.pylonsproje
+Werkzeug 3.1.9 >=3.9 BSD-3-Clause ['Changes, https://werkzeug.palletsprojects.com/page/changes/', 'Chat, https://discord.gg/pallets', 'Documentation, https://werkzeug.palletsprojects.com/', 'Donate, https://palletsprojects.com/donate', 'Source, https://github.com/pallets/werkzeug/'] <div align="center"><img src="https://raw.githubusercontent.com/pallets/werkzeug/refs/heads/stable/docs/_static/werkzeug-name.svg" alt="" height="150"></div>
+
+# Werkzeug
+
+*werkzeug* German noun: "tool". Etymology: *werk* ("work"), *zeug* ("stuff")
+
+Werkzeug is a comprehensive [WSGI][] web application library. It began as
+a simple collection of various utilities for WSGI applications and has
+become one of the most advanced WSGI utility libraries.
+
+
+Windows Click also requires colorama 0.4.6 (BSD-3-Clause).
+Review scope: distribution descriptions, metadata, wheel resolution for CPython 3.12 x64 and runtime exercise on Linux. No complete upstream maintenance audit or legal review. See installed wheel license notices including GEOS (LGPL), OpenBLAS and OpenCV third-party components. Distribution is project source only.
+OpenCV headless includes ArUco. No separate contrib, desktop GUI or GPU needed. NumPy supplies image buffers, Pillow bounded still image decoding, Shapely polygon validation and offsets, ezdxf DXF serialization and readback, ReportLab PDF documents. Flask and Waitress serve local routes, qrcode generates LAN addresses. Transitive versions pinned alongside these. stdlib unittest and native DOM avoid pytest, React, Vite and an additional build chain. No SciPy optimization or svgpathtools parser needed. Optional tests use Poppler CLI and environment Playwright Chromium, distributed separately.

@@ -1,0 +1,14 @@
+held max mm 0.18679665856146904
+held max mm 0.31165578696130364
+camera RMS 0.3026693260926378 fx 2202.0630034965757
+corrected max 0.42562457773326967
+2600 truth errors W H area perimeter Hausdorff fit 0.204 0.42 -485.709 150.745 1.437 0.593
+2600 truth errors W H area perimeter Hausdorff fit -0.183 -0.423 -181.771 4.862 0.939 0.596
+2600 truth errors W H area perimeter Hausdorff fit -0.364 0.179 -273.477 16.544 1.165 0.594
+2600 truth errors W H area perimeter Hausdorff fit -0.116 -0.116 -185.984 8.61 1.1 0.591
+2600 truth errors W H area perimeter Hausdorff fit -0.221 -0.273 -553.967 16.726 1.45 0.599
+3600 truth errors W H area perimeter Hausdorff fit 0.351 0.017 -67.819 15.384 1.348 0.0
+3600 truth errors W H area perimeter Hausdorff fit -0.472 -0.288 -155.961 -2.186 0.675 0.592
+3600 truth errors W H area perimeter Hausdorff fit -0.537 -0.274 -135.68 68.07 0.893 0.0
+3600 truth errors W H area perimeter Hausdorff fit -0.149 -0.149 -79.548 3.794 0.935 0.595
+3600 truth errors W H area perimeter Hausdorff fit 0.032 -0.233 -257.936 6.086 1.163 0.6

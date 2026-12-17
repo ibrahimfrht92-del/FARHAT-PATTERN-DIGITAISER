@@ -1,0 +1,21 @@
+Cannot create cache home directory: '/home/agent/.cache/ezdxf', cache files will not be saved.
+See also issue https://github.com/mozman/ezdxf/issues/923.
+....
+----------------------------------------------------------------------
+Ran 4 tests in 1.063s
+
+OK
+held max mm 0.18679665856146904
+held max mm 0.31165578696130364
+camera RMS 0.3026693260926378 fx 2202.0630034965757
+corrected max 0.42562457773326967
+2600 truth errors W H area perimeter Hausdorff fit -0.549 0.42 249.433 -0.688 1.437 0.952
+2600 truth errors W H area perimeter Hausdorff fit -0.936 -0.423 -363.501 -2.788 0.939 0.771
+2600 truth errors W H area perimeter Hausdorff fit -0.364 0.179 -264.972 -1.176 1.598 0.986
+2600 truth errors W H area perimeter Hausdorff fit -0.116 -0.116 -215.186 -0.053 1.099 0.992
+2600 truth errors W H area perimeter Hausdorff fit -0.221 -0.273 -365.15 0.213 1.337 0.999
+3600 truth errors W H area perimeter Hausdorff fit -0.193 0.017 -175.599 -1.196 1.348 0.909
+3600 truth errors W H area perimeter Hausdorff fit -0.472 -0.288 -39.755 -2.19 0.675 0.633
+3600 truth errors W H area perimeter Hausdorff fit -0.537 -0.274 -52.443 -1.689 0.766 0.954
+3600 truth errors W H area perimeter Hausdorff fit -0.149 -0.149 -202.26 0.111 1.145 0.967
+3600 truth errors W H area perimeter Hausdorff fit 0.032 -0.233 -234.576 0.456 1.062 0.976

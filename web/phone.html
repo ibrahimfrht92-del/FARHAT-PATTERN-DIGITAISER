@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="style.css"><title>Farahat • Upload</title>
+<main id="mobile"></main><script src="upload.js"></script><script>
+$('mobile').innerHTML=`<button onclick="language()">عربي / EN</button><h2>FARAHAT</h2><p>${guide}</p><input id="files" type="file" multiple accept="image/*"><div id="preview"></div><button class="primary" onclick="start()">${L('Transfer originals','نقل الصور الأصلية')}</button> <button onclick="stop=true;transfer?.abort()">${L('Cancel','إلغاء')}</button><progress id="progress" max="1"></progress><div id="log"></div>`
+$('files').onchange=()=>{$('preview').replaceChildren(...Array.from($('files').files,f=>{let i=new Image();i.src=URL.createObjectURL(f);i.width=90;return i}))}
+async function start(){
+ stop=false
+ for(let f of $('files').files){
+ let p=document.createElement('p');$('log').append(p)
+ try{let r=await send(f,'./')
+ let id=setInterval(async()=>{let resp=await fetch(r.job);if(!resp.ok){clearInterval(id);return}
+ let {state}=await resp.json();p.textContent=f.name+' ✓ SHA-256 • '+(ar?({queued:'انتظار',inspect:'فحص',calibrate:'معايرة',trace:'تتبع',store:'حفظ',done:'اكتمل',error:'فشل'})[state]:state)
+ if(['done','error'].includes(state))clearInterval(id)},900)
+ }catch(e){p.textContent=L('Transfer failed or cancelled','فشل النقل أو ألغي');break}
+ }
+}
+</script>
