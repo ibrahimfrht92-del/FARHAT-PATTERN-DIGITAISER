@@ -34,6 +34,9 @@ class Workflow(unittest.TestCase):
         self.assertTrue(db.get(key)['raw'])
         self.assertNotEqual(db.get(key,1)['name'],db.get(key)['name'])
         self.assertEqual(db.versions(key),[2,1])
+        self.assertEqual(self.local.get('/export/dxf?id='+key).status_code,400)
+        self.assertEqual(self.api('confirm',dict(id=key,total=6,separate=True)).status_code,400)
+        self.assertEqual(self.api('confirm',dict(id=key,total=5,separate=True)).status_code,200)
         for fmt in ('pdf','svg','dxf','json','png'):
             r=self.local.get('/export/'+fmt+'?id='+key)
             self.assertEqual(r.status_code,200)

@@ -1,0 +1,18 @@
+baseline count 5 max nearest boundary error mm 1.436 []
+uneven count 5 max nearest boundary error mm 1.598 []
+motion rejected Unstable fit
+shadow rejected Shadow or low paper contrast
+distortion rejected Unstable fit
+rotation count 5 max nearest boundary error mm 1.436 []
+partial rejected Missing marker — possible paper obstruction. Retake with all 12 visible.
+low coverage rejected Sampling outside limits
+defocus rejected Focus or contrast
+blank rejected Focus or contrast
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.370s
+
+OK
+controlled repairs [{'reason': 'Ring Self-intersection[478.910348894117 699.540431010432]', 'visits': 1, 'hausdorff_mm': 0.06440374834684806, 'bounds_mm': 0.0, 'area_delta': 0.05324540176661685, 'perimeter_delta': -0.05251972026280782}]
+controlled repairs [{'reason': 'Ring Self-intersection[478.910348390111 699.540430274234]', 'visits': 1, 'hausdorff_mm': 0.06440374834056865, 'bounds_mm': 0.0, 'area_delta': 0.05324540171568515, 'perimeter_delta': -0.052519720257350855}]
+controlled repairs [{'reason': 'Self-intersection[478.913295153565 699.544734587519]', 'visits': 1, 'hausdorff_mm': 0.053033008588954544, 'bounds_mm': 0.0, 'area_delta': 0.02662286466511432, 'perimeter_delta': -0.0262598771064404}]

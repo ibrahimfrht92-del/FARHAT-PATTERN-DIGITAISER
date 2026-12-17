@@ -33,7 +33,7 @@ def board(b,fmt):
         a.extend([box(n,0,t,1500,'#516372'),box(0,n,1500,t,'#516372')])
         if n%100==0:
             for pt in [(min(n+1,1485),10),(2,max(7,n-2))]:
-                a.append(('axes','#ffffff',0,[pt],False,str(n)))
+                a.append(('axes','#68717a',0,[pt],False,str(n)))
     for i,q in enumerate(pts):
         x,y=q[0]
         u=b['size']/6

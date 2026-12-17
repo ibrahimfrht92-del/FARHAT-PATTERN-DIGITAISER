@@ -25,7 +25,7 @@ function shell(html){
  document.body.className=localStorage.theme||''
  $('app').innerHTML=`<nav><div class="brand" dir="ltr"><svg width="34" height="38" viewBox="0 0 34 38" fill="currentColor"><path d="M1 36V2H34L28 10H10V26ZM14 14H26L20 22H14Z"/></svg><div>FARAHAT<small>PATTERN DIGITIZER</small></div></div>
  ${Object.keys(pages).map(k=>(k==='home'?`<h4>${L('WORKSPACE','مساحة العمل')}</h4>`:k==='board'?`<h4>${L('CONFIGURATION','التهيئة')}</h4>`:'')+btn(k,pages[k][0],k===page?'on':'')).join('')}
- <footer>V1.0 • ${L('Engineering preview','نسخة تجريبية')}</footer></nav>
+ <footer>V1.1 • ${L('Engineering preview','نسخة تجريبية')}</footer></nav>
  <main><header><b>${pages[page][0]}</b><span class="grow"></span><small class="live">● &nbsp;${L('Local workspace','مساحة محلية')}</small><button onclick="language()">${L('العربية','English')}</button><button onclick="theme()" title="Theme">◐</button></header><div class="content ${page==='editor'?'full':''}">${html}</div></main>`
 }
 function theme(){document.body.className=localStorage.theme=document.body.className?'':'light'}
@@ -111,7 +111,7 @@ function filter(){
 }
 async function quality(){
  let a=part,m=a.metrics,c=a.calibration,v=await api('versions',{id:a.id})
- shell(`<div class="cols"><section><h2>${esc(a.name)}</h2>${stats(m)}<p>${state(m.status)} • ${L('Check flat, axis-aligned extents independently. Perimeter includes holes.','تحقق مستقلاً من الامتداد على المحورين. يشمل المحيط الفتحات.')}</p>
+ shell(`${countPanel(a)}<div class="cols"><section><h2>${esc(a.name)}</h2>${stats(m)}<p>${state(m.status)} • ${L('Check flat, axis-aligned extents independently. Perimeter includes holes.','تحقق مستقلاً من الامتداد على المحورين. يشمل المحيط الفتحات.')}</p>
  ${['width','height','limit'].map((k,i)=>`<label>${L(['Width','Height','Allowed error'][i],['العرض','الارتفاع','الخطأ المسموح'][i])} mm<input type="number" id="${k}" value="${esc(a.physical?.[k])}"></label>`).join('')}
  <label><input type="checkbox" id="review" ${a.reviewed?'checked':''}>${L('I reviewed all edges and separation','راجعت الحدود وانفصال القطع')}</label>
  ${m.delta?`<p>Δ ${m.delta.map(x=>x.toFixed(3))} mm • MAE ${m.mae.toFixed(3)} • RMS ${m.rms.toFixed(3)}</p>`:''}
@@ -170,5 +170,30 @@ async function repair(job){
 function inspection(j){
  if(!j.rectified)return ''
  let i=j.inspection
- return `<small>${i.shape.join(' × ')} • ${L('Focus','التركيز')} ${i.focus.toFixed(1)} • ${L('Contrast','التباين')} ${i.contrast.toFixed(1)} • ${i.warnings.length?L('Warnings','تنبيهات')+' '+i.warnings.map(w=>ar?({lens:'غياب معايرة العدسة',markers:'علامات ناقصة',blur:'ضبابية',exposure:'تعريض'})[w]:w).join(', '):L('Inspection passed','تم الفحص')}</small> <button onclick="repair('${j.job}')">${L('Correct mask','تعديل القناع')}</button>`
+ return `${componentText(j.components)}<small>${i.shape.join(' × ')} • ${L('Focus','التركيز')} ${i.focus.toFixed(1)} • ${L('Contrast','التباين')} ${i.contrast.toFixed(1)} • ${i.warnings.length?L('Warnings','تنبيهات')+' '+i.warnings.map(w=>ar?({lens:'غياب معايرة العدسة',markers:'علامات ناقصة',blur:'ضبابية',exposure:'تعريض'})[w]:w).join(', '):L('Inspection passed','تم الفحص')}</small> <button onclick="repair('${j.job}')">${L('Correct mask','تعديل القناع')}</button>`
+}
+function componentText(c){
+ if(!c)return ''
+ const flags=c.warnings.map(k=>({
+   verify_separation:L('Check for touching or overlapping sheets','تحقق من التلامس والتراكب'),
+   check_marker_zones:L('Inspect excluded marker zones for hidden pieces','راجع مناطق العلامات المستبعدة'),
+   small:L('Small component retained','تم الاحتفاظ بقطعة صغيرة'),
+   unresolved_marks:L('Possible axis text or missed components','قد تكون أرقام محاور أو قطعاً مفقودة'),
+   manual_mask:L('Manual mask','قناع يدوي'),
+   repaired:L('Pixel contour corrected. Review the repair log','تم تصحيح أثر بكسل. راجع السجل')
+ })[k]||esc(k))
+ return `<p><b>${L('Traced pieces','القطع المستخرجة')} • ${c.count}</b> &nbsp; ${L('Unresolved marks','علامات غير محسومة')} • ${c.uncertain.length}<br>${flags.join(' • ')}</p>`
+}
+function countPanel(a){
+ const c=a.calibration.components
+ if(!c)return `<p>${L('Legacy trace • count unknown. Reprocess to check exclusions.','تتبع سابق. أعد المعالجة للتحقق من العدد.')}</p>`
+ return `<section>${componentText(c)}<details><summary>${L('Inspect full board and marked regions','فحص اللوحة كاملة والمناطق المحددة')}</summary>
+ <svg style="width:100%" viewBox="0 0 ${a.calibration.board.width} ${a.calibration.board.height}"><image width="100%" height="100%" preserveAspectRatio="none" href="/image/${a.job}"/>
+ ${c.boxes_mm.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" stroke="#00efac" stroke-width="2" fill="none"/>`).join('')}
+ ${c.uncertain.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7" stroke="orange" stroke-width="2" fill="none"/>`).join('')}</svg></details>
+ ${a.count_check?`<b id="confirmed">✓ ${L('Count confirmed','تم تأكيد العدد')} • ${a.count_check.total}</b>`:`<label>${L('Actual number of paper pieces','عدد القطع الفعلي')}<input id="total" type="number" min="1"></label><label><input type="checkbox" id="separate">${L('I checked every piece is separate and fully visible','تحققت من انفصال وظهور كل قطعة كاملة')}</label><button id="confirmCount" onclick="confirmCount()">${L('Confirm count','تأكيد العدد')}</button>`}</section>`
+}
+async function confirmCount(){
+ part.count_check=await api('confirm',{id:part.id,total:+$('total').value,separate:$('separate').checked})
+ $('confirmCount').closest('section').outerHTML=countPanel(part)
 }

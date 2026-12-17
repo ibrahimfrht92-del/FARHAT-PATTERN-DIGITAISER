@@ -58,29 +58,15 @@ def inspect(g):
 def segment(g,r,t=1,threshold=145,strokes=()):
     s=r['px_mm']
     if not 110<=threshold<=245: raise ValueError('Threshold')
-    # Reject substantial intermediate-tone regions before a shadow can split paper.
-    margin=round(115*s)
-    inner=g[margin:-margin,margin:-margin]
-    ambiguous=cv.inRange(inner,91,threshold+5)
-    if cv.countNonZero(ambiguous)>inner.size*.012 and not strokes:
-        raise ValueError('Shadow or low paper contrast')
-    mask=cv.threshold(g,threshold,255,cv.THRESH_BINARY)[1]
-    for points,diameter,foreground in strokes:
-        cv.polylines(mask,[np.int32(np.array(points)*s)],False,255 if foreground else 0,max(1,int(diameter*s)))
-    m=round(115*s)
-    mask[:m]=mask[-m:]=0
-    mask[:,:m]=mask[:,-m:]=0
-    contours,h=cv.findContours(mask,cv.RETR_CCOMP,cv.CHAIN_APPROX_SIMPLE)
+    from candidates import find
+    from topology import clean
     output=[]
-    for i,c in enumerate(contours):
-        if h[0,i,3]!=-1 or cv.contourArea(c)<25*s*s: continue
-        x,y,w,l=cv.boundingRect(c)
-        if min(x,y,g.shape[1]-x-w,g.shape[0]-y-l)<=m: raise ValueError('Pattern clipped at 115 mm margin')
-        holes=[contours[j] for j in np.where(h[0,:,3]==i)[0] if cv.contourArea(contours[j])>=s*s]
-        raw=[(a.reshape(-1,2)/s).tolist() for a in [c,*holes]]
-        output.append(dict(raw=raw,rings=fit(raw,t),tolerance=t))
-        if len(output)>100: raise ValueError('Excess components')
-    if not output: raise ValueError('No paper')
+    for group in find(g,r,threshold,strokes):
+        raw=[(a.reshape(-1,2)/s).tolist() for a in group]
+        trace,repair=clean(raw,s)
+        if repair and 'repaired' not in r['components']['warnings']:
+            r['components']['warnings'].append('repaired')
+        output.append(dict(extracted=raw,repair=repair,raw=trace,rings=fit(trace,t),tolerance=t))
     return output
 
 def quadratic(a,b,c,tolerance):

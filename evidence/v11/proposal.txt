@@ -1,0 +1,8 @@
+2600 0 12 IDs 0.335000934688915 No bright components. Check paper contrast.
+2600 90 12 IDs 0.3347977230388223 No bright components. Check paper contrast.
+2600 180 12 IDs 0.3349960863115362 No bright components. Check paper contrast.
+2600 270 12 IDs 0.3350030925355945 No bright components. Check paper contrast.
+3600 0 12 IDs 0.18051263403562387 No bright components. Check paper contrast.
+3600 90 12 IDs 0.18115663219173583 No bright components. Check paper contrast.
+3600 180 12 IDs 0.1814266312230379 No bright components. Check paper contrast.
+3600 270 12 IDs 0.18108098280327797 No bright components. Check paper contrast.

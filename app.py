@@ -75,6 +75,7 @@ def process(job,settings):
         atomic(root/(job+'.png'),cv.imencode('.png',im)[1].tobytes())
         j.update(rectified=True,inspection=info,settings=settings)
         parts=segment(im,r,settings['t'],settings['threshold'],settings.get('strokes',[]))
+        j['components']=r['components']
         stage('store')
         j['ids']=db.create(parts,r,j['source'],job,settings)
         j['state']='done'
@@ -110,6 +111,7 @@ def original(key): return send_from_directory(root,db.get(key.hex)['source'],as_
 @app.post('/api/<action>')
 def api(action):
     d=request.get_json()
+    if action=='confirm': return db.confirm(d['id'],d['total'],d['separate'])
     if action=='cancel':
         jobs[d['job']]['cancel']=True
         return {}
@@ -154,6 +156,8 @@ def download(fmt):
     ids=request.args.getlist('id')
     def single(k):
         a=db.get(k)
+        if a['calibration'].get('components') and not a.get('count_check'):
+            raise ValueError('Confirm piece count in Quality inspection before export / أكّد عدد القطع في فحص الجودة')
         return export(a,fmt,int(request.args.get('dpi',96))),a['id']+'.'+('pdf' if fmt in ('a3','a4') else fmt)
     if len(ids)==1: return attachment(*single(ids[0]))
     if not 1<len(ids)<=50: abort(400)

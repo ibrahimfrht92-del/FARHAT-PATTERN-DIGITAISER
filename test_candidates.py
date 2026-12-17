@@ -32,7 +32,27 @@ class Candidates(unittest.TestCase):
             trace([(105,45,60,75)])
     def test_long_piece(self):
         g=target()
-        cv.rectangle(g,(160,780),(2660,1780),219,-1)
+        cv.rectangle(g,(250,780),(2750,1780),219,-1)
         im,r,_=rectify(photo(g))
         self.assertEqual(len(segment(im,r)),1)
         self.assertEqual(len(r['detected']),12)
+
+class Stability(unittest.TestCase):
+    def test_repair(self):
+        from topology import clean
+        a=[[[0,0],[2,0],[3,1],[4,1],[3,1],[2,2],[0,2]]]
+        b,report=clean(a,1)
+        self.assertLessEqual(report['hausdorff_mm'],.101)
+        self.assertIn([4,1],b[0])
+        for invalid in [[[[0,0],[1,1],[1,0],[0,1]]],a+[[[9,9],[10,9],[9,10]]]]:
+            with self.assertRaises(ValueError): clean(invalid,1)
+
+    def test_stress(self):
+        from synthetic import scene
+        import numpy as np
+        g=photo(scene()[0],n=2600)
+        for im in [g,cv.rotate(g,cv.ROTATE_90_CLOCKWISE),(g*np.linspace(.84,1.08,2600)).clip(0,255).astype('uint8')]:
+            x,r,_=rectify(im)
+            parts=segment(x,r)
+            self.assertEqual(len(parts),5)
+            print('controlled repairs',[p['repair'] for p in parts if p['repair']])

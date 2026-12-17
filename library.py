@@ -20,7 +20,8 @@ with transaction() as c:
     CREATE TABLE IF NOT EXISTS config (id INTEGER PRIMARY KEY,value TEXT);
     CREATE TABLE IF NOT EXISTS original (id TEXT PRIMARY KEY,value TEXT);
     CREATE TABLE IF NOT EXISTS history (id TEXT,version INTEGER,value TEXT,summary TEXT,PRIMARY KEY(id,version));
-    PRAGMA user_version=1;
+    CREATE TABLE IF NOT EXISTS counts (job TEXT PRIMARY KEY, total INTEGER, checked REAL);
+    PRAGMA user_version=2;
     ''')
 
 def pack(d): return json.dumps(d,allow_nan=False,ensure_ascii=False)
@@ -40,7 +41,7 @@ def create(parts,report,source,job,settings):
         for i,a in enumerate(parts):
             key=uuid.uuid4().hex
             ids.append(key)
-            original=dict(id=key,raw=a.pop('raw'),calibration=report,source=source,job=job,created=time.time(),threshold=settings['threshold'],strokes=settings.get('strokes',[]))
+            original=dict(id=key,extracted=a.pop('extracted'),repair=a.pop('repair'),raw=a.pop('raw'),calibration=report,source=source,job=job,created=time.time(),threshold=settings['threshold'],strokes=settings.get('strokes',[]))
             c.execute('INSERT INTO original VALUES (?,?)',(key,pack(original)))
             record(c,dict(a,**original,version=0,lines=[],name=f'{job[:6].upper()} / {i+1:02}',meta={},archived=False))
     return ids
@@ -60,7 +61,19 @@ def record(c,a):
 def get(key,v=None):
     with transaction() as c:
         orig,data=c.execute('SELECT o.value,h.value FROM original o JOIN history h USING(id) WHERE id=? AND (? IS NULL OR version=?) ORDER BY version DESC LIMIT 1',(key,v,v)).fetchone()
-        return json.loads(orig)|json.loads(data)
+        a=json.loads(orig)|json.loads(data)
+        row=c.execute('SELECT total,checked FROM counts WHERE job=?',(a['job'],)).fetchone()
+        if row: a['count_check']=dict(total=row[0],checked=row[1])
+        return a
+
+def confirm(key,total,separate):
+    with transaction() as c:
+        a=get(key)
+        expected=a['calibration']['components']['count']
+        if separate is not True or total!=expected:
+            raise ValueError('Count or separation mismatch. Check mask or retake.')
+        c.execute('REPLACE INTO counts VALUES (?,?,?)',(a['job'],expected,time.time()))
+    return get(key)['count_check']
 
 def save(d):
     with transaction() as c:
@@ -110,7 +123,7 @@ def duplicate(key):
     new=uuid.uuid4().hex
     a.update(id=new,name=a['name']+' • 2',version=0,created=time.time(),archived=False,physical={},reviewed=False)
     with transaction() as c:
-        original={k:a[k] for k in ('id','raw','calibration','source','job','created','threshold','strokes')}
+        original={k:a[k] for k in ('id','extracted','repair','raw','calibration','source','job','created','threshold','strokes') if k in a}
         c.execute('INSERT INTO original VALUES (?,?)',(new,pack(original)))
         record(c,a)
     return dict(id=new)

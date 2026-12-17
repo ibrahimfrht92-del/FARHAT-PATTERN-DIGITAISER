@@ -1,0 +1,33 @@
+scale 1.3280152710012525 mask 96871191d63eb553cbd571e499a0b248dde1968aeceeab12a1c35a58794bafd2
+ring 0 points 980 parent -1 area -355647.0 duplicates []
+Valid Geometry
+ring 1 points 602 parent -1 area -111327.5 duplicates []
+Valid Geometry
+ring 2 points 547 parent -1 area -137843.5 duplicates []
+Valid Geometry
+ring 3 points 207 parent -1 area -78269.0 duplicates []
+Valid Geometry
+ring 4 points 1093 parent -1 area -502111.5 duplicates []
+Valid Geometry
+ring 5 points 113 parent 4 area 5106.5 duplicates []
+Valid Geometry
+scale 1.3280147348426037 mask 351e1398d360e9d15b9df9ba95d292e4c33adb437a075a04f96f2de721f07ef0
+ring 0 points 1001 parent -1 area -355644.0 duplicates []
+Valid Geometry
+ring 1 points 596 parent -1 area -111327.5 duplicates []
+Valid Geometry
+ring 2 points 545 parent -1 area -137849.5 duplicates []
+Valid Geometry
+ring 3 points 222 parent -1 area -78262.5 duplicates [[636, 929]]
+Ring Self-intersection[478.910348894117 699.540431010432]
+[[1 0 0 0 0 0 0]
+ [1 1 0 0 0 0 0]
+ [1 1 1 0 0 0 0]
+ [1 1 1 1 1 0 0]
+ [1 1 1 0 0 0 0]
+ [0 0 0 0 0 0 0]
+ [0 0 0 0 0 0 0]]
+ring 4 points 1091 parent -1 area -502129.5 duplicates []
+Valid Geometry
+ring 5 points 113 parent 4 area 5108.5 duplicates []
+Valid Geometry
