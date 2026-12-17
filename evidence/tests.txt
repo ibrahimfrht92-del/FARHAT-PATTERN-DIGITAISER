@@ -4,12 +4,13 @@ test_contours (test_engine.Engine.test_contours) ... ok
 test_curves (test_engine.Engine.test_curves) ... ok
 test_displaced_control (test_engine.Engine.test_displaced_control) ... ok
 test_export (test_engine.Engine.test_export) ... ok
+test_known_lens (test_engine.Engine.test_known_lens) ... ok
 test_physical_pages (test_print.Print.test_physical_pages) ... ok
 test_phone (test_workflow.Workflow.test_phone) ... ok
 test_security (test_workflow.Workflow.test_security) ... ok
 
 ----------------------------------------------------------------------
-Ran 9 tests in 2.800s
+Ran 10 tests in 3.577s
 
 OK
 held max mm 0.18679665856146904
@@ -26,3 +27,4 @@ corrected max 0.42562457773326967
 3600 truth errors W H area perimeter Hausdorff fit -0.537 -0.274 -52.443 -1.689 0.766 0.954
 3600 truth errors W H area perimeter Hausdorff fit -0.149 -0.149 -202.26 0.111 1.145 0.967
 3600 truth errors W H area perimeter Hausdorff fit 0.032 -0.233 -234.576 0.456 1.062 0.976
+known distorted lens corrected max mm 0.28920927567107046

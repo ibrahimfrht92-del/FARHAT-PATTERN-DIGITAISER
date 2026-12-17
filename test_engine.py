@@ -22,6 +22,18 @@ class Engine(unittest.TestCase):
         pts=quadratic([0,0],[50,100],[100,0],.1)
         self.assertIn([50,50],pts)
         self.assertGreater(len(pts),10)
+    def test_known_lens(self):
+        g=photo(scene()[0])
+        k=np.array([[3000.,0,1500],[0,3000.,1500],[0,0,1]])
+        d=np.array([-.16,.025,.001,-.002,.0])
+        y,x=np.indices(g.shape,dtype=np.float32)
+        coords=cv.undistortPoints(np.dstack([x,y]).reshape(-1,1,2),k,d,P=k).reshape(*g.shape,2)
+        im=cv.remap(g,coords,None,cv.INTER_LINEAR)
+        with self.assertRaises(ValueError): rectify(im)
+        a,r,_=rectify(im,profile=dict(shape=g.shape,K=k.tolist(),dist=d.tolist()))
+        print('known distorted lens corrected max mm',r['check_max'])
+        self.assertLess(r['check_max'],1)
+        self.assertEqual(len(segment(a,r)),5)
     def test_displaced_control(self):
         import copy
         b=copy.deepcopy(default)
