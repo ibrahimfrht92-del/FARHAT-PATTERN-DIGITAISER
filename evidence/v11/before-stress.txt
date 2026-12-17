@@ -1,0 +1,10 @@
+baseline count 5 max nearest boundary error mm 1.436 []
+uneven count 5 max nearest boundary error mm 1.598 []
+motion rejected Unstable fit
+shadow rejected Shadow or low paper contrast
+distortion rejected Unstable fit
+rotation count 5 max nearest boundary error mm 1.436 []
+partial rejected Invalid geometry
+low coverage rejected Sampling outside limits
+defocus rejected Focus or contrast
+blank rejected Focus or contrast

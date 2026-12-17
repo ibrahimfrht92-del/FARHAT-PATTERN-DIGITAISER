@@ -1,0 +1,21 @@
+Linux-6.18.64-x86_64-with-glibc2.41 Debian GNU/Linux 13 (trixie)
+3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]
+OpenCV 4.12.0 NumPy 2.2.6 Shapely 2.1.2 GEOS 3.13.1
+baseline rejected Invalid geometry
+uneven rejected Invalid geometry
+motion rejected Unstable fit
+shadow rejected Shadow or low paper contrast
+distortion rejected Unstable fit
+rotation rejected Invalid geometry
+partial rejected Invalid geometry
+low coverage rejected Sampling outside limits
+defocus rejected Focus or contrast
+blank rejected Focus or contrast
+test_bad (test_engine.Engine.test_bad) ... ok
+test_calibration (test_engine.Engine.test_calibration) ... ok
+test_contours (test_engine.Engine.test_contours) ... ok
+test_curves (test_engine.Engine.test_curves) ... ok
+test_displaced_control (test_engine.Engine.test_displaced_control) ... ok
+test_export (test_engine.Engine.test_export) ... ok
+test_known_lens (test_engine.Engine.test_known_lens) ... ok
+test_physical_pages (test_print.Print.test_physical_pages) ... 

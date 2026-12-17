@@ -1,0 +1,86 @@
+test_clipped (test_candidates.Candidates.test_clipped) ... FAIL
+test_crossing_guard (test_candidates.Candidates.test_crossing_guard) ... ERROR
+test_inside_guard (test_candidates.Candidates.test_inside_guard) ... FAIL
+test_long_piece (test_candidates.Candidates.test_long_piece) ... ERROR
+test_marker (test_candidates.Candidates.test_marker) ... FAIL
+test_small (test_candidates.Candidates.test_small) ... FAIL
+test_touch_overlap (test_candidates.Candidates.test_touch_overlap) ... ERROR
+
+======================================================================
+ERROR: test_crossing_guard (test_candidates.Candidates.test_crossing_guard)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/farahat-pattern-digitizer/test_candidates.py", line 17, in test_crossing_guard
+    self.assertEqual(len(trace([(210,90,60,90)])[0]),2)
+                         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/farahat-pattern-digitizer/test_candidates.py", line 11, in trace
+    return segment(im,r),r
+           ^^^^^^^^^^^^^
+  File "/workspace/farahat-pattern-digitizer/geometry.py", line 78, in segment
+    if min(x,y,g.shape[1]-x-w,g.shape[0]-y-l)<=m: raise ValueError('Pattern clipped at 115 mm margin')
+                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Pattern clipped at 115 mm margin
+
+======================================================================
+ERROR: test_long_piece (test_candidates.Candidates.test_long_piece)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/farahat-pattern-digitizer/test_candidates.py", line 37, in test_long_piece
+    self.assertEqual(len(segment(im,r)),1)
+                         ^^^^^^^^^^^^^
+  File "/workspace/farahat-pattern-digitizer/geometry.py", line 78, in segment
+    if min(x,y,g.shape[1]-x-w,g.shape[0]-y-l)<=m: raise ValueError('Pattern clipped at 115 mm margin')
+                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Pattern clipped at 115 mm margin
+
+======================================================================
+ERROR: test_touch_overlap (test_candidates.Candidates.test_touch_overlap)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/farahat-pattern-digitizer/test_candidates.py", line 26, in test_touch_overlap
+    self.assertTrue(r['components']['confirmation_required'])
+                    ~^^^^^^^^^^^^^^
+KeyError: 'components'
+
+======================================================================
+FAIL: test_clipped (test_candidates.Candidates.test_clipped)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/farahat-pattern-digitizer/test_candidates.py", line 28, in test_clipped
+    with self.assertRaisesRegex(ValueError,'edge'):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_inside_guard (test_candidates.Candidates.test_inside_guard)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/farahat-pattern-digitizer/test_candidates.py", line 15, in test_inside_guard
+    self.assertEqual(len(trace([(250,30,70,52)])[0]),2)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_marker (test_candidates.Candidates.test_marker)
+----------------------------------------------------------------------
+ValueError: Pattern clipped at 115 mm margin
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/workspace/farahat-pattern-digitizer/test_candidates.py", line 31, in test_marker
+    with self.assertRaisesRegex(ValueError,'marker|Marker'):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "marker|Marker" does not match "Pattern clipped at 115 mm margin"
+
+======================================================================
+FAIL: test_small (test_candidates.Candidates.test_small)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/farahat-pattern-digitizer/test_candidates.py", line 20, in test_small
+    self.assertEqual(len(parts),2)
+AssertionError: 1 != 2
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.530s
+
+FAILED (failures=4, errors=3)
