@@ -1,14 +1,14 @@
 const snapLabels={
  endpoint:['Open path endpoint','طرف مسار مفتوح'],vertex:['Vertex','رأس'],midpoint:['Midpoint','منتصف'],intersection:['Intersection','تقاطع'],
  center:['Arc/circle centre','مركز القوس أو الدائرة'],nearest:['Nearest point','أقرب نقطة'],
- grid:['Grid','شبكة'],ortho:['Ortho','تعامد']
+ guide:['Guide','دليل'],grid:['Grid','شبكة'],ortho:['Ortho','تعامد']
 }
 let cursorSnap=null
 function precisionPanel(){
  return `<details id="precision-panel"><summary>${L('Precision input and snaps','الدقة والمحاذاة')}</summary>
  <label>${L('Object snap','محاذاة العنصر')}<select id="precision-snap">
  <option value="">${L('Off','إيقاف')}</option>
- ${Object.entries(snapLabels).filter(([k])=>!['grid','ortho'].includes(k))
+ ${Object.entries(snapLabels).filter(([k])=>!['grid','ortho','guide'].includes(k))
  .map(([k,labels])=>`<option value="${k}">${L(...labels)}</option>`).join('')}</select></label>
  <label>${L('Snap radius (px)','نطاق المحاذاة (بكسل)')}<input id="precision-radius" type="number" min="2" max="30" value="8"></label>
  <label>${L('Grid step (mm)','خطوة الشبكة (مم)')}<input id="precision-grid" type="number" min=".01" max="1000" step="any" value="1"></label>
@@ -26,6 +26,7 @@ function unfinishedPoint(){
  return (mode==='measure'&&pending.length===2||mode==='ANGLE'&&pending.length===3)?undefined:pending.at(-1)
 }
 function bindPrecision(){
+ $('precision-grid').oninput=scheduleViewport
  $('precision-form').onsubmit=e=>{
   e.preventDefault()
   if(!canEdit())return
@@ -159,8 +160,17 @@ function resolveSnap(raw){
   }
  }
  if(hit)return {p:[...hit],kind}
+ if($('guide-snap')?.checked){
+  for(const guide of alignmentGuides){
+   if(guide.axis===axis)continue
+   const candidate=point.slice()
+   candidate[guide.axis]=guide.value
+   use(candidate)
+  }
+  if(hit)return {p:[...hit],kind:'guide'}
+ }
  if($('snap').checked){
-  const step=Math.max(.01,Math.min(1000,$('precision-grid').valueAsNumber||1))
+  const step=gridSpacing()
   return {p:point.map((x,i)=>i===axis?x:Math.round(x/step)*step),kind:'grid'}
  }
  return {p:point,kind:ortho?'ortho':null}

@@ -114,3 +114,15 @@ output{position:absolute;bottom:3px;left:5px;color:white;background:#111c;paddin
 #shortcuts-dialog{background:var(--panel);color:var(--text);max-height:85vh;width:min(490px,95vw);border:1px solid var(--line);border-radius:10px}
 #shortcuts-dialog::backdrop{background:#091014b0}
 #shortcuts-dialog label input{width:45%;direction:ltr}
+.draft{background-image:none}
+#grid-lines{stroke:var(--muted);stroke-opacity:.20;stroke-width:.6}
+#ruler-x,#ruler-y{position:absolute;top:0;left:0;background:var(--panel);pointer-events:none}
+#ruler-x{height:24px;width:100%;z-index:1}
+#ruler-y{height:100%;width:48px}
+#ruler-x text,#ruler-y text{fill:var(--text);font:10px monospace;direction:ltr}
+#ruler-x path,#ruler-y path{stroke:var(--muted);fill:none}
+#ruler-x .ruler-pointer,#ruler-y .ruler-pointer{stroke:var(--accent);stroke-width:1.5}
+#ruler-x[hidden],#ruler-y[hidden]{display:none}
+#ruler-x,#ruler-y{pointer-events:auto;touch-action:none;cursor:crosshair}
+#world-guides{stroke:var(--accent);stroke-opacity:.68;stroke-width:1;fill:none}
+#world-guides path{vector-effect:non-scaling-stroke}

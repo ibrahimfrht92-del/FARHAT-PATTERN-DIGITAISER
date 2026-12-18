@@ -27,6 +27,7 @@ const cadIcons={
 const cadIcon=key=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${cadIcons[key]}"/></svg>`
 function openPart(a){
  cancelDrawing()
+ temporaryPan=false;lastViewPoint=undefined;alignmentGuides=[]
  a.paths??=a.rings.map(linesFor);a.offset??=0;a.construction??=[];a.edge_allowances??=[];part=a;cadSelected=null;undo=[];redo=[];selection.clear();allConstruction=false;mode='move';page='editor';editor()
 }
 function editor(){
@@ -36,7 +37,8 @@ function editor(){
  .map(([k,[en,ar]])=>`<button data-tool="${k}" title="${toolTitle(k,en,ar)}" aria-label="${L(en,ar)}" aria-pressed="false" onclick="tool('${k}')">${cadIcon(k)}</button>`).join('')}
  <hr><button onclick="historyStep(undo,redo)" title="${L('Undo','تراجع')}" aria-label="${L('Undo','تراجع')}">↶</button><button onclick="historyStep(redo,undo)" title="${L('Redo','إعادة')}" aria-label="${L('Redo','إعادة')}">↷</button><button onclick="fitView()" title="${L('Fit pattern','احتواء الباترون')}" aria-label="${L('Fit pattern','احتواء الباترون')}">⊡</button><button onclick="fitView(true)" title="${L('Fit board','احتواء اللوحة')}" aria-label="${L('Fit board','احتواء اللوحة')}">⛶</button></div>
  <section class="draft" aria-label="${L('Drawing workspace','مساحة الرسم')}">
- <svg id="cad" tabindex="0" xmlns="http://www.w3.org/2000/svg"><g id="cad-scene"></g><g id="cad-preview" pointer-events="none"></g></svg>
+ <svg id="cad" tabindex="0" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid-tile" patternUnits="userSpaceOnUse"><path id="grid-lines" fill="none" vector-effect="non-scaling-stroke"/></pattern></defs><g id="cad-scene"></g><rect id="world-grid" fill="url(#grid-tile)" pointer-events="none"/><g id="world-guides" pointer-events="none"></g><g id="cad-preview" pointer-events="none"></g></svg>
+ <svg id="ruler-x" aria-label="${L('Horizontal ruler','مسطرة أفقية')}"></svg><svg id="ruler-y" aria-label="${L('Vertical ruler','مسطرة رأسية')}"></svg>
  <div id="cad-context" class="cad-context" hidden>
  <button id="cad-cancel" onclick="cancelDrawing(true)">${L('Cancel operation','إلغاء العملية')}</button>
  <button onclick="closeCadContext();fitView()">${L('Fit pattern','احتواء الباترون')}</button></div>
@@ -45,7 +47,7 @@ function editor(){
  <input id="name" aria-label="${L('Pattern name','اسم الباترون')}" value="${esc(a.name)}">
  <div id="metrics"></div><p id="hint" role="status"></p>
  <details id="editor-help"><summary>${L('Active tool help','مساعدة الأداة النشطة')}</summary><p id="active-tool-help"></p><button onclick="shortcutDialog()">${L('Keyboard shortcuts','اختصارات لوحة المفاتيح')}</button>${editorKeys()}</details>
- ${cadPanel()}${precisionPanel()}<div id="existing-options">
+ ${cadPanel()}${precisionPanel()}${viewportTools()}<div id="existing-options">
  ${upholsteryPanel()}
  <button id="close-hole" onclick="finishHole()" hidden>${L('Close cutout','إغلاق الفتحة')}</button>
  <div class="row"><button onclick="rotate()">↻ 90°</button><button onclick="mirror()">⇆ ${L('Mirror','عكس')}</button></div>
@@ -71,7 +73,7 @@ function editor(){
   }
   change(()=>part.offset=width)
  })
- svg=$('cad');bind();bindCadPanel();bindPrecision();fitView();tool(mode)
+ svg=$('cad');bind();bindCadPanel();bindPrecision();bindAlignmentGuides();fitView();tool(mode)
 }
 function box(){
  if(!part.rings.length)return [0,0,160,120]
@@ -88,6 +90,7 @@ function updateViewport(){
  svg.setAttribute('viewBox',view.join(' '))
  const scale=svgScale()
  svg.style.setProperty('--cad-mm-per-pixel',scale+'px')
+ scheduleViewport()
  return scale
 }
 function paint(redrawPreview=true){
@@ -140,7 +143,9 @@ function updateHint(){
  renderToolHelp()
 }
 function refreshCoordinates(point){
- $('coords').textContent=(point?point.map(v=>v.toFixed(2)).join(' , ')+' mm  •  ':'mm  •  ')+
+ updateRulerPointer(point)
+ const unit=documentUnit()
+ $('coords').textContent=(point?point.map(v=>v.toFixed(2)).join(' , ')+' '+unit+'  •  ':unit+'  •  ')+
   (150000/view[2]).toFixed(0)+'%  •  '+($('snap').checked?L('Grid snap','محاذاة الشبكة'):'')+
   (cursorSnap?.kind?'  '+L(...snapLabels[cursorSnap.kind]):'')
 }
@@ -155,7 +160,7 @@ function cancelDrawing(notify=false){
  closeCadContext()
  editorMessage=notify&&hadOperation?L('Operation cancelled','أُلغيت العملية'):''
  if(page==='editor'&&$('cad')){
-  if(hadOperation){svg.setAttribute('viewBox',view.join(' '));refreshCoordinates()}
+  if(hadOperation){updateViewport();refreshCoordinates()}
   paintPreview()
   updateHint()
  }
@@ -398,16 +403,16 @@ function finishBox(gesture){
  paint()
 }
 function bind(){
- svg.onwheel=e=>{
+ svg.addEventListener('wheel',e=>{
   e.preventDefault()
-  if(drag)return
+  if(drag||!e.deltaY)return
   const [x,y]=rawPoint(e),scale=e.deltaY>0?1.2:1/1.2
   if(view[2]*scale<1||view[2]*scale>6000)return
   view=[x+(view[0]-x)*scale,y+(view[1]-y)*scale,view[2]*scale,view[3]*scale]
   updateViewport()
   paintPreview(previewPoint)
   refreshCoordinates([x,y])
- }
+ },{passive:false})
  svg.oncontextmenu=e=>{
   e.preventDefault()
   if(drag)return
@@ -422,7 +427,7 @@ function bind(){
   closeCadContext()
   interactionSequence++
   if(e.button===0)svg.focus({preventScroll:true})
-  if(e.button===1||mode==='pan'){
+  if(e.button===1||mode==='pan'||temporaryPan){
    e.preventDefault()
    drag={type:'pan',pointer:e.pointerId,start:rawPoint(e),origin:view.slice()}
   }else if(!canEdit())return
@@ -453,7 +458,8 @@ function bind(){
    refreshCoordinates(raw)
    view[0]+=drag.start[0]-raw[0]
    view[1]+=drag.start[1]-raw[1]
-   svg.setAttribute('viewBox',view.join(' '))
+   updateViewport()
+   updateRulerPointer(rawPoint(e))
    return
   }
   if(['node','cad-node'].includes(drag?.type)){
@@ -463,7 +469,7 @@ function bind(){
    }else drag.next=undefined
   }
   if(drag?.type==='box')drag.next=raw
-  cursorSnap=$('precision-snap').value||$('nodeSnap').checked||$('snap').checked||$('precision-ortho').checked
+  cursorSnap=$('precision-snap').value||$('nodeSnap').checked||$('snap').checked||$('precision-ortho').checked||$('guide-snap').checked
    ? resolveSnap(raw):null
   if(curve||pending.length)previewPoint=cursorSnap?.p||raw
   refreshCoordinates(raw)
@@ -473,7 +479,7 @@ function bind(){
   })
  }
  svg.onpointerleave=()=>{
-  if(!drag){previewPoint=undefined;cursorSnap=null;paintPreview()}
+  if(!drag){previewPoint=undefined;cursorSnap=null;paintPreview();updateRulerPointer()}
  }
  svg.onpointerup=e=>{
   if(e.pointerId!==drag?.pointer)return

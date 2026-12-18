@@ -17,6 +17,7 @@ const editorBindings={
  measure:['Measure','قياس',['KeyM']],
  snap:['Toggle object snap','تبديل الالتقاط',['F3']],
  ortho:['Toggle orthogonal drawing','تبديل الرسم المتعامد',['F8']],
+ grid:['Toggle grid','تبديل الشبكة',['KeyG']],rulers:['Toggle rulers','تبديل المساطر',['KeyR']],
  help:['Open active tool help','فتح مساعدة الأداة النشطة',['F1']]
 }
 const shortcutStorage='farahat.editor.shortcuts.v1'
@@ -153,6 +154,7 @@ const shortcutCommands={
   input.checked=!input.checked
   feedback(input.checked?L('Ortho on','التعامد مفعّل'):L('Ortho off','التعامد متوقف'))
  },
+ grid:()=>setViewportOption('grid',!viewSettings.grid),rulers:()=>setViewportOption('rulers',!viewSettings.rulers),
  help:()=>{
   const panel=$('editor-help')
   panel.open=true

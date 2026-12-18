@@ -24,6 +24,7 @@ function icon(k){return `<svg width="19" height="19" viewBox="0 0 24 24" fill="n
 const btn=(k,title=pages[k][0],cls='')=>`<button class="${cls}" onclick="go('${k}')">${icon(k)}${title}</button>`
 function shell(html){
  document.body.className=localStorage.theme||''
+ document.body.style.zoom=interfaceScale()/100
  $('app').innerHTML=`<nav><div class="brand" dir="ltr"><svg width="34" height="38" viewBox="0 0 34 38" fill="currentColor"><path d="M1 36V2H34L28 10H10V26ZM14 14H26L20 22H14Z"/></svg><div>FARAHAT<small>PATTERN DIGITIZER</small></div></div>
  ${Object.keys(pages).map(k=>(k==='home'?`<h4>${L('WORKSPACE','مساحة العمل')}</h4>`:k==='board'?`<h4>${L('CONFIGURATION','التهيئة')}</h4>`:'')+btn(k,pages[k][0],k===page?'on':'').replace('<button ', '<button title="'+esc(pages[k][0])+'" ')).join('')}
  <footer>${desktopInfo?.version?'V'+esc(desktopInfo.version)+' • ':''}${L('Engineering preview','نسخة تجريبية')}</footer></nav>
@@ -130,8 +131,13 @@ async function calibrate(){
  let profile=await api('camera',{files,name})
  await saveSettings({profile,profiles:[...settings.profiles,profile]});camera()
 }
+function interfaceScale(){return [85,100,115,130].find(value=>value===Number(localStorage.getItem('interfaceScale')))||100}
+function setInterfaceScale(value){
+ localStorage.setItem('interfaceScale',value)
+ document.body.style.zoom=interfaceScale()/100
+}
 function preferences(){
- shell(`<section><h2>${L('Tracing','التتبع')}</h2><label>${L('Paper brightness threshold','عتبة سطوع الورق')}<input id="threshold" type="number" value="${settings.threshold}"></label><label>${L('Polyline tolerance • mm','سماحية التقريب • مم')}<input id="t" type="number" step=".1" value="${settings.t}"></label><button onclick="saveSettings({threshold:+$('threshold').value,t:+$('t').value})">${L('Save','حفظ')}</button></section><section><a href="/backup">${L('Download full backup','تنزيل نسخة احتياطية كاملة')} ZIP</a></section>`)
+ shell(`<section><label>${L('Interface size','حجم الواجهة')}<select id="interface-scale" onchange="setInterfaceScale(+this.value)">${[85,100,115,130].map(n=>`<option ${n===interfaceScale()?'selected':''} value="${n}">${n}%</option>`).join('')}</select></label></section><section><h2>${L('Tracing','التتبع')}</h2><label>${L('Paper brightness threshold','عتبة سطوع الورق')}<input id="threshold" type="number" value="${settings.threshold}"></label><label>${L('Polyline tolerance • mm','سماحية التقريب • مم')}<input id="t" type="number" step=".1" value="${settings.t}"></label><button onclick="saveSettings({threshold:+$('threshold').value,t:+$('t').value})">${L('Save','حفظ')}</button></section><section><a href="/backup">${L('Download full backup','تنزيل نسخة احتياطية كاملة')} ZIP</a></section>`)
 }
 async function quality(){
  if(part.origin==='manual')return manualQuality()
