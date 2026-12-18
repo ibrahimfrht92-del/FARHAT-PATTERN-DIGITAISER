@@ -69,3 +69,19 @@ output{position:absolute;bottom:3px;left:5px;color:white;background:#111c;paddin
 [dir=rtl] *{letter-spacing:normal}
 @media(max-width:960px){#app{grid-template-columns:60px minmax(0,1fr)}nav{padding:5px}nav button{font-size:0;gap:0;justify-content:center}.brand div,nav h4,footer,.figure{display:none}.hero,.cols{grid-template-columns:1fr}.summary section{padding:10px}.studio{grid-template-columns:44px minmax(0,1fr) 225px}}
 @media(max-width:620px){.summary{grid-template-columns:1fr}.live{display:none}.studio{grid-template-columns:42px minmax(0,1fr);height:auto}.draft,#tools{height:65vh}aside{grid-column:span 2}.row{gap:5px}}
+
+/* Editor-only sizing keeps the drawing area usable beside the inspector. */
+#app:has(.studio){grid-template-columns:68px minmax(0,1fr)}
+#app:has(.studio) nav{padding-inline:8px}
+#app:has(.studio) nav button{font-size:0;gap:0;justify-content:center}
+#app:has(.studio) .brand div,#app:has(.studio) nav h4,#app:has(.studio) footer{display:none}
+#app:has(.studio) main{min-width:0}
+#cad-preview{color:#ffd198;stroke:currentColor;stroke-dasharray:5 3}
+#cad-preview :is(path,polyline,rect,circle){vector-effect:non-scaling-stroke;stroke-width:2;pointer-events:none}
+#cad-preview circle{fill:currentColor}
+.cad-context{position:absolute;display:grid;gap:4px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);z-index:2}
+.cad-context[hidden],#close-hole[hidden]{display:none}
+#tools button:focus-visible,.cad-context button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#tools button.on{box-shadow:inset 3px 0 var(--accent)}
+#cad [data-seg]:hover{stroke:#fff0bf;stroke-width:4;vector-effect:non-scaling-stroke}
+#hint{min-height:2.5em}

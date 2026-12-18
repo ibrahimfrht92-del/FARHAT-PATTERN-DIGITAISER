@@ -46,14 +46,15 @@ function pathD(n,q){
  let [l,r]=splitNodes(n,q)
  return pathD(l,r.p)+pathD(r,q)
 }
+const ringVisible=i=>$(i?'hole':'cut').checked
 function nativeMarkup(a,z,line){
  let edges='',nodes=''
  const knob=(x,y,i,j,key,color)=>`<circle cx="${x}" cy="${y}" r="${z*(key==='p'?4:5)}" fill="${color}" stroke="#07121c" stroke-width="${z}" data-ring="${i}" data-node="${j}" data-key="${key}"/>`
  a.paths.forEach((r,i)=>{
-  if(!$(i?'hole':'cut').checked)return
+  if(!ringVisible(i))return
   r.forEach((n,j)=>{
    const q=r[(j+1)%r.length].p,d='M'+n.p+pathD(n,q)
-   edges+=`<path d="${d}" fill="none" stroke="${i?'#83caff':'#12d5b1'}" stroke-width="${2*z}"/><path d="${d}" fill="none" stroke="transparent" stroke-width="${12*z}" data-ring="${i}" data-seg="${j}"/>`
+   edges+=`<path d="${d}" fill="none" stroke="${selection.has(i+'/'+j)?'#fff0bf':i?'#83caff':'#12d5b1'}" stroke-width="${2*z}"/><path d="${d}" fill="none" stroke="transparent" stroke-width="${12*z}" data-ring="${i}" data-seg="${j}" data-selected="${selection.has(i+'/'+j)}"/>`
    if(mode==='move'&&n.c){
     nodes+=line([n.p,n.c,n.d,...(n.e?[n.e]:[]),q],'#d68aff',false,'pointer-events="none"')
     for(let key of ['c','d','e'])if(n[key])nodes+=knob(...n[key],i,j,key,'#d68aff')
@@ -63,59 +64,95 @@ function nativeMarkup(a,z,line){
  })
  return edges+nodes
 }
-function segmentClick(e,p){
- const {ring:i,seg:s,node:j,key}=e.target.dataset,r=part.paths[i]
- if(j!=null){
-  if(mode==='move')drag={i,j,key,before:copy(part)}
+function edgeCandidate(point){
+ const [i,k]=curve
+ const ring=part.paths[i],a=ring[k].p,b=ring[(k+1)%ring.length].p
+ const dx=b[0]-a[0],dy=b[1]-a[1],length=dist(a,b)
+ if(length<1e-8)return {error:L('Choose a nonzero edge','اختر ضلعاً غير صفري')}
+ if(mode==='curve'){
+  const control=p=>p.map((v,i)=>(v+2*point[i])/3)
+  return {nodes:[{p:a,k:'C',c:control(a),d:control(b)},{p:b,k:'L'}]}
+ }
+ if(mode==='arc'){
+  // Signed perpendicular midpoint sagitta expressed as a bulge.
+  const bulge=2*((point[0]-a[0])*dy-(point[1]-a[1])*dx)/(length*length)
+  if(Math.abs(bulge)>1||Math.abs(bulge)<1e-6){
+   return {error:L('Choose a nonzero sagitta up to half the chord','اختر ارتفاعًا غير صفري حتى نصف طول الوتر')}
+  }
+  return {nodes:[{p:a,k:'A',b:bulge},{p:b,k:'L'}]}
+ }
+ const width=+$('notchWidth').value
+ const t=((point[0]-a[0])*dx+(point[1]-a[1])*dy)/(length*length)
+ if(!(width>0&&width/2<length*Math.min(t,1-t))){
+  return {error:L('Notch exceeds segment','الشق خارج الضلع')}
+ }
+ const at=f=>[a[0]+dx*f,a[1]+dy*f]
+ return {nodes:linesFor([a,at(t-width/(2*length)),point,at(t+width/(2*length)),b])
+  .map(n=>({...n,corner:true}))}
+}
+function segmentClick(hit,p){
+ const {ring:i,seg:s,node:j}=hit,r=part.paths[i]
+ if(curve&&edgeTools.includes(mode)){
+  const result=edgeCandidate(p)
+  if(result.error)return feedback(result.error)
+  const [ring,k]=curve
+  cancelDrawing()
+  change(()=>part.paths[ring].splice(k,1,...result.nodes.slice(0,-1)))
+  return
+ }
+ if(j!==undefined){
   if(mode==='join')joinSegment(r,+j)
-  if(mode==='delete'&&r.length>3)change(()=>{
-    const u=(+j+r.length-1)%r.length
-    r[u]={k:'L',p:r[u].p};r.splice(+j,1)
-  })
-  return
- }
- if(curve&&['curve','arc','vcut'].includes(mode)){
-  let [i,k]=curve,path=part.paths[i],a=path[k].p,b=path[(k+1)%path.length].p
-  const dx=b[0]-a[0],dy=b[1]-a[1],len=dist(a,b)
-  curve=null;pending=[]
-  if(mode==='curve')change(()=>path[k]={p:a,k:'C',c:a.map((v,i)=>(v+2*p[i])/3),d:b.map((v,i)=>(v+2*p[i])/3)})
-  if(mode==='arc'){
-   // The second click sets the signed perpendicular midpoint sagitta.
-   const bulge=2*((p[0]-a[0])*dy-(p[1]-a[1])*dx)/(len*len)
-   if(Math.abs(bulge)>1||Math.abs(bulge)<1e-6)return toast(L('Choose a nonzero sagitta up to half the chord','اختر ارتفاعًا حتى نصف طول الوتر'))
-   change(()=>path[k]={p:a,k:'A',b:bulge})
-  }
-  if(mode==='vcut'){
-   let w=+$('notchWidth').value,t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(len*len)
-   if(!(w>0&&w/2<len*Math.min(t,1-t)))return toast(L('Notch exceeds segment','الشق خارج الضلع'))
-   const at=f=>[a[0]+dx*f,a[1]+dy*f]
-   change(()=>path.splice(k,1,...linesFor([a,at(t-w/(2*len)),p,at(t+w/(2*len))]).map(n=>({...n,corner:true}))))
+  if(mode==='delete'){
+   if(r.length<=3)return feedback(L('A closed contour needs at least three nodes.', 'يحتاج الحد المغلق إلى ثلاث نقاط على الأقل.'))
+   const previous=(+j+r.length-1)%r.length
+   if(r[previous].k!=='L'||r[j].k!=='L'){
+    return feedback(L('Removing this node would replace a curve. Undo its split or choose a straight junction.', 'حذف هذه النقطة يستبدل منحنى. تراجع عن التقسيم أو اختر نقطة بين ضلعين مستقيمين.'))
+   }
+   change(()=>r.splice(+j,1))
   }
   return
  }
- if(s==null)return
- let k=+s,n=r[k],q=r[(k+1)%r.length].p
+ if(s===undefined){
+  if(edgeTools.includes(mode)||['add','split','length'].includes(mode)){
+   feedback(L('Click an editable edge first.', 'حدّد ضلعاً قابلاً للتحرير أولاً.'))
+  }
+  return
+ }
+ const k=+s,n=r[k],q=r[(k+1)%r.length].p
+ editorMessage=''
  if(mode==='length'){
-  let m=part.metrics.segments?.[i]?.[k]||{length:dist(n.p,q)}
-  $('hint').textContent=n.k+' • '+m.length.toFixed(4)+' mm'+(m.radius?' • R '+m.radius.toFixed(4)+' mm':'')
+  const m=part.metrics.segments?.[i]?.[k]
+  if(!m&&n.k!=='L')return feedback(L('Curve length is unavailable until the boundary is saved.', 'طول المنحنى غير متاح حتى حفظ الحدود.'))
+  feedback(n.k+' • '+(m?.length??dist(n.p,q)).toFixed(4)+' mm'+(m?.radius?' • R '+m.radius.toFixed(4)+' mm':''))
  }
  if(mode==='split')change(()=>splitSegment(r,k))
  if(mode==='add'){
   if(n.k!=='L')return change(()=>splitSegment(r,k))
-  change(()=>r.splice(k+1,0,{p,k:'L'}))
+  const v=q.map((x,i)=>x-n.p[i])
+  const fraction=v.reduce((sum,x,i)=>sum+x*(p[i]-n.p[i]),0)/(dist(n.p,q)**2)
+  if(!(fraction>1e-7&&fraction<1-1e-7)){
+   return feedback(L('Place the node between the endpoints.', 'ضع النقطة بين طرفي الضلع.'))
+  }
+  const point=n.p.map((x,i)=>x+fraction*v[i])
+  change(()=>r.splice(k+1,0,{p:point,k:'L'}))
  }
- if(['curve','arc','vcut'].includes(mode)){
-  if(mode==='vcut'&&n.k!=='L')return toast(L('Select a straight edge','اختر ضلعاً مستقيماً'))
-  curve=[i,k];pending=[n.p,q];paint()
+ if(edgeTools.includes(mode)){
+  if(mode==='vcut'&&n.k!=='L')return feedback(L('Select a straight edge','اختر ضلعاً مستقيماً'))
+  curve=[i,k]
+  pending=[n.p,q]
+  updateHint()
  }
 }
-function snapped(p,z){
- if(!$('nodeSnap').checked)return p
- let best=8*z,hit=p
- for(let [i,r] of part.paths.entries())for(let [j,n] of r.entries()){
-  if(drag?.i==i&&drag?.j==j)continue
-  let d=dist(p,n.p)
-  if(d<best){best=d;hit=n.p}
+function snapped(gridPoint,z,rawPoint){
+ if(!$('nodeSnap').checked)return gridPoint
+ let best=8*z,hit=gridPoint
+ for(const [i,r] of part.paths.entries()){
+  if(!ringVisible(i))continue
+  for(const [j,n] of r.entries()){
+   if(drag?.ring===i&&drag?.index===j)continue
+   const distance=dist(rawPoint,n.p)
+   if(distance<best){best=distance;hit=n.p}
+  }
  }
  return [...hit]
 }

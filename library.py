@@ -82,12 +82,15 @@ def confirm(key,total,separate):
 def save(d):
     with transaction() as c:
         a=get(d['id'])
+        if 'expected_version' in d and d['expected_version'] != a['version']:
+            raise ValueError('Another window saved this pattern. Reopen it before editing / حُفظ الباترون في نافذة أخرى. أعد فتحه قبل التعديل')
         if any(k in d and d[k]!=a.get(k) for k in ('calibration','source','job')):
             raise ValueError('Calibration is immutable. Reprocess this source.')
         if 'rings' in d and 'paths' not in d and d['rings']!=a['rings']:
             a.pop('paths',None)
         if 'paths' in d and d['paths'] is None: a.pop('paths',None)
-        changed=any(k in d and d[k]!=a.get(k) for k in ('rings','paths','lines','offset','tolerance'))
+        changed=any(k in d and d[k]!=a.get(k) for k in ('rings','paths','lines','tolerance'))
+        changed=changed or ('offset' in d and (d['offset'] or 0)!=(a.get('offset') or 0))
         for k in ('paths','fallback','rings','lines','name','meta','tolerance','offset','archived','physical','reviewed'):
             if k in d:a[k]=d[k]
         if changed:

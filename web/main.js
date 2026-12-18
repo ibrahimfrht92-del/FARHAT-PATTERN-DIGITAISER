@@ -24,9 +24,14 @@ const btn=(k,title=pages[k][0],cls='')=>`<button class="${cls}" onclick="go('${k
 function shell(html){
  document.body.className=localStorage.theme||''
  $('app').innerHTML=`<nav><div class="brand" dir="ltr"><svg width="34" height="38" viewBox="0 0 34 38" fill="currentColor"><path d="M1 36V2H34L28 10H10V26ZM14 14H26L20 22H14Z"/></svg><div>FARAHAT<small>PATTERN DIGITIZER</small></div></div>
- ${Object.keys(pages).map(k=>(k==='home'?`<h4>${L('WORKSPACE','مساحة العمل')}</h4>`:k==='board'?`<h4>${L('CONFIGURATION','التهيئة')}</h4>`:'')+btn(k,pages[k][0],k===page?'on':'')).join('')}
+ ${Object.keys(pages).map(k=>(k==='home'?`<h4>${L('WORKSPACE','مساحة العمل')}</h4>`:k==='board'?`<h4>${L('CONFIGURATION','التهيئة')}</h4>`:'')+btn(k,pages[k][0],k===page?'on':'').replace('<button ', '<button title="'+esc(pages[k][0])+'" ')).join('')}
  <footer>V1.2.0 • ${L('Engineering preview','نسخة تجريبية')}</footer></nav>
- <main><header><b>${pages[page][0]}</b><span class="grow"></span><small class="live">● &nbsp;${L('Local workspace','مساحة محلية')}</small><button onclick="language()">${L('العربية','English')}</button><button onclick="theme()" title="Theme">◐</button></header><div class="content ${page==='editor'?'full':''}">${html}</div></main>`
+ <main><header><b>${pages[page][0]}</b><span class="grow"></span><small class="live">● &nbsp;${L('Local workspace','مساحة محلية')}</small><button onclick="switchAppLanguage()">${L('العربية','English')}</button><button onclick="theme()" title="Theme">◐</button></header><div class="content ${page==='editor'?'full':''}">${html}</div></main>`
+}
+async function switchAppLanguage(){
+ if(page==='editor')cancelDrawing()
+ await chain
+ language()
 }
 function theme(){document.body.className=localStorage.theme=document.body.className?'':'light'}
 function stats(m){return `<h3 dir="ltr">${m.width.toFixed(2)} × ${m.height.toFixed(2)} mm</h3><div dir="ltr" class="mono">${m.area.toFixed(1)} mm² &nbsp; P ${m.perimeter.toFixed(2)} mm<br>${L('Trace fit','انحراف التقريب')} ≈ ${m.hausdorff.toFixed(3)} mm</div>`}
@@ -34,7 +39,11 @@ function thumb(a){
  let [x,y,u,v]=a.bounds
  return `<svg class="thumb" viewBox="${x-8} ${y-8} ${u-x+16} ${v-y+16}"><path d="${a.preview.map(p=>'M'+p.join(' ')+'Z').join(' ')}" fill-rule="evenodd" vector-effect="non-scaling-stroke"/></svg>`
 }
-async function loadPart(id){openPart(await api('get',{id}))}
+async function loadPart(id){
+ if(page==='editor')cancelDrawing()
+ await chain
+ openPart(await api('get',{id}))
+}
 function cards(items){
  return items.map(a=>`<article><button class="tile" onclick="loadPart('${a.id}')">${thumb(a)}<strong>${esc(a.name)}</strong><small>${a.width.toFixed(1)} × ${a.height.toFixed(1)} mm • v${a.version}</small></button><div class="row"><small>${state(a.status)}</small><span class="grow"></span><input type="checkbox" aria-label="Select" value="${a.id}" class="pick"></div></article>`).join('')
 }
@@ -159,8 +168,9 @@ function exportsPage(){
  <label>PNG DPI<input type="number" id="dpi" value="96"></label><div class="row">${links()}</div></section><div class="cards">${cards(list.filter(a=>selected.includes(a.id)))}</div>`)
 }
 async function go(k){
- clearInterval(poll);await chain
- if(part?.invalid&&page==='editor'){toast(L('Undo or fix invalid edit first','صحح التعديل أو تراجع عنه أولاً'));return}
+ clearInterval(poll)
+ if(page==='editor')cancelDrawing()
+ await chain
  let ids=[...document.querySelectorAll('.pick:checked')].map(e=>e.value)
  if(k==='export')selected=ids.length?ids:part?[part.id]:[]
  if((['quality','editor'].includes(k)&&!part)||(k==='export'&&!selected.length)){toast(L('Open or select a pattern first','افتح أو اختر باترون أولاً'));k='library'}

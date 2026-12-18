@@ -1,0 +1,14 @@
+Chromium 156.0.8078.79
+Task queue depth is 1
+1366×768 drawing workspace {'x': 123, 'y': 69, 'width': 962, 'height': 698}
+PASS D01 no-motion keeps revision and D02 pointercancel/Escape discard drag
+PASS D03 context menu, D04 keyboard cancellation and safe switching, D05 live stitch preview and all three markings
+PASS two-point measurement and segment length are in mm and do not save
+PASS D06 incomplete cutout feedback, Enter confirmation and atomic rejection of a crossed hole
+PASS D07 preserves pan through undo/redo; D08 grid snap leaves wheel anchor unchanged
+PASS single, additive and box selection keep the saved geometry
+PASS insert and remove line node, split and exact join through the UI
+PASS Bézier, arc and V-cut preview, commit, numeric checks, undo and redo
+PASS rotation, mirror, seam, refit, layer controls, opacity, naming and review round trip
+PASS stale editor cannot overwrite a revision saved by another tab
+PASS Arabic RTL reload and compact editor at 1024×700

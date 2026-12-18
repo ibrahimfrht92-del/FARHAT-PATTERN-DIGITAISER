@@ -1,27 +1,68 @@
-let curve,part,view,mode,undo=[],redo=[],pending=[],active=0,drag,svg,revision=0,timer,chain=Promise.resolve()
+let curve,part,view,mode,undo=[],redo=[],pending=[],drag,svg,revision=0,chain=Promise.resolve()
+let saving=false,editorMessage='',selection=new Set(),previewFrame=0,previewPoint,interactionSequence=0
+const editableGeometry=['paths','lines','offset','tolerance']
+const pointTools=['measure','STITCH','GRAIN','NOTCH','HOLE']
+const edgeTools=['curve','arc','vcut']
 const copy=structuredClone
+const cadIcons={
+ move:'M5 3l14 9-7 1-3 7-4-17z',
+ pan:'M12 3v18M3 12h18M9 6l3-3 3 3m-6 12 3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3',
+ curve:'M3 17c7 0 11-10 18-10M3 17L5 7m14 10 2-10M5 6v2m14 8v2',
+ add:'M12 5v14M5 12h14',delete:'M5 12h14',
+ split:'M5 4l15 15M5 20L20 5M3 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0m0 16a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+ join:'M3 5l8 7-8 7m18-14-8 7 8 7M11 12h2',
+ arc:'M3 17a9 9 0 0 1 18 0M3 17h18',
+ length:'M4 16l12-12 4 4L8 20zM8 12l2 2m2-6 2 2m2-6 2 2',
+ vcut:'M3 8h5l4 8 4-8h5',
+ measure:'M3 12h18M7 8l-4 4 4 4m10-8 4 4-4 4',
+ HOLE:'M12 3l8 4v10l-8 4-8-4V7zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+ STITCH:'M3 12h3m3 0h3m3 0h3m2 0h1',
+ NOTCH:'M4 17h16M12 17V6m-3 3 3-3 3 3',
+ GRAIN:'M4 19L20 5m-9 0h9v9'
+}
+const cadIcon=key=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${cadIcons[key]}"/></svg>`
 function openPart(a){
- a.paths??=a.rings.map(linesFor);part=a;undo=[];redo=[];active=0;mode='move';pending=[];page='editor';editor()
+ cancelDrawing()
+ a.paths??=a.rings.map(linesFor);a.offset??=0;part=a;undo=[];redo=[];selection.clear();mode='move';page='editor';editor()
 }
 function editor(){
  if(!part)return go('library')
  const a=part
  shell(`<div class="studio"><div id="tools">${[
- ['move','↖','Move nodes','تحريك'],['pan','✥','Pan','سحب'],['curve','∿','Select segment then place Bézier control','اختر ضلعاً ثم ضع نقطة التحكم'],['add','＋','Insert node','إدراج'],['delete','−','Delete node','حذف'],['split','✂','Split at midpoint','تقسيم من الوسط'],['join','⋈','Join split halves','دمج نصفين'],['arc','◠','Arc • edge then sagitta','قوس • الضلع ثم الارتفاع'],['length','∫','Length and radius','الطول ونصف القطر'],['vcut','Ⅴ','V-cut • edge then tip','شق • الضلع ثم الرأس'],['measure','↔','Measure','قياس'],['HOLE','⬡','Cutout','فتحة'],['STITCH','┄','Stitch','خياطة'],['NOTCH','∨','Notch','شق'],['GRAIN','↗','Direction','اتجاه']
- ].map(([k,icon,en,ar])=>`<button data-tool="${k}" title="${L(en,ar)}" onclick="tool('${k}')">${icon}</button>`).join('')}
- <hr><button onclick="historyStep(undo,redo)" title="Undo">↶</button><button onclick="historyStep(redo,undo)" title="Redo">↷</button><button onclick="fitView()">⊡</button><button onclick="fitView(true)">⛶</button></div>
- <section class="draft"><svg id="cad" xmlns="http://www.w3.org/2000/svg"></svg><output id="coords"></output></section>
- <aside><input id="name" value="${esc(a.name)}" onchange="change(()=>part.name=this.value,copy(part),false)">
- <div id="metrics"></div><p id="hint"></p>
+ ['move','Move nodes','تحريك'],['pan','Pan','سحب'],['curve','Select segment then place Bézier control','اختر ضلعاً ثم ضع نقطة التحكم'],['add','Insert node','إدراج'],['delete','Delete node','حذف'],['split','Split at midpoint','تقسيم من الوسط'],['join','Join split halves','دمج نصفين'],['arc','Arc • edge then sagitta','قوس • الضلع ثم الارتفاع'],['length','Length and radius','الطول ونصف القطر'],['vcut','V-cut • edge then tip','شق • الضلع ثم الرأس'],['measure','Measure','قياس'],['HOLE','Cutout','فتحة'],['STITCH','Stitch','خياطة'],['NOTCH','Reference notch','علامة شق مرجعية'],['GRAIN','Direction','اتجاه']
+ ].map(([k,en,ar])=>`<button data-tool="${k}" title="${L(en,ar)}" aria-label="${L(en,ar)}" aria-pressed="false" onclick="tool('${k}')">${cadIcon(k)}</button>`).join('')}
+ <hr><button onclick="historyStep(undo,redo)" title="${L('Undo','تراجع')}" aria-label="${L('Undo','تراجع')}">↶</button><button onclick="historyStep(redo,undo)" title="${L('Redo','إعادة')}" aria-label="${L('Redo','إعادة')}">↷</button><button onclick="fitView()" title="${L('Fit pattern','احتواء الباترون')}" aria-label="${L('Fit pattern','احتواء الباترون')}">⊡</button><button onclick="fitView(true)" title="${L('Fit board','احتواء اللوحة')}" aria-label="${L('Fit board','احتواء اللوحة')}">⛶</button></div>
+ <section class="draft" aria-label="${L('Drawing workspace','مساحة الرسم')}">
+ <svg id="cad" tabindex="0" xmlns="http://www.w3.org/2000/svg"><g id="cad-scene"></g><g id="cad-preview" pointer-events="none"></g></svg>
+ <div id="cad-context" class="cad-context" hidden>
+ <button id="cad-cancel" onclick="cancelDrawing(true)">${L('Cancel operation','إلغاء العملية')}</button>
+ <button onclick="closeCadContext();fitView()">${L('Fit pattern','احتواء الباترون')}</button></div>
+ <output id="coords"></output></section>
+ <aside><input id="name" aria-label="${L('Pattern name','اسم الباترون')}" value="${esc(a.name)}">
+ <div id="metrics"></div><p id="hint" role="status"></p>
+ <button id="close-hole" onclick="finishHole()" hidden>${L('Close cutout','إغلاق الفتحة')}</button>
  <div class="row"><button onclick="rotate()">↻ 90°</button><button onclick="mirror()">⇆ ${L('Mirror','عكس')}</button></div>
  <label>${L('Refit raw • mm','إعادة التقريب • مم')}<input type="number" id="tol" value="${a.tolerance}" min="0" max="5" step=".1"></label>
  <button onclick="refit()">${L('Replace boundary from raw','استعادة الحدود الأصلية وتقريبها')}</button>
- <label>${L('Seam • mm','بدل الخياطة • مم')}<input type="number" min="0" max="100" value="${a.offset||0}" onchange="change(()=>part.offset=+this.value)"></label>
+ <label>${L('Seam • mm','بدل الخياطة • مم')}<input id="seam-width" type="number" min="0" max="100" value="${a.offset||0}"></label>
  <label>${L('V-cut width • mm','عرض الشق • مم')}<input id="notchWidth" value="5" type="number" min=".1"></label>
  <h4>${L('LAYERS','الطبقات')}</h4>
- ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق'],['nodeSnap','Snap to nodes','محاذاة نقاط'],['snap','Snap 1 mm','محاذاة ١ مم']].map(([k,e,r])=>`<label><input type="checkbox" id="${k}" onchange="paint()" ${['snap','nodeSnap','extracted'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
+ ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق'],['nodeSnap','Snap to nodes','محاذاة نقاط'],['snap','Snap 1 mm','محاذاة ١ مم']].map(([k,e,r])=>`<label><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
  <label>${L('Image','الصورة')}<input type="range" id="alpha" oninput="paint()" value="68"></label>
- <button class="primary" onclick="go('quality')">${L('Inspect geometry','فحص الشكل')} →</button><small id="saved"></small></aside></div>`)
+ <button class="primary" onclick="go('quality')">${L('Inspect geometry','فحص الشكل')} →</button><small id="saved" role="status"></small></aside></div>`)
+ $('name').addEventListener('change',event=>{
+  const name=event.target.value
+  change(()=>part.name=name)
+ })
+ $('seam-width').addEventListener('change',event=>{
+  const width=event.target.valueAsNumber
+  if(!Number.isFinite(width)||width<0||width>100){
+   event.target.value=part.offset||0
+   feedback(L('Enter a seam width from 0 to 100 mm.', 'أدخل عرض بدل الخياطة من ٠ إلى ١٠٠ مم.'))
+   return
+  }
+  change(()=>part.offset=width)
+ })
  svg=$('cad');bind();fitView();tool(mode)
 }
 function box(){
@@ -30,11 +71,13 @@ function box(){
 }
 function fitView(all=false){
  const [x,y,u,v]=box()
+ closeCadContext()
  view=all?[0,0,1500,1500]:[x-40,y-40,u-x+80,v-y+80];paint()
 }
-function paint(){
+const svgScale=()=>Math.max(view[2]/svg.clientWidth,view[3]/svg.clientHeight)
+function paint(redrawPreview=true){
  if(!$('cad'))return
- const a=part,m=a.metrics,b=a.calibration.board,z=Math.max(view[2]/svg.clientWidth,view[3]/svg.clientHeight)
+ const a=part,m=a.metrics,b=a.calibration.board,z=svgScale()
  svg.setAttribute('viewBox',view.join(' '))
  const line=(p,c,closed=true,props='')=>`<${closed?'polygon':'polyline'} points="${p.join(' ')}" fill="none" stroke="${c}" stroke-width="${2*z}" ${props}/>`
  let html=`<image href="/image/${a.job}" width="${b.width}" height="${b.height}" preserveAspectRatio="none" opacity="${$('alpha').value/100}"/>`
@@ -44,79 +87,350 @@ function paint(){
  for(let [k,p] of a.lines)if($(k).checked)html+=line(p,'#9e8aff',false)
  html+=nativeMarkup(a,z,line)
  if(m.outside) for(let [x,y] of m.outside)html+=`<circle cx="${x}" cy="${y}" r="${6*z}" fill="none" stroke="#ff4234" stroke-width="${2*z}" pointer-events="none"/>`
- svg.innerHTML=html+line(pending,'#fa5',false)+pending.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${4*z}" fill="#fa5"/>`).join('')
+ $('cad-scene').innerHTML=html
+ if(redrawPreview)paintPreview(previewPoint)
  $('metrics').innerHTML=stats(m)
 }
+function closeCadContext(){
+ if($('cad-context'))$('cad-context').hidden=true
+}
+function feedback(message){
+ editorMessage=message
+ updateHint()
+}
+function updateHint(){
+ if(!$('hint'))return
+ let next=''
+ if(pointTools.includes(mode)){
+  next=mode==='HOLE'
+   ? L('Place at least three corners. Press Enter or Close cutout to finish.', 'ضع ثلاث زوايا على الأقل. اضغط Enter أو زر إغلاق الفتحة.')
+   : pending.length===1 ? L('Place the second point.', 'حدّد النقطة الثانية.') : L('Place the first point.', 'حدّد النقطة الأولى.')
+ }
+ if(curve)next=L('Place the control point, or press Escape to cancel.', 'حدّد نقطة التحكم، أو اضغط Escape للإلغاء.')
+ const title=document.querySelector('[data-tool].on')?.title||''
+ $('hint').textContent=editorMessage||[title,next].filter(Boolean).join(' · ')
+ $('close-hole').hidden=mode!=='HOLE'
+}
+function refreshCoordinates(point){
+ $('coords').textContent=(point?point.map(v=>v.toFixed(2)).join(' , ')+' mm  •  ':'mm  •  ')+
+  (150000/view[2]).toFixed(0)+'%  •  '+($('snap').checked?L('Grid snap','محاذاة الشبكة'):'')+
+  ($('nodeSnap').checked?'  '+L('Node snap','محاذاة النقاط'):'')
+}
+function cancelDrawing(notify=false){
+ interactionSequence++
+ const hadOperation=curve||pending.length||drag
+ if(drag&&drag.type==='pan')view=drag.origin
+ const pointer=drag?.pointer
+ drag=null
+ if(pointer!==undefined&&svg?.hasPointerCapture(pointer))svg.releasePointerCapture(pointer)
+ curve=null;pending=[];previewPoint=undefined
+ closeCadContext()
+ editorMessage=notify&&hadOperation?L('Operation cancelled','أُلغيت العملية'):''
+ if(page==='editor'&&$('cad')){
+  if(hadOperation){svg.setAttribute('viewBox',view.join(' '));refreshCoordinates()}
+  paintPreview()
+  updateHint()
+ }
+}
 function tool(k){
- curve=null;mode=k;pending=[]
- document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===mode))
- $('hint').textContent=document.querySelector('.on[data-tool]').title
- if(k==='HOLE')$('hint').innerHTML+=` <button onclick="finishHole()">${L('Close','إغلاق')}</button>`
+ cancelDrawing()
+ mode=k
+ document.querySelectorAll('[data-tool]').forEach(b=>{
+  const selected=b.dataset.tool===mode
+  b.classList.toggle('on',selected)
+  b.setAttribute('aria-pressed',selected)
+ })
+ updateHint()
  paint()
 }
-function finishHole(){if(pending.length>=3){let p=pending;pending=[];change(()=>part.paths.push(linesFor(p)))}}
-function transform(fn,flip=false){change(()=>{for(let r of part.paths)for(let n of r){
- for(let k of ['p','c','d','e'])if(n[k])n[k]=fn(n[k])
- if(flip&&n.b)n.b=-n.b
- delete n.parent
- };part.rings=part.rings.map(p=>p.map(fn));part.lines=part.lines.map(([k,p])=>[k,p.map(fn)])});fitView()}
+function layerChanged(){
+ if(curve&&!ringVisible(curve[0]))cancelDrawing(true)
+ paint()
+ refreshCoordinates()
+}
+function finishHole(){
+ if(mode!=='HOLE'||!canEdit())return
+ if(pending.length<3)return feedback(L('A cutout needs at least three points.', 'تحتاج الفتحة إلى ثلاث نقاط على الأقل.'))
+ const points=pending
+ cancelDrawing()
+ change(()=>part.paths.push(linesFor(points)))
+}
+function transform(fn,flip=false){
+ cancelDrawing()
+ change(()=>{
+  for(const ring of part.paths)for(const node of ring){
+   for(const k of ['p','c','d','e'])if(node[k])node[k]=fn(node[k])
+   if(flip&&node.b)node.b=-node.b
+   delete node.parent
+  }
+  part.rings=part.rings.map(ring=>ring.map(fn))
+  part.lines=part.lines.map(([k,p])=>[k,p.map(fn)])
+ })
+}
 function rotate(){let [x,y,u,v]=box();transform(([a,b])=>[(x+u+y+v)/2-b,(y+v-x-u)/2+a])}
 function mirror(){let [x,,u]=box();transform(([a,b])=>[x+u-a,b],true)}
 async function refit(){
- const a=part,t=+$('tol').value,r=await api('reconstruct',{id:a.id,t})
- if(a===part)change(()=>{Object.assign(part,r);part.tolerance=t})
+ if(!canEdit())return
+ const a=part,current=revision,t=+$('tol').value
+ cancelDrawing()
+ const interaction=interactionSequence
+ const result=await api('reconstruct',{id:a.id,t})
+ if(page==='editor'&&a===part&&current===revision&&interaction===interactionSequence&&!drag&&!saving){
+  change(()=>{Object.assign(part,result);part.tolerance=t})
+ }else toast(L('The editor changed. Run refit again.', 'تغيّر المحرر. أعد التقريب.'))
+}
+const differs=(a,b,keys)=>keys.some(k=>JSON.stringify(a[k])!==JSON.stringify(b[k]))
+function canEdit(){
+ if(!saving)return true
+ feedback(L('Wait for the current save to finish.', 'انتظر اكتمال الحفظ الحالي.'))
+ return false
+}
+function refreshInspector(){
+ if(!$('cad'))return
+ $('name').value=part.name
+ $('tol').value=part.tolerance
+ $('seam-width').value=part.offset||0
+ paint()
+ updateHint()
 }
 function historyStep(from,to){
- if(!from.length)return
- to.push(copy(part));let v=part.version
- part=from.pop();part.version=v;part.reviewed=false;part.physical={};pending=[];editor();save()
-}
-function change(fn,before=copy(part),geometry=true){
- undo.push(before);if(undo.length>40)undo.shift();redo=[];fn()
- if(geometry){part.reviewed=false;part.physical={}}
- paint();save()
-}
-function save(){
- const a=part,n=++revision,payload=copy(a)
- if($('saved'))$('saved').textContent=L('Checking…','جاري الفحص')
- chain=chain.then(async()=>{
- try{
- const r=await api('save',payload)
- if(n===revision&&part.id===a.id){
- part.rings=r.rings;part.metrics=r.metrics;part.version=r.version;part.invalid=false;paint()
- if($('saved'))$('saved').textContent=L('Saved','محفوظ')+' · v'+r.version
- }
- }catch(e){if(n===revision){part.invalid=true;if($('saved'))$('saved').textContent=L('Unsaved — undo invalid edit','لم يحفظ، تراجع');toast(e.message)}}
+ if(!from.length||!canEdit())return
+ cancelDrawing()
+ const current=part
+ const next=copy(from.at(-1))
+ next.version=current.version
+ if(differs(current,next,editableGeometry)){next.reviewed=false;next.physical={}}
+ else{next.reviewed=current.reviewed;next.physical=current.physical}
+ part=next
+ selection.clear()
+ refreshInspector()
+ save(current,()=>{
+  from.pop()
+  to.push(current)
  })
 }
-function bind(){
- const point=e=>{let p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return snapped([p.x,p.y].map(x=>$('snap').checked?Math.round(x):x),Math.max(view[2]/svg.clientWidth,view[3]/svg.clientHeight))}
- svg.onwheel=e=>{e.preventDefault();let [x,y]=point(e),s=e.deltaY>0?1.2:1/1.2
- if(view[2]*s<1||view[2]*s>6000)return
- view=[x+(view[0]-x)*s,y+(view[1]-y)*s,view[2]*s,view[3]*s];paint()}
- svg.onpointerdown=e=>{
- svg.setPointerCapture(e.pointerId)
- const p=point(e)
- if(mode==='pan'||e.button===1){drag={p};return}
- segmentClick(e,p)
- if(['measure','STITCH','GRAIN','NOTCH','HOLE'].includes(mode)){
+function change(fn,before=copy(part)){
+ if(!canEdit())return
+ fn()
+ const geometry=differs(part,before,editableGeometry)
+ if(!geometry&&part.name===before.name)return
+ if(geometry){part.reviewed=false;part.physical={};selection.clear()}
+ paint()
+ save(before,()=>{
+  undo.push(before)
+  if(undo.length>40)undo.shift()
+  redo=[]
+ })
+}
+function save(before,accepted){
+ const current=part
+ const payload=copy(current)
+ payload.expected_version=before.version
+ revision++
+ saving=true
+ $('saved').textContent=L('Checking…','جاري الفحص')
+ chain=chain.then(async()=>{
+  try{
+   const result=await api('save',payload)
+   Object.assign(current,result)
+   accepted()
+   if($('saved'))$('saved').textContent=L('Saved','محفوظ')+' · v'+result.version
+  }catch(error){
+   part=before
+   selection.clear()
+   if($('saved'))$('saved').textContent=L('Edit rejected. Previous revision kept.', 'رُفض التعديل. بقيت النسخة السابقة.')
+   toast(error.message)
+  }finally{
+   saving=false
+   refreshInspector()
+  }
+ })
+}
+function rawPoint(e){
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+ return [p.x,p.y]
+}
+function inputPoint(point){
+ return snapped(point.map(x=>$('snap').checked?Math.round(x):x),svgScale(),point)
+}
+function editPoint(p){
+ if(!pointTools.includes(mode))return
  if(mode==='measure'&&pending.length===2)pending=[]
+ if(pending.length&&dist(p,pending.at(-1))<1e-8){
+  feedback(L('Choose a different point.', 'اختر نقطة مختلفة.'))
+  return
+ }
  pending.push(p)
- if(mode!=='HOLE'&&pending.length===2){
- if(mode==='measure'){
- let x=p[0]-pending[0][0],y=p[1]-pending[0][1]
- $('hint').textContent=`${Math.hypot(x,y).toFixed(2)} mm • ΔX ${x.toFixed(2)} • ΔY ${y.toFixed(2)} • ${(Math.atan2(y,x)*180/Math.PI).toFixed(2)}°`
- }else{let q=pending;pending=[];change(()=>part.lines.push([mode,q]))}
+ editorMessage=''
+ if(pending.length===2&&mode!=='HOLE'){
+  const [a,b]=pending
+  if(mode==='measure'){
+   const x=b[0]-a[0],y=b[1]-a[1]
+   editorMessage=`${Math.hypot(x,y).toFixed(2)} mm • ΔX ${x.toFixed(2)} • ΔY ${y.toFixed(2)} • ${(Math.atan2(y,x)*180/Math.PI).toFixed(2)}°`
+  }else{
+   const layer=mode
+   pending=[]
+   change(()=>part.lines.push([layer,[a,b]]))
+  }
+ }
+ updateHint()
+ paintPreview()
+}
+function paintPreview(point){
+ const target=$('cad-preview')
+ if(!target)return
+ const outline=(p,d='')=>d
+  ? `<path d="${d}" fill="none"/>`
+  : `<polyline points="${p.join(' ')}" fill="none"/>`
+ let html=outline(pending)
+ if(point&&curve){
+  const result=edgeCandidate(point)
+  if(result?.nodes){
+   html+=outline([],result.nodes.map((node,i,n)=>i===0?'M'+node.p+(n[1]?pathD(node,n[1].p):''):
+    i<n.length-1?pathD(node,n[i+1].p):'').join(''))
+  }
+ }else if(point&&pending.length&&pointTools.includes(mode)&&!(mode==='measure'&&pending.length===2)){
+  html+=outline([pending.at(-1),point])
+  if(mode==='HOLE'&&pending.length>1)html+=outline([point,pending[0]])
+ }
+ if(drag?.type==='node'&&drag.next){
+  const {ring,index,key,next}=drag
+  const nodes=part.paths[ring],n={...nodes[index],[key]:next}
+  const prev=nodes[(index+nodes.length-1)%nodes.length]
+  const end=nodes[(index+1)%nodes.length].p
+  html+=outline([],key==='p'?'M'+prev.p+pathD(prev,next)+pathD(n,end):'M'+n.p+pathD(n,end))
+  html+=`<circle cx="${next[0]}" cy="${next[1]}" r="${4*svgScale()}"/>`
+ }
+ if(drag?.type==='box'&&drag.next){
+  const [x,y]=drag.start,[u,v]=drag.next
+  html+=`<rect x="${Math.min(x,u)}" y="${Math.min(y,v)}" width="${Math.abs(x-u)}" height="${Math.abs(y-v)}" fill="none"/>`
+ }
+ target.innerHTML=html
+}
+function updateSelection(hit,add){
+ const key=hit.ring!==undefined&&hit.seg!==undefined?`${hit.ring}/${hit.seg}`:undefined
+ if(!add)selection.clear()
+ if(key){
+  if(selection.has(key))selection.delete(key)
+  else selection.add(key)
  }
  paint()
+}
+function finishBox(gesture){
+ if(!gesture.add)selection.clear()
+ if(gesture.next){
+  const inside=point=>point.every((v,i)=>v>=Math.min(gesture.start[i],gesture.next[i])&&
+                                         v<=Math.max(gesture.start[i],gesture.next[i]))
+  for(const hit of svg.querySelectorAll('[data-seg]')){
+   const bounds=hit.getBBox()
+   if(inside([bounds.x,bounds.y])&&inside([bounds.x+bounds.width,bounds.y+bounds.height])){
+    selection.add(`${hit.dataset.ring}/${hit.dataset.seg}`)
+   }
+  }
  }
+ paint()
+}
+function bind(){
+ svg.onwheel=e=>{
+  e.preventDefault()
+  if(drag)return
+  const [x,y]=rawPoint(e),scale=e.deltaY>0?1.2:1/1.2
+  if(view[2]*scale<1||view[2]*scale>6000)return
+  view=[x+(view[0]-x)*scale,y+(view[1]-y)*scale,view[2]*scale,view[3]*scale]
+  paint()
+  refreshCoordinates([x,y])
+ }
+ svg.oncontextmenu=e=>{
+  e.preventDefault()
+  if(drag)return
+  const menu=$('cad-context'),bounds=svg.getBoundingClientRect()
+  menu.hidden=false
+  menu.style.left=Math.max(0,Math.min(e.clientX-bounds.left,bounds.width-menu.offsetWidth))+'px'
+  menu.style.top=Math.max(0,Math.min(e.clientY-bounds.top,bounds.height-menu.offsetHeight))+'px'
+  $('cad-cancel').focus()
+ }
+ svg.onpointerdown=e=>{
+  if(!e.isPrimary||drag||![0,1].includes(e.button))return
+  closeCadContext()
+  interactionSequence++
+  if(e.button===0)svg.focus({preventScroll:true})
+  if(e.button===1||mode==='pan'){
+   e.preventDefault()
+   drag={type:'pan',pointer:e.pointerId,start:rawPoint(e),origin:view.slice()}
+  }else if(!canEdit())return
+  else if(mode==='move'){
+   const hit=e.target.dataset
+   if(hit.node!==undefined){
+    const ring=+hit.ring,index=+hit.node,key=hit.key
+    drag={type:'node',pointer:e.pointerId,ring,index,key,start:rawPoint(e),
+          original:part.paths[ring][index][key].slice(),client:[e.clientX,e.clientY]}
+   }else if(hit.seg!==undefined)updateSelection(hit,e.shiftKey)
+   else drag={type:'box',pointer:e.pointerId,start:rawPoint(e),add:e.shiftKey}
+  }else{
+   // Only a completed primary click reaches tool dispatch.
+   drag={type:'click',pointer:e.pointerId,mode,hit:{...e.target.dataset},client:[e.clientX,e.clientY]}
+  }
+  if(drag)svg.setPointerCapture(e.pointerId)
  }
  svg.onpointermove=e=>{
- let p=point(e);$('coords').textContent=p.map(v=>v.toFixed(2)).join(' , ')+' mm  •  '+(150000/view[2]).toFixed(0)+'%'
- if(!drag)return
- if(drag.p){view[0]+=drag.p[0]-p[0];view[1]+=drag.p[1]-p[1]}
- else part.paths[drag.i][drag.j][drag.key]=p
- paint()
+  if(!e.isPrimary||drag&&e.pointerId!==drag.pointer)return
+  const raw=rawPoint(e)
+  refreshCoordinates(raw)
+  if(drag?.type==='pan'){
+   view[0]+=drag.start[0]-raw[0]
+   view[1]+=drag.start[1]-raw[1]
+   svg.setAttribute('viewBox',view.join(' '))
+   return
+  }
+  if(drag?.type==='node'){
+   // Keep the grab offset and avoid a snap on a click or pointer jitter.
+   if(dist(drag.client,[e.clientX,e.clientY])>=2){
+    drag.next=inputPoint(raw.map((v,i)=>v+drag.original[i]-drag.start[i]))
+   }else drag.next=undefined
+  }
+  if(drag?.type==='box')drag.next=raw
+  if(curve||pending.length)previewPoint=inputPoint(raw)
+  if((drag||curve||pending.length)&&!previewFrame)previewFrame=requestAnimationFrame(()=>{
+   previewFrame=0
+   if($('cad')===svg)paintPreview(previewPoint)
+  })
  }
- svg.onpointerup=svg.onpointercancel=()=>{if(drag?.before)change(()=>{},drag.before);drag=null}
+ svg.onpointerleave=()=>{
+  if(!drag){previewPoint=undefined;paintPreview()}
+ }
+ svg.onpointerup=e=>{
+  if(e.pointerId!==drag?.pointer)return
+  const gesture=drag
+  drag=null
+  previewPoint=undefined
+  if(gesture.type==='node'&&gesture.next&&dist(gesture.original,gesture.next)>1e-8&&canEdit()){
+   change(()=>part.paths[gesture.ring][gesture.index][gesture.key]=gesture.next)
+  }
+  if(gesture.type==='box')finishBox(gesture)
+  if(gesture.type==='click'&&gesture.mode===mode&&dist(gesture.client,[e.clientX,e.clientY])<5){
+   const p=inputPoint(rawPoint(e))
+   if(pointTools.includes(mode))editPoint(p)
+   else segmentClick(gesture.hit,p)
+  }
+  paintPreview()
+ }
+ svg.onpointercancel=svg.onlostpointercapture=e=>{
+  if(e.pointerId===drag?.pointer)cancelDrawing(true)
+ }
 }
+window.addEventListener('keydown',e=>{
+ if(page!=='editor'||!$('cad')||e.isComposing)return
+ if(e.key==='Escape'){
+  cancelDrawing(true);e.preventDefault();return
+ }
+ if(e.target.closest('input, textarea, select, [contenteditable]'))return
+ if(e.key==='Enter'&&mode==='HOLE'&&!e.target.closest('button')){finishHole();e.preventDefault()}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
+  if(e.shiftKey)historyStep(redo,undo)
+  else historyStep(undo,redo)
+  e.preventDefault()
+ }
+})
+window.addEventListener('beforeunload',e=>{
+ if(saving){e.preventDefault();e.returnValue=''}
+})
