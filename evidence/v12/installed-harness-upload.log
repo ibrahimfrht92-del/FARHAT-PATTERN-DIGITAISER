@@ -1,0 +1,38 @@
+Selecting previously unselected package farahat-pattern-digitizer.
+(Reading database ... 13499 files and directories currently installed.)
+Preparing to unpack .../farahat-pattern-digitizer_1.2.0_amd64.deb ...
+Unpacking farahat-pattern-digitizer (1.2.0) ...
+Setting up farahat-pattern-digitizer (1.2.0) ...
+Processing triggers for hicolor-icon-theme (0.18-2) ...
+Exec=/opt/farahat-pattern-digitizer/FarahatPatternDigitizer
+Terminal=false
+Port conflict fallback http://127.0.0.1:44903, startup ready in 1.111 s
+Duplicate launch blocked
+Traceback (most recent call last):
+  File "/inputs/smoke.py", line 85, in <module>
+    main()
+    ~~~~^^
+  File "/inputs/smoke.py", line 46, in main
+    job = json.loads(request(url + "/upload", "POST", data,
+                     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             **{"X-Farahat": "1", "X-Digest": digest}))["job"]
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/inputs/smoke.py", line 16, in request
+    with urllib.request.urlopen(req, timeout=15) as response:
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/urllib/request.py", line 189, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/urllib/request.py", line 495, in open
+    response = meth(req, response)
+  File "/usr/lib/python3.13/urllib/request.py", line 604, in http_response
+    response = self.parent.error(
+        'http', request, response, code, msg, hdrs)
+  File "/usr/lib/python3.13/urllib/request.py", line 533, in error
+    return self._call_chain(*args)
+           ~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.13/urllib/request.py", line 466, in _call_chain
+    result = func(*args)
+  File "/usr/lib/python3.13/urllib/request.py", line 613, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 400: BAD REQUEST

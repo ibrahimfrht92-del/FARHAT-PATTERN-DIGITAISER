@@ -1,0 +1,10 @@
+releases/farahat-pattern-digitizer-v1.1.zip: OK
+releases/farahat-pattern-digitizer.zip: OK
+releases/board.json: OK
+releases/board.pdf: OK
+releases/board.svg: OK
+releases/proposal/board.json: OK
+releases/proposal/board.pdf: OK
+releases/proposal/board.svg: OK
+tests/sample.png: OK
+tests/target.png: OK

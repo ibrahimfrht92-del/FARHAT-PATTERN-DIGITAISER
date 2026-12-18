@@ -1,0 +1,25 @@
+Selecting previously unselected package farahat-pattern-digitizer.
+(Reading database ... 13499 files and directories currently installed.)
+Preparing to unpack .../farahat-pattern-digitizer_1.2.0_amd64.deb ...
+Unpacking farahat-pattern-digitizer (1.2.0) ...
+Setting up farahat-pattern-digitizer (1.2.0) ...
+Processing triggers for hicolor-icon-theme (0.18-2) ...
+Exec=/opt/farahat-pattern-digitizer/FarahatPatternDigitizer
+Terminal=false
+Port conflict fallback http://127.0.0.1:46279, startup ready in 0.833 s
+Duplicate launch blocked
+Synthetic capture produced five patterns and saved a new Arabic-named version
+dxf 32467 bytes
+svg 3938 bytes
+pdf 6362 bytes
+png 118186 bytes
+Downloaded backup and 1500 mm calibration board
+Server-only peak RSS VmHWM:	  214024 kB
+Loopback listener stopped after SIGTERM
+Farahat Pattern Digitizer
+Dedicated Chromium app window opened from installed executable
+The application window did not open. Close any Farahat browser window and retry.
+
+Data and startup log / البيانات وسجل التشغيل
+/output/user-data/farahat-pattern-digitizer
+This option is not available. Please see --help for all possible usages.

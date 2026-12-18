@@ -1,5 +1,5 @@
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
-let page='home',settings,list=[],poll,selected=[],notice
+let page='home',settings,list=[],desktopInfo,poll,selected=[],notice
 function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(notice);notice=setTimeout(()=>$('toast').hidden=true,6000)}
 window.onunhandledrejection=e=>toast(e.reason.message)
 async function api(action,data={}){
@@ -25,7 +25,7 @@ function shell(html){
  document.body.className=localStorage.theme||''
  $('app').innerHTML=`<nav><div class="brand" dir="ltr"><svg width="34" height="38" viewBox="0 0 34 38" fill="currentColor"><path d="M1 36V2H34L28 10H10V26ZM14 14H26L20 22H14Z"/></svg><div>FARAHAT<small>PATTERN DIGITIZER</small></div></div>
  ${Object.keys(pages).map(k=>(k==='home'?`<h4>${L('WORKSPACE','مساحة العمل')}</h4>`:k==='board'?`<h4>${L('CONFIGURATION','التهيئة')}</h4>`:'')+btn(k,pages[k][0],k===page?'on':'')).join('')}
- <footer>V1.1.1 • ${L('Engineering preview','نسخة تجريبية')}</footer></nav>
+ <footer>V1.2.0 • ${L('Engineering preview','نسخة تجريبية')}</footer></nav>
  <main><header><b>${pages[page][0]}</b><span class="grow"></span><small class="live">● &nbsp;${L('Local workspace','مساحة محلية')}</small><button onclick="language()">${L('العربية','English')}</button><button onclick="theme()" title="Theme">◐</button></header><div class="content ${page==='editor'?'full':''}">${html}</div></main>`
 }
 function theme(){document.body.className=localStorage.theme=document.body.className?'':'light'}
@@ -44,9 +44,25 @@ function home(){
  shell(`<div class="hero"><div><div class="tag">01 &nbsp; / &nbsp; ${L('DIGITIZATION','الرقمنة')}</div><h1>${L('Digitize a pattern','رقمنة باترون')}</h1><p>${L('Import an overhead board photograph to extract editable contours in millimeters.','استورد صورة علوية للوحة لاستخراج حدود قابلة للتحرير بالمليمتر.')}</p><div class="row">${btn('new',L('Import photos','استيراد صور'),'primary')}<button onclick="sample()">▷ &nbsp; ${L('Run synthetic sample','تجربة صورة اصطناعية')}</button></div></div>
  <svg class="figure" viewBox="0 0 380 240" fill="none" stroke="currentColor"><defs><pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 16V0H16" opacity=".22"/></pattern></defs><rect width="380" height="240" fill="url(#grid)"/>
  <g transform="translate(45 38) rotate(-8 150 80)"><path d="M15 22Q80 2 140 12L145 19L150 12Q250 14 275 36L290 128Q225 162 165 142Q104 123 26 148L0 96Z" fill="currentColor" fill-opacity=".12" stroke-width="2"/><path d="M22 30Q85 9 150 21Q245 24 267 42L280 123Q223 150 165 133Q100 114 31 136L10 95Z" stroke-dasharray="6 4"/><path d="M80 80H210l-10 -6m10 6-10 6M0 162v18m0-9h290m0-9v18M302 36h16m-8 0v92m-8 0h16"/>${[[15,22],[140,12],[145,19],[150,12],[275,36],[290,128],[165,142],[26,148],[0,96]].map(([x,y])=>`<rect x="${x-3}" y="${y-3}" width="6" height="6" fill="#16252b"/>`).join('')}</g></svg></div>
+ ${desktopInfo?firstRunGuide():''}
  <div class="summary">${[[L('Active patterns','الباترونات'),live.length],[L('Board • mm','اللوحة • مم'),'1500 × 1500'],[L('Camera profile','ملف الكاميرا'),esc(settings.profile?.name||L('No profile','دون معايرة'))]].map(([k,v])=>`<section><small>${k}</small><h2>${v}</h2></section>`).join('')}</div>
  <div class="row"><h2>${L('Recent patterns','آخر الباترونات')}</h2><span class="grow"></span>${btn('library')}</div>
  ${live.length?`<div class="cards">${cards(live.slice(0,4))}</div>`:`<div class="empty">${icon('library')} ${L('Processed patterns will appear here.','ستظهر القطع هنا بعد المعالجة.')}</div>`}`)
+}
+function firstRunGuide(){
+ const steps=[
+  L('Choose English or العربية in the header.','اختر العربية أو English من الشريط العلوي.'),
+  L('Your photographs and library are saved on this computer.','تُحفظ الصور والمكتبة على هذا الجهاز.'),
+  L('Run the synthetic sample to practice editing and exporting.','شغّل العينة الاصطناعية للتدرّب على التحرير والتصدير.'),
+  L('Download and measure the 1500 × 1500 mm board before use.','نزّل لوحة ١٥٠٠ × ١٥٠٠ مم وقِسها قبل الاستخدام.'),
+  L('Calibrate your phone camera in its usual capture mode.','عاير كاميرا الهاتف في وضع التصوير المعتاد.'),
+  L('For phone upload, join the same trusted Wi-Fi and scan the temporary QR code.','لرفع الصور من الهاتف اتصل بنفس شبكة Wi-Fi الموثوقة وامسح رمز QR المؤقت.'),
+  L('Import an original photo, check the geometry and save your first pattern.','استورد الصورة الأصلية وراجع الحدود واحفظ أول اسطمبة.'),
+  L('Download a library backup from Settings. Close the app and use Restore Library to recover or migrate it.','نزّل نسخة المكتبة من الإعدادات. أغلق التطبيق واختر استعادة المكتبة لاسترجاعها أو ترحيلها.')
+ ]
+ return `<section><details ${localStorage.getItem('guideSeen')?'':'open'} ontoggle="if(!this.open)localStorage.setItem('guideSeen','1')">
+ <summary>${L('Getting started','بدء الاستخدام')}</summary><ol>${steps.map(t=>`<li>${t}</li>`).join('')}</ol>
+ <p><bdi>${esc(desktopInfo.data)}</bdi></p><div class="row">${btn('board')}${btn('camera')}${btn('new')}${btn('settings')}</div></details></section>`
 }
 async function sample(){await importFiles([await (await fetch('/sample')).blob()])}
 async function importFiles(files){
@@ -153,7 +169,7 @@ async function go(k){
  page=k
  return ({home,new:acquire,process:processing,editor,quality,library,export:exportsPage,board,camera,settings:preferences})[k]()
 }
-go('home')
+fetch('/desktop-info').then(r=>r.ok?r.json():null).then(info=>{desktopInfo=info;return go('home')},()=>go('home'))
 async function repair(job){
  clearInterval(poll)
  const j=(await (await fetch('/jobs')).json())[job],b=j.settings.board

@@ -17,6 +17,8 @@ lock=threading.Lock()
 token=''
 expires=0
 listener=None
+mobile_server=None
+ASSETS=Path(__file__).resolve().parent
 limit=40*1024*1024
 Image.MAX_IMAGE_PIXELS=51000000
 
@@ -57,11 +59,16 @@ def local():
     if request.method=='POST' and request.headers.get('X-Farahat')!='1': abort(403)
 
 @app.get('/')
-def index(): return send_from_directory('web','index.html')
+def index(): return send_from_directory(ASSETS/'web','index.html')
 @app.get('/web/<name>')
-def asset(name): return send_from_directory('web',name)
+def asset(name): return send_from_directory(ASSETS/'web',name)
+@app.get('/desktop-info')
+def desktop_info():
+    if not os.environ.get('FARAHAT_DESKTOP'): abort(404)
+    return dict(data=str(root),version='1.2.0')
+
 @app.get('/sample')
-def sample(): return send_file('tests/sample.png')
+def sample(): return send_file(ASSETS/'tests'/'sample.png')
 
 def process(job,settings):
     j=jobs[job]
@@ -193,18 +200,30 @@ def download(fmt):
 @app.get('/backup')
 def backup(): return send_file(db.backup(),as_attachment=True,download_name='farahat.zip')
 
+def stop_mobile():
+    global mobile_server, listener, token
+    token=''
+    if mobile_server:
+        mobile_server.close()
+        mobile_server.task_dispatcher.shutdown()
+        mobile_server=None
+        listener=None
+
 def phone(address):
-    global listener,token,expires
+    global listener,token,expires,mobile_server
     if not address:
-        token=''
+        stop_mobile()
         return {}
     ip=ipaddress.IPv4Address(address)
     if not any(ip in ipaddress.ip_network(s) for s in ['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16']): raise ValueError('Private IPv4 required')
     if listener and listener!=address: raise ValueError('Restart to change address')
     if not listener:
         from waitress import create_server
-        srv=create_server(mobile,host=address,port=8732,threads=2,max_request_body_size=limit)
-        threading.Thread(target=srv.run,daemon=True).start()
+        try:
+            mobile_server=create_server(mobile,host=address,port=8732,threads=2,max_request_body_size=limit)
+        except OSError as exc:
+            raise ValueError('Mobile port unavailable. Check Wi-Fi address and port 8732 / تحقق من عنوان الشبكة والمنفذ 8732') from exc
+        threading.Thread(target=mobile_server.run,daemon=True).start()
         listener=address
     token=secrets.token_urlsafe(32)
     expires=time.time()+600
@@ -219,7 +238,7 @@ def phone(address):
 def remote(key,name='phone.html'):
     if time.time()>expires or not token or not secrets.compare_digest(token,key): abort(403)
     if request.method=='POST': return upload(True)
-    if name in ('phone.html','upload.js','style.css'): return send_from_directory('web',name)
+    if name in ('phone.html','upload.js','style.css'): return send_from_directory(ASSETS/'web',name)
     if name in jobs: return dict(state=jobs[name]['state'])
     abort(404)
 

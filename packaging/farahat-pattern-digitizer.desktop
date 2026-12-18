@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Farahat Pattern Digitizer
+Name[ar]=فرحات لرقمنة الاسطمبات
+Comment=Digitize and edit upholstery patterns
+Comment[ar]=رقمنة اسطمبات التنجيد وتحريرها
+Exec=/opt/farahat-pattern-digitizer/FarahatPatternDigitizer
+Icon=farahat-pattern-digitizer
+Terminal=false
+Categories=Graphics;Engineering;
+Actions=Restore;
+
+[Desktop Action Restore]
+Name=Restore or migrate a library
+Name[ar]=استعادة مكتبة أو ترحيلها
+Exec=/opt/farahat-pattern-digitizer/FarahatPatternDigitizer --restore

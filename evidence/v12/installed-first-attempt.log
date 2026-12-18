@@ -1,0 +1,28 @@
+Selecting previously unselected package farahat-pattern-digitizer.
+(Reading database ... 13499 files and directories currently installed.)
+Preparing to unpack .../farahat-pattern-digitizer_1.2.0_amd64.deb ...
+Unpacking farahat-pattern-digitizer (1.2.0) ...
+Setting up farahat-pattern-digitizer (1.2.0) ...
+Processing triggers for hicolor-icon-theme (0.18-2) ...
+Exec=/opt/farahat-pattern-digitizer/FarahatPatternDigitizer
+Terminal=false
+[Errno 2] No such file or directory
+
+Data and startup log / البيانات وسجل التشغيل
+/output/user-data/farahat-pattern-digitizer
+Traceback (most recent call last):
+  File "/inputs/smoke.py", line 37, in main
+    assert url.startswith("http://127.0.0.1:") and not url.endswith(":8731"), url
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/inputs/smoke.py", line 85, in <module>
+    main()
+    ~~~~^^
+  File "/inputs/smoke.py", line 75, in main
+    assert server.wait(timeout=20) == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

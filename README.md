@@ -64,3 +64,7 @@ In the activated virtual environment run the following from the repository root.
     sh run_audit.sh .venv/bin/python evidence/recheck
 
 The audit script and benchmarks use Linux resource counters. Check the failed arrays in accuracy.jsonl independently of the software tests. The 2600-pixel stress case exceeds the 1 mm target. Print tests use Poppler pdfinfo and pdftoppm. The V1.0 files remain frozen. calibration.py generates releases/proposal and synthetic.py writes tests/sample-v11.png. To reproduce the old target in a scratch directory use releases/board.pdf using pdftoppm -singlefile -scale-to 3000 -gray releases/board.pdf target and crop the PGM to its top-left 3000 square with OpenCV. A separate Python interpreter with Playwright and Chromium can execute the browser test with python3 tests/run_browser.py .venv/bin/python (override CHROMIUM to set executable). This uses temporary storage and loopback ports 18731 and 18732. See evidence/ for actual runs.
+
+## Desktop edition 1.2.0
+
+Install the platform package and launch from the application menu or desktop shortcut. The desktop edition uses a dedicated Chromium-family browser window, with processing in its own loopback backend. See the bilingual [desktop guide](docs/desktop-install.md) and [deployment acceptance report](docs/desktop-acceptance.md). Source launch remains available for development.

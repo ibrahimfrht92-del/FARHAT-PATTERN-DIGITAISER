@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Farahat Pattern Digitizer — Restore Library
+Name[ar]=فرحات لرقمنة الاسطمبات — استعادة المكتبة
+Comment=Restore a Farahat backup or migrate a library
+Comment[ar]=استعادة نسخة احتياطية لفرحات أو ترحيل المكتبة
+Exec=/opt/farahat-pattern-digitizer/FarahatPatternDigitizer --restore
+Icon=farahat-pattern-digitizer
+Terminal=false
+Categories=Graphics;Engineering;

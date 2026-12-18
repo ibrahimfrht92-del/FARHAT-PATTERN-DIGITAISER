@@ -1,0 +1,10 @@
+x86_64
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+NAME="Debian GNU/Linux"
+VERSION_ID="13"
+VERSION="13 (trixie)"
+Python 3.12.14
+Debian 'dpkg-deb' package archive backend version 1.22.22 (amd64).
+v24.22.3
+cb427f631d79d05a1a9d1d678d58751b5f58935c38df7bb7d8ce814af4180ab8  evidence/v111/acceptance.jsonl
+cb427f631d79d05a1a9d1d678d58751b5f58935c38df7bb7d8ce814af4180ab8  evidence/v12/accuracy.jsonl

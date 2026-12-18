@@ -4,3 +4,9 @@ storage/
 *.zip
 .wheels/
 tests/sample-v11.png
+.build/
+releases/*.deb
+releases/*.exe
+releases/SHA256SUMS-v1.2.0.txt
+
+releases/*.bundle
