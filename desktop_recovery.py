@@ -41,11 +41,8 @@ def validate_library(directory):
             for value, in db.execute(f"SELECT value FROM {table}"):
                 record = json.loads(value)
                 if table == "original":
-                    photo = record["source"]
-                    job = record["job"] + ".png"
-                    if not re.fullmatch("[a-f0-9]{64}\\.photo", photo) or not re.fullmatch("[a-f0-9]{32}\\.png", job):
-                        raise ValueError("The backup has invalid asset names.")
-                    if not all((directory / name).is_file() for name in (photo, job)):
+                    from cad_geometry import image_assets
+                    if not all((directory / name).is_file() for name in image_assets(record)):
                         raise ValueError("The backup is missing photographs or rectified images.")
 
 

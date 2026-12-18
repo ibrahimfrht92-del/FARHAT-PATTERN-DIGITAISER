@@ -4,6 +4,10 @@ import numpy as np
 from shapely.geometry import Point
 
 def validate(a,p,result):
+    if a.get('origin')=='manual':
+        result.update(landmarks=[],validation=dict(calibration=False,dimensions=False,
+                      contour=a.get('reviewed') is True,shape=False,full='pending',failed=False))
+        return
     c=a.get('calibration',{})
     m=a.get('physical',{})
     limit=float(m.get('limit') or 0)

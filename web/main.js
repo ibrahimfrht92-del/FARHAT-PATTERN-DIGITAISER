@@ -34,7 +34,7 @@ async function switchAppLanguage(){
  language()
 }
 function theme(){document.body.className=localStorage.theme=document.body.className?'':'light'}
-function stats(m){return `<h3 dir="ltr">${m.width.toFixed(2)} × ${m.height.toFixed(2)} mm</h3><div dir="ltr" class="mono">${m.area.toFixed(1)} mm² &nbsp; P ${m.perimeter.toFixed(2)} mm<br>${L('Trace fit','انحراف التقريب')} ≈ ${m.hausdorff.toFixed(3)} mm</div>`}
+function stats(m){return `<h3 dir="ltr">${m.width.toFixed(2)} × ${m.height.toFixed(2)} mm</h3><div dir="ltr" class="mono">${m.area.toFixed(1)} mm² &nbsp; P ${m.perimeter.toFixed(2)} mm<br>${L('Trace fit','انحراف التقريب')} ${m.hausdorff==null?L('unavailable','غير متاح'):'≈ '+m.hausdorff.toFixed(3)+' mm'}</div>`}
 function thumb(a){
  let [x,y,u,v]=a.bounds
  return `<svg class="thumb" viewBox="${x-8} ${y-8} ${u-x+16} ${v-y+16}"><path d="${a.preview.map(p=>'M'+p.join(' ')+'Z').join(' ')}" fill-rule="evenodd" vector-effect="non-scaling-stroke"/></svg>`
@@ -125,7 +125,7 @@ function preferences(){
 }
 const fields={make:['Manufacturer','الشركة'],model:['Model','الطراز'],year:['Year','السنة'],generation:['Generation','الجيل'],seat:['Seat','المقعد'],component:['Component','المكوّن'],side:['Side','الجانب'],material:['Material','الخامة'],notes:['Notes','ملاحظات']}
 function library(){
- shell(`<div class="row"><input id="search" oninput="filter()" placeholder="${L('Search name or metadata','ابحث في الاسم أو البيانات')}"><label><input type="checkbox" id="archive" onchange="filter()">${L('Archived','الأرشيف')}</label><label><input type="checkbox" id="sort" onchange="filter()">A–Z</label>${btn('export')}</div><div id="results" class="cards"></div>`)
+ shell(`<div class="row"><input id="search" oninput="filter()" placeholder="${L('Search name or metadata','ابحث في الاسم أو البيانات')}"><label><input type="checkbox" id="archive" onchange="filter()">${L('Archived','الأرشيف')}</label><label><input type="checkbox" id="sort" onchange="filter()">A–Z</label><button onclick="newManualPattern()">${L('New manual pattern','باترون يدوي جديد')}</button>${btn('export')}</div><div id="results" class="cards"></div>`)
  filter()
 }
 function filter(){
@@ -135,6 +135,7 @@ function filter(){
  $('results').innerHTML=cards(results)||L('No matches','لا نتائج')
 }
 async function quality(){
+ if(part.origin==='manual')return manualQuality()
  let a=part,m=a.metrics,c=a.calibration,v=await api('versions',{id:a.id})
  shell(`${countPanel(a)}<div class="cols"><section><h2>${esc(a.name)}</h2>${stats(m)}<p>${state(m.status)} • ${L('Check flat, axis-aligned extents independently. Perimeter includes holes.','تحقق مستقلاً من الامتداد على المحورين. يشمل المحيط الفتحات.')}</p>
  ${['width','height','limit'].map((k,i)=>`<label>${L(['Width','Height','Allowed error'][i],['العرض','الارتفاع','الخطأ المسموح'][i])} mm<input type="number" id="${k}" value="${esc(a.physical?.[k])}"></label>`).join('')}
@@ -150,9 +151,27 @@ async function quality(){
  <label><input type="checkbox" id="archived" ${a.archived?'checked':''}>${L('Archive','أرشفة')}</label>
  <div class="row"><button class="primary" onclick="review()">${L('Save review','حفظ المراجعة')}</button>${btn('export')}</div></section></div>`)
 }
+async function manualQuality(){
+ const pattern=part,versions=await api('versions',{id:pattern.id})
+ shell(`<section><h2>${esc(pattern.name)}</h2>${stats(pattern.metrics)}
+ <p>${L('Manual pattern. No photographic calibration or physical approval. Review the contour to enable digital export.',
+ 'باترون يدوي بلا معايرة فوتوغرافية أو اعتماد ميداني. راجع الحدود للسماح بالتصدير الرقمي.')}</p>
+ <label><input type="checkbox" id="manual-reviewed" ${pattern.reviewed?'checked':''}>
+ ${L('I reviewed the cutting outline','راجعت حدود القص')}</label>
+ <button onclick="reviewManual()">${L('Save review','حفظ المراجعة')}</button> ${btn('export')}
+ <label>${L('Version history','سجل النسخ')}<select id="version">${versions.map(v=>`<option>${v}</option>`).join('')}</select></label>
+ <button onclick="restoreVersion()">${L('Restore as new version','استعادة كنسخة جديدة')}</button></section>`)
+}
+async function reviewManual(){
+ await api('save',{id:part.id,expected_version:part.version,reviewed:$('manual-reviewed').checked})
+ part=await api('get',{id:part.id})
+ manualQuality()
+}
 async function restoreVersion(){
  let a=await api('get',{id:part.id,version:+$('version').value})
  a.paths??=a.rings.map(linesFor);a.physical??={};a.reviewed??=false;a.offset??=0
+ a.expected_version=part.version
+ if(part.construction&&!a.construction)a.construction=[]
  await api('save',a);loadPart(a.id)
 }
 async function review(){
@@ -172,8 +191,8 @@ async function go(k){
  if(page==='editor')cancelDrawing()
  await chain
  let ids=[...document.querySelectorAll('.pick:checked')].map(e=>e.value)
- if(k==='export')selected=ids.length?ids:part?[part.id]:[]
- if((['quality','editor'].includes(k)&&!part)||(k==='export'&&!selected.length)){toast(L('Open or select a pattern first','افتح أو اختر باترون أولاً'));k='library'}
+ if(k==='export')selected=ids.length?ids:part?.id?[part.id]:[]
+ if((['quality','editor'].includes(k)&&!part)||(k==='quality'&&part?.scratch)||(k==='export'&&!selected.length)){toast(L('Open or select a pattern first','افتح أو اختر باترون أولاً'));k='library'}
  settings=await api('settings')
  if(['home','library','export'].includes(k))list=await api('list')
  page=k

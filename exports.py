@@ -9,7 +9,7 @@ def export(a,fmt,dpi=96):
     if models:
         a=dict(a,rings=[flatten(path) for path in models])
     m=evaluate(a)
-    if fmt=='json': return json.dumps(dict(a,metrics=m,schema=2 if models else 1,units='mm'),ensure_ascii=False,allow_nan=False).encode()
+    if fmt=='json': return json.dumps(dict(a,metrics=m,schema=3 if a.get('origin')=='manual' or a.get('construction') else 2 if models else 1,units='mm'),ensure_ascii=False,allow_nan=False).encode()
     paths=[('CUT',a['rings'][0],True)]
     paths.extend(('HOLE',p,True) for p in a['rings'][1:])
     paths.extend(('SEAM',p,True) for p in m['seams'])

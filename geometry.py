@@ -13,14 +13,15 @@ def metrics(p):
 
 def evaluate(item):
     p=polygon(item['rings'])
-    raw=polygon(item['raw'])
-    d=hausdorff_distance(p.boundary,raw.boundary,densify=.25)
-    result=dict(**metrics(p),hausdorff=float(d),original=metrics(raw),seams=[],status='unverified')
+    manual=item.get('origin')=='manual'
+    raw=None if manual else polygon(item['raw'])
+    d=None if manual else float(hausdorff_distance(p.boundary,raw.boundary,densify=.25))
+    result=dict(**metrics(p),hausdorff=d,original=None if manual else metrics(raw),seams=[],status='unverified')
     if item.get('paths'):
         from curves import lengths
         result['segments']=lengths(item['paths'])
         result['perimeter']=sum(m['length'] for row in result['segments'] for m in row)
-    if d>item.get('tolerance',1):
+    if d is not None and d>item.get('tolerance',1):
         import shapely
         # Bidirectional comparison also exposes deleted corners and cutouts.
         highlights=[]

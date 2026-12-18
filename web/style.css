@@ -85,3 +85,16 @@ output{position:absolute;bottom:3px;left:5px;color:white;background:#111c;paddin
 #tools button.on{box-shadow:inset 3px 0 var(--accent)}
 #cad [data-seg]:hover{stroke:#fff0bf;stroke-width:4;vector-effect:non-scaling-stroke}
 #hint{min-height:2.5em}
+
+#cad-panel p{font-size:13px}
+#cad-panel form{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#cad-panel input[type=number]{width:64%;padding:4px}
+#cad-panel form button{grid-column:span 2}
+.cad-construction{fill:none;stroke:#efb4ff;stroke-dasharray:7 3;vector-effect:non-scaling-stroke;pointer-events:none}
+.cad-construction-hit{fill:none;stroke:transparent;stroke-width:12;vector-effect:non-scaling-stroke}
+.cad-construction-hit:hover{stroke:#efb4ff;stroke-width:3}
+.cad-construction-handle{fill:#f7bcff;stroke:#19202a;vector-effect:non-scaling-stroke}
+.scratch #existing-options,.scratch #tools [data-tool]:not([data-tool=pan]){display:none}
+
+.manual #raw-controls,.manual .photo-layer{display:none}
+#cad-start.on{border-color:var(--accent)}

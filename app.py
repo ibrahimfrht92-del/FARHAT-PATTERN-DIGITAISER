@@ -124,10 +124,14 @@ def status(): return jobs
 @app.get('/image/<uuid:job>')
 def rectified(job): return send_from_directory(root,job.hex+'.png')
 @app.get('/original/<uuid:key>')
-def original(key): return send_from_directory(root,db.get(key.hex)['source'],as_attachment=True)
+def original(key):
+    source=db.get(key.hex)['source']
+    if not source: abort(404)
+    return send_from_directory(root,source,as_attachment=True)
 @app.post('/api/<action>')
 def api(action):
     d=request.get_json()
+    if action=='manual': return db.get(db.create_manual(d['nodes'],d['name'])['id'])
     if action=='confirm': return db.confirm(d['id'],d['total'],d['separate'])
     if action=='cancel':
         jobs[d['job']]['cancel']=True
@@ -154,6 +158,7 @@ def api(action):
     if action in ('fit','reconstruct'):
         from curves import reconstruct
         a=db.get(d['id'])
+        if a.get('origin')=='manual': raise ValueError('Manual patterns have no extracted boundary / لا توجد حدود مستخرجة')
         if action=='fit' and not a.get('fine_features'):return fit(a['raw'],d['t'])
         model=reconstruct(a['raw'],d['t'],a.get('fine_features',[]))
         return model['rings'] if action=='fit' else model
@@ -183,7 +188,9 @@ def download(fmt):
     ids=request.args.getlist('id')
     def single(k):
         a=db.get(k)
-        if a['calibration'].get('components') and not a.get('count_check'):
+        if a.get('origin')=='manual' and not a['metrics']['validation']['contour']:
+            raise ValueError('Review the manual contour before export / راجع الحدود اليدوية قبل التصدير')
+        if (a.get('calibration') or {}).get('components') and not a.get('count_check'):
             raise ValueError('Confirm piece count in Quality inspection before export / أكّد عدد القطع في فحص الجودة')
         if a.get('fine_features') and not a['metrics']['validation'].get('fine_review'):
             raise ValueError('Review edges and fine features in Quality inspection before export / راجع الحدود والتفاصيل الدقيقة في فحص الجودة قبل التصدير')

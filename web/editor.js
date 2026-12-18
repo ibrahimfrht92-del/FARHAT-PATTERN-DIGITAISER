@@ -1,6 +1,6 @@
 let curve,part,view,mode,undo=[],redo=[],pending=[],drag,svg,revision=0,chain=Promise.resolve()
 let saving=false,editorMessage='',selection=new Set(),previewFrame=0,previewPoint,interactionSequence=0
-const editableGeometry=['paths','lines','offset','tolerance']
+const editableGeometry=['paths','construction','lines','offset','tolerance']
 const pointTools=['measure','STITCH','GRAIN','NOTCH','HOLE']
 const edgeTools=['curve','arc','vcut']
 const copy=structuredClone
@@ -23,12 +23,12 @@ const cadIcons={
 const cadIcon=key=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${cadIcons[key]}"/></svg>`
 function openPart(a){
  cancelDrawing()
- a.paths??=a.rings.map(linesFor);a.offset??=0;part=a;undo=[];redo=[];selection.clear();mode='move';page='editor';editor()
+ a.paths??=a.rings.map(linesFor);a.offset??=0;a.construction??=[];part=a;cadSelected=null;undo=[];redo=[];selection.clear();mode='move';page='editor';editor()
 }
 function editor(){
  if(!part)return go('library')
  const a=part
- shell(`<div class="studio"><div id="tools">${[
+ shell(`<div class="studio ${a.scratch?'scratch':''} ${a.origin==='manual'?'manual':''}"><div id="tools">${[
  ['move','Move nodes','تحريك'],['pan','Pan','سحب'],['curve','Select segment then place Bézier control','اختر ضلعاً ثم ضع نقطة التحكم'],['add','Insert node','إدراج'],['delete','Delete node','حذف'],['split','Split at midpoint','تقسيم من الوسط'],['join','Join split halves','دمج نصفين'],['arc','Arc • edge then sagitta','قوس • الضلع ثم الارتفاع'],['length','Length and radius','الطول ونصف القطر'],['vcut','V-cut • edge then tip','شق • الضلع ثم الرأس'],['measure','Measure','قياس'],['HOLE','Cutout','فتحة'],['STITCH','Stitch','خياطة'],['NOTCH','Reference notch','علامة شق مرجعية'],['GRAIN','Direction','اتجاه']
  ].map(([k,en,ar])=>`<button data-tool="${k}" title="${L(en,ar)}" aria-label="${L(en,ar)}" aria-pressed="false" onclick="tool('${k}')">${cadIcon(k)}</button>`).join('')}
  <hr><button onclick="historyStep(undo,redo)" title="${L('Undo','تراجع')}" aria-label="${L('Undo','تراجع')}">↶</button><button onclick="historyStep(redo,undo)" title="${L('Redo','إعادة')}" aria-label="${L('Redo','إعادة')}">↷</button><button onclick="fitView()" title="${L('Fit pattern','احتواء الباترون')}" aria-label="${L('Fit pattern','احتواء الباترون')}">⊡</button><button onclick="fitView(true)" title="${L('Fit board','احتواء اللوحة')}" aria-label="${L('Fit board','احتواء اللوحة')}">⛶</button></div>
@@ -40,19 +40,21 @@ function editor(){
  <output id="coords"></output></section>
  <aside><input id="name" aria-label="${L('Pattern name','اسم الباترون')}" value="${esc(a.name)}">
  <div id="metrics"></div><p id="hint" role="status"></p>
+ ${cadPanel()}<div id="existing-options">
  <button id="close-hole" onclick="finishHole()" hidden>${L('Close cutout','إغلاق الفتحة')}</button>
  <div class="row"><button onclick="rotate()">↻ 90°</button><button onclick="mirror()">⇆ ${L('Mirror','عكس')}</button></div>
- <label>${L('Refit raw • mm','إعادة التقريب • مم')}<input type="number" id="tol" value="${a.tolerance}" min="0" max="5" step=".1"></label>
- <button onclick="refit()">${L('Replace boundary from raw','استعادة الحدود الأصلية وتقريبها')}</button>
+ <div id="raw-controls"><label>${L('Refit raw • mm','إعادة التقريب • مم')}<input type="number" id="tol" value="${a.tolerance}" min="0" max="5" step=".1"></label>
+ <button onclick="refit()" ${a.origin==='manual'?'disabled':''}>${L('Replace boundary from raw','استعادة الحدود الأصلية وتقريبها')}</button></div>
  <label>${L('Seam • mm','بدل الخياطة • مم')}<input id="seam-width" type="number" min="0" max="100" value="${a.offset||0}"></label>
  <label>${L('V-cut width • mm','عرض الشق • مم')}<input id="notchWidth" value="5" type="number" min=".1"></label>
  <h4>${L('LAYERS','الطبقات')}</h4>
- ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق'],['nodeSnap','Snap to nodes','محاذاة نقاط'],['snap','Snap 1 mm','محاذاة ١ مم']].map(([k,e,r])=>`<label><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
- <label>${L('Image','الصورة')}<input type="range" id="alpha" oninput="paint()" value="68"></label>
- <button class="primary" onclick="go('quality')">${L('Inspect geometry','فحص الشكل')} →</button><small id="saved" role="status"></small></aside></div>`)
+ ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق'],['nodeSnap','Snap to nodes','محاذاة نقاط'],['snap','Snap 1 mm','محاذاة ١ مم']].map(([k,e,r])=>`<label class="${['extracted','raw'].includes(k)?'photo-layer':''}"><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
+ <label class="photo-layer">${L('Image','الصورة')}<input type="range" id="alpha" oninput="paint()" value="68"></label>
+ <button class="primary" onclick="go('quality')">${L('Inspect geometry','فحص الشكل')} →</button></div><small id="saved" role="status"></small></aside></div>`)
  $('name').addEventListener('change',event=>{
   const name=event.target.value
-  change(()=>part.name=name)
+  if(part.scratch)part.name=name
+  else change(()=>part.name=name)
  })
  $('seam-width').addEventListener('change',event=>{
   const width=event.target.valueAsNumber
@@ -63,9 +65,10 @@ function editor(){
   }
   change(()=>part.offset=width)
  })
- svg=$('cad');bind();fitView();tool(mode)
+ svg=$('cad');bind();bindCadPanel();fitView();tool(mode)
 }
 function box(){
+ if(!part.rings.length)return [0,0,160,120]
  const p=part.rings[0],x=p.map(q=>q[0]),y=p.map(q=>q[1])
  return [Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)]
 }
@@ -77,19 +80,20 @@ function fitView(all=false){
 const svgScale=()=>Math.max(view[2]/svg.clientWidth,view[3]/svg.clientHeight)
 function paint(redrawPreview=true){
  if(!$('cad'))return
- const a=part,m=a.metrics,b=a.calibration.board,z=svgScale()
+ const a=part,m=a.metrics,b=a.calibration?.board,z=svgScale()
  svg.setAttribute('viewBox',view.join(' '))
  const line=(p,c,closed=true,props='')=>`<${closed?'polygon':'polyline'} points="${p.join(' ')}" fill="none" stroke="${c}" stroke-width="${2*z}" ${props}/>`
- let html=`<image href="/image/${a.job}" width="${b.width}" height="${b.height}" preserveAspectRatio="none" opacity="${$('alpha').value/100}"/>`
- if($('extracted').checked)for(let p of a.extracted||a.raw)html+=line(p,'#fceb63')
- if($('raw').checked)for(let p of a.raw)html+=line(p,'#ffac57')
+ let html=b?`<image href="/image/${a.job}" width="${b.width}" height="${b.height}" preserveAspectRatio="none" opacity="${$('alpha').value/100}"/>`:''
+ if($('extracted').checked)for(let p of a.extracted||a.raw||[])html+=line(p,'#fceb63')
+ if($('raw').checked)for(let p of a.raw||[])html+=line(p,'#ffac57')
  if($('seam').checked)for(let p of m.seams)html+=line(p,'#f681bb')
  for(let [k,p] of a.lines)if($(k).checked)html+=line(p,'#9e8aff',false)
- html+=nativeMarkup(a,z,line)
+ html+=nativeMarkup(a,z,line)+constructionMarkup()
  if(m.outside) for(let [x,y] of m.outside)html+=`<circle cx="${x}" cy="${y}" r="${6*z}" fill="none" stroke="#ff4234" stroke-width="${2*z}" pointer-events="none"/>`
  $('cad-scene').innerHTML=html
  if(redrawPreview)paintPreview(previewPoint)
  $('metrics').innerHTML=stats(m)
+ setConstructionStatus()
 }
 function closeCadContext(){
  if($('cad-context'))$('cad-context').hidden=true
@@ -106,6 +110,7 @@ function updateHint(){
    ? L('Place at least three corners. Press Enter or Close cutout to finish.', 'ضع ثلاث زوايا على الأقل. اضغط Enter أو زر إغلاق الفتحة.')
    : pending.length===1 ? L('Place the second point.', 'حدّد النقطة الثانية.') : L('Place the first point.', 'حدّد النقطة الأولى.')
  }
+ if(mode==='draft')next=drawingHint()
  if(curve)next=L('Place the control point, or press Escape to cancel.', 'حدّد نقطة التحكم، أو اضغط Escape للإلغاء.')
  const title=document.querySelector('[data-tool].on')?.title||''
  $('hint').textContent=editorMessage||[title,next].filter(Boolean).join(' · ')
@@ -123,7 +128,7 @@ function cancelDrawing(notify=false){
  const pointer=drag?.pointer
  drag=null
  if(pointer!==undefined&&svg?.hasPointerCapture(pointer))svg.releasePointerCapture(pointer)
- curve=null;pending=[];previewPoint=undefined
+ curve=null;cadAction=null;pending=[];previewPoint=undefined
  closeCadContext()
  editorMessage=notify&&hadOperation?L('Operation cancelled','أُلغيت العملية'):''
  if(page==='editor'&&$('cad')){
@@ -165,6 +170,7 @@ function transform(fn,flip=false){
   }
   part.rings=part.rings.map(ring=>ring.map(fn))
   part.lines=part.lines.map(([k,p])=>[k,p.map(fn)])
+  for(const entity of part.construction||[])transformConstruction(entity,fn,flip)
  })
 }
 function rotate(){let [x,y,u,v]=box();transform(([a,b])=>[(x+u+y+v)/2-b,(y+v-x-u)/2+a])}
@@ -203,6 +209,7 @@ function historyStep(from,to){
  else{next.reviewed=current.reviewed;next.physical=current.physical}
  part=next
  selection.clear()
+ cadSelected=null
  refreshInspector()
  save(current,()=>{
   from.pop()
@@ -238,6 +245,7 @@ function save(before,accepted){
   }catch(error){
    part=before
    selection.clear()
+   cadSelected=null
    if($('saved'))$('saved').textContent=L('Edit rejected. Previous revision kept.', 'رُفض التعديل. بقيت النسخة السابقة.')
    toast(error.message)
   }finally{
@@ -283,6 +291,15 @@ function paintPreview(point){
   ? `<path d="${d}" fill="none"/>`
   : `<polyline points="${p.join(' ')}" fill="none"/>`
  let html=outline(pending)
+ if(point&&mode==='draft'&&pending.length){
+  const shape=drawingShape($('cad-kind').value,[...pending,point])
+  html+=shape?outline([],cadPath(shape.nodes,shape.closed)):outline([pending.at(-1),point])
+ }
+ if(drag?.type==='cad-node'&&drag.next){
+  const entity=cadEntity({id:drag.id})
+  const nodes=entity.nodes.map((n,i)=>i===drag.index?{...n,[drag.key]:drag.next}:n)
+  html+=outline([],cadPath(nodes,entity.closed))
+ }
  if(point&&curve){
   const result=edgeCandidate(point)
   if(result?.nodes){
@@ -360,7 +377,13 @@ function bind(){
   }else if(!canEdit())return
   else if(mode==='move'){
    const hit=e.target.dataset
-   if(hit.node!==undefined){
+   if(hit.cadId!==undefined){
+    if(hit.cadKey){
+     const id=hit.cadId,index=+hit.cadSegment,key=hit.cadKey
+     drag={type:'cad-node',pointer:e.pointerId,id,index,key,start:rawPoint(e),
+           original:cadEntity({id}).nodes[index][key].slice(),client:[e.clientX,e.clientY]}
+    }else constructionSelection(hit)
+   }else if(hit.node!==undefined){
     const ring=+hit.ring,index=+hit.node,key=hit.key
     drag={type:'node',pointer:e.pointerId,ring,index,key,start:rawPoint(e),
           original:part.paths[ring][index][key].slice(),client:[e.clientX,e.clientY]}
@@ -382,7 +405,7 @@ function bind(){
    svg.setAttribute('viewBox',view.join(' '))
    return
   }
-  if(drag?.type==='node'){
+  if(['node','cad-node'].includes(drag?.type)){
    // Keep the grab offset and avoid a snap on a click or pointer jitter.
    if(dist(drag.client,[e.clientX,e.clientY])>=2){
     drag.next=inputPoint(raw.map((v,i)=>v+drag.original[i]-drag.start[i]))
@@ -406,10 +429,14 @@ function bind(){
   if(gesture.type==='node'&&gesture.next&&dist(gesture.original,gesture.next)>1e-8&&canEdit()){
    change(()=>part.paths[gesture.ring][gesture.index][gesture.key]=gesture.next)
   }
+  if(gesture.type==='cad-node'&&gesture.next&&dist(gesture.original,gesture.next)>1e-8&&canEdit()){
+   change(()=>cadEntity({id:gesture.id}).nodes[gesture.index][gesture.key]=gesture.next)
+  }
   if(gesture.type==='box')finishBox(gesture)
   if(gesture.type==='click'&&gesture.mode===mode&&dist(gesture.client,[e.clientX,e.clientY])<5){
    const p=inputPoint(rawPoint(e))
-   if(pointTools.includes(mode))editPoint(p)
+   if(mode==='draft')addConstructionPoint(p)
+   else if(pointTools.includes(mode))editPoint(p)
    else segmentClick(gesture.hit,p)
   }
   paintPreview()
@@ -424,6 +451,7 @@ window.addEventListener('keydown',e=>{
   cancelDrawing(true);e.preventDefault();return
  }
  if(e.target.closest('input, textarea, select, [contenteditable]'))return
+ if(e.key==='Enter'&&mode==='draft'&&!e.target.closest('button')){finishConstruction();e.preventDefault()}
  if(e.key==='Enter'&&mode==='HOLE'&&!e.target.closest('button')){finishHole();e.preventDefault()}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
   if(e.shiftKey)historyStep(redo,undo)

@@ -46,7 +46,25 @@ def create(parts,report,source,job,settings):
             record(c,dict(a,**original,version=0,lines=[],name=f'{job[:6].upper()} / {i+1:02}',meta={},archived=False))
     return ids
 
+def create_manual(nodes,name):
+    from cad_geometry import validate_path
+    if not isinstance(name,str) or not name.strip() or len(name)>160:
+        raise ValueError('Enter a pattern name / أدخل اسم الباترون')
+    validate_path(nodes,True)
+    key=uuid.uuid4().hex
+    original=dict(id=key,origin='manual',source=None,job=None,raw=None,calibration=None,created=time.time())
+    with transaction() as c:
+        c.execute('INSERT INTO original VALUES (?,?)',(key,pack(original)))
+        record(c,dict(original,paths=[nodes],name=name.strip(),version=0,lines=[],meta={},
+                      archived=False,tolerance=1,reviewed=False,physical={}))
+    return dict(id=key)
+
 def record(c,a):
+    if 'construction' in a:
+        from cad_geometry import validate_entities
+        validate_entities(a['construction'])
+    if a.get('origin')=='manual':
+        a['physical']={}
     if a.get('paths'):
         from curves import flatten
         a['rings']=[flatten(path) for path in a['paths']]
@@ -57,7 +75,7 @@ def record(c,a):
     q=p.simplify(2)
     summary={k:a[k] for k in ('id','name','meta','modified','archived','version','source')}
     summary.update(bounds=p.bounds,preview=[list(l.coords) for l in [q.exterior,*q.interiors]],**{k:m[k] for k in ('width','height','status')})
-    data={k:a[k] for k in ('paths','fallback','rings','lines','name','meta','version','modified','metrics','tolerance','offset','archived','physical','reviewed') if k in a}
+    data={k:a[k] for k in ('paths','construction','fallback','rings','lines','name','meta','version','modified','metrics','tolerance','offset','archived','physical','reviewed') if k in a}
     c.execute('INSERT INTO history VALUES (?,?,?,?)',(a['id'],a['version'],pack(data),pack(summary)))
     return dict(version=a['version'],metrics=m,rings=a['rings'])
 
@@ -90,8 +108,9 @@ def save(d):
             a.pop('paths',None)
         if 'paths' in d and d['paths'] is None: a.pop('paths',None)
         changed=any(k in d and d[k]!=a.get(k) for k in ('rings','paths','lines','tolerance'))
+        changed=changed or ('construction' in d and (d['construction'] or [])!=(a.get('construction') or []))
         changed=changed or ('offset' in d and (d['offset'] or 0)!=(a.get('offset') or 0))
-        for k in ('paths','fallback','rings','lines','name','meta','tolerance','offset','archived','physical','reviewed'):
+        for k in ('paths','construction','fallback','rings','lines','name','meta','tolerance','offset','archived','physical','reviewed'):
             if k in d:a[k]=d[k]
         if changed:
             a.update(reviewed=False,physical={})
@@ -128,7 +147,8 @@ def restore(path,destination):
         if c.execute('pragma integrity_check').fetchone()!=('ok',): raise ValueError('Database')
         for data, in c.execute('SELECT value FROM original'):
             a=json.loads(data)
-            if not all((dest/n).is_file() for n in [a['source'],a['job']+'.png']): raise ValueError('Missing assets')
+            from cad_geometry import image_assets
+            if not all((dest/n).is_file() for n in image_assets(a)): raise ValueError('Missing assets')
 if __name__=='__main__':
     import sys
     restore(*sys.argv[1:])
@@ -138,7 +158,7 @@ def duplicate(key):
     new=uuid.uuid4().hex
     a.update(id=new,name=a['name']+' • 2',version=0,created=time.time(),archived=False,physical={},reviewed=False)
     with transaction() as c:
-        original={k:a[k] for k in ('id','fine_features','refinement_mm','refined','extracted','repair','raw','calibration','source','job','created','threshold','strokes') if k in a}
+        original={k:a[k] for k in ('id','origin','fine_features','refinement_mm','refined','extracted','repair','raw','calibration','source','job','created','threshold','strokes') if k in a}
         c.execute('INSERT INTO original VALUES (?,?)',(new,pack(original)))
         record(c,a)
     return dict(id=new)
