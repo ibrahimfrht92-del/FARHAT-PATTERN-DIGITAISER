@@ -4,6 +4,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image,ImageOps
 from calibration import *
+from alternative_calibration import METHODS, grid_proposal, rectify_alternative
 from geometry import inspect,segment,evaluate,fit,quadratic
 from exports import export
 import library as db
@@ -80,29 +81,43 @@ def process(job,settings):
         stage('inspect')
         data=(root/j['source']).read_bytes()
         g=decode(data)
-        info=inspect(g)
-        stage('calibrate')
-        im,r,corrected=rectify(g,settings['board'],settings.get('profile'),fingerprint(data))
+        method=settings.get('method','aruco')
+        if method in METHODS and not settings.get('references') and not (method=='free' and settings.get('trace_mode')!='manual'):
+            h,w=g.shape
+            atomic(root/(job+'.png'),cv.imencode('.png',g)[1].tobytes())
+            j.update(state='references',width=w,height=h,method=method,settings=settings)
+            return
+        if method in METHODS:
+            im,r=rectify_alternative(g,method,settings.get('references',{}))
+            corrected=None
+            info=inspect(g)
+        else:
+            info=inspect(g)
+            stage('calibrate')
+            im,r,corrected=rectify(g,settings['board'],settings.get('profile'),fingerprint(data))
         info['warnings'].extend(r['warnings'])
         if not r['profile']: info['warnings'].append('lens')
-        if len(r['detected'])<12: info['warnings'].append('markers')
+        if method=='aruco' and len(r['detected'])<12: info['warnings'].append('markers')
         r['inspection']=info
         if r['profile']: atomic(root/(job+'-undistorted.png'),cv.imencode('.png',corrected)[1].tobytes())
         del corrected,g,data
         stage('trace')
         atomic(root/(job+'.png'),cv.imencode('.png',im)[1].tobytes())
-        j.update(rectified=True,inspection=info,settings=settings)
+        j.update(rectified=True,inspection=info,settings=dict(settings,board=r['board']))
         parts=segment(im,r,settings['t'],settings['threshold'],settings.get('strokes',[]))
         j['components']=r['components']
         stage('store')
         j['ids']=db.create(parts,r,j['source'],job,settings)
         j['state']='done'
     except Exception as e:
-        j.update(state='error',reason=error(e)[0])
+        reason=error(e)[0]
+        j.update(state='error',reason=reason)
+        if reason=='Insufficient markers':
+            j['missing_markers']=True
 
 def upload(phone=False):
     with lock:
-        if sum(j['state'] not in ('error','done') for j in jobs.values())>=6 or shutil.disk_usage(root).free<1500000000: raise ValueError('Queue or disk full')
+        if sum(j['state'] not in ('error','done','references') for j in jobs.values())>=6 or shutil.disk_usage(root).free<1500000000: raise ValueError('Queue or disk full')
         data=request.get_data()
         sha=hashlib.sha256(data).hexdigest()
         if request.headers.get('X-Digest')!=sha: raise ValueError('Checksum')
@@ -110,11 +125,15 @@ def upload(phone=False):
         source=sha+'.photo'
         if not (root/source).exists(): atomic(root/source,data)
         if not phone and request.args.get('camera'): return dict(source=source,sha=sha)
-        return enqueue(source,db.settings(),sha)
+        method='aruco' if phone else request.args.get('method','aruco')
+        trace_mode='automatic' if phone else request.args.get('trace','automatic')
+        if method not in METHODS|{'aruco'} or trace_mode not in {'automatic','manual'} or (trace_mode=='manual' and method!='free'):
+            raise ValueError('Invalid digitization mode / وضع رقمنة غير صالح')
+        return enqueue(source,dict(db.settings(),method=method,trace_mode=trace_mode),sha)
 
 def enqueue(source,s,sha=''):
     job=uuid.uuid4().hex
-    jobs[job]=dict(source=source,state='queued',ids=[])
+    jobs[job]=dict(source=source,state='queued',ids=[],method=s.get('method','aruco'),settings=s,created=time.time())
     pool.submit(process,job,s)
     return dict(job=job,sha=sha)
 
@@ -145,6 +164,10 @@ def api(action):
         geometry=dict(origin='manual',paths=paths,rings=rings,offset=d.get('offset',0),
                       edge_allowances=d.get('edge_allowances',[]))
         return dict(rings=rings,metrics=evaluate(geometry))
+    if action in {'prepare-references','digitize-references','grid-proposal','recalibrate-draft','trace-pixel'}:
+        if sum(j['state'] not in ('error','done','references') for j in jobs.values())>=6:
+            raise ValueError('Queue full / قائمة المعالجة ممتلئة')
+        return alternative_job(action,d)
     if action=='manual': return db.get(db.create_manual(d['nodes'],d['name'])['id'])
     if action=='confirm': return db.confirm(d['id'],d['total'],d['separate'])
     if action=='cancel':
@@ -183,12 +206,56 @@ def api(action):
         j=jobs[d['job']]
         if not j.get('rectified'): raise ValueError('Calibration required')
         strokes=d['strokes']
-        if not strokes or len(strokes)>100 or any(not 1<=w<=50 or len(points)>10000 or not np.all((np.array(points)>=0)&(np.array(points)<1600)) for points,w,_ in strokes): raise ValueError('Brush')
+        if not strokes or len(strokes)>100 or any(not 1<=w<=50 or len(points)>10000 or not np.all((np.array(points)>=0)&(np.array(points)<=np.array([j['settings']['board']['width'],j['settings']['board']['height']]))) for points,w,_ in strokes): raise ValueError('Brush')
         return enqueue(j['source'],dict(j['settings'],strokes=strokes))
     if action=='retry':
         a=db.get(d['id'])
+        if (a.get('calibration') or {}).get('method') in METHODS:
+            raise ValueError('Apply corrections from the processing job / طبّق التصحيح من شاشة المعالجة')
         return enqueue(a['source'],dict(db.settings(),board=a['calibration']['board'],profile=a['calibration']['profile'],strokes=d['strokes']))
     abort(404)
+
+def alternative_job(action, data):
+    if action=='recalibrate-draft':
+        draft=db.get(data['id'])
+        method=data['method']
+        if (draft.get('calibration') or {}).get('units')!='px' or method not in METHODS-{'free'}:
+            raise ValueError('Select a pixel draft and a calibration method / اختر مسودة وطريقة معايرة')
+        return enqueue(draft['source'],dict(db.settings(),method=method,parent_draft=draft['id']))
+    job=jobs[data['job']]
+    method=data.get('method',job.get('method'))
+    if action=='prepare-references':
+        if method not in METHODS|{'aruco'}:
+            raise ValueError('Select a calibration method / اختر طريقة المعايرة')
+        mode='manual' if method=='free' and data.get('manual') is True else 'automatic'
+        return enqueue(job['source'],dict(db.settings(),method=method,trace_mode=mode))
+    if job['state']!='references':
+        raise ValueError('Reference image is not ready / الصورة المرجعية غير جاهزة')
+    if action=='grid-proposal':
+        if method!='grid':
+            raise ValueError('Select Grid calibration / اختر معايرة الشبكة')
+        gray=decode((root/job['source']).read_bytes())
+        return dict(proposal=pool.submit(grid_proposal,gray).result())
+    if action=='digitize-references':
+        if method not in METHODS-{'free'} or method!=job.get('method'):
+            raise ValueError('Select a calibration method / اختر طريقة المعايرة')
+        refs=dict(data['references'],parent_draft=job['settings'].get('parent_draft'))
+        return enqueue(job['source'],dict(db.settings(),method=method,references=refs))
+    if method!='free':
+        raise ValueError('Pixel tracing requires a free image / تتطلب مسودة البكسل صورة حرة')
+    from cad_geometry import validate_path
+    nodes=data['nodes']
+    ring=validate_path(nodes,True)
+    width,height=job['width'],job['height']
+    if any(x<0 or x>width or y<0 or y>height for x,y in ring):
+        raise ValueError('Trace outside original photograph / التتبع خارج الصورة')
+    original=dict(extracted=[ring],raw=[ring],refinement_mm=0,refined=False,repair=None,
+                  rings=[ring],paths=[nodes],tolerance=1)
+    report=dict(method='free',units='px',board=dict(width=width,height=height),
+                warnings=['unscaled'],px_mm=1,profile=None,detected={},held=[])
+    key,=db.create([original],report,job['source'],data['job'],db.settings())
+    return db.get(key)
+
 
 def attachment(data,name):
     return send_file(io.BytesIO(data),as_attachment=True,download_name=name)
@@ -202,6 +269,13 @@ def download(fmt):
     ids=request.args.getlist('id')
     def single(k):
         a=db.get(k)
+        calibration=a.get('calibration') or {}
+        if calibration.get('units')=='px':
+            if fmt!='json':
+                raise ValueError('Calibrate this pixel draft before production export / عاير المسودة قبل تصدير القص')
+            return export(a,fmt),a['id']+'.json'
+        if calibration.get('method') in METHODS-{'free'} and not a['metrics']['validation']['contour']:
+            raise ValueError('Review the calibrated contour before exporting / راجع الحدود المعايرة قبل التصدير')
         if a.get('origin')=='manual' and not a['metrics']['validation']['contour']:
             raise ValueError('Review the manual contour before export / راجع الحدود اليدوية قبل التصدير')
         if (a.get('calibration') or {}).get('components') and not a.get('count_check'):

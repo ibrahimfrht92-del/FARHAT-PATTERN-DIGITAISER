@@ -9,6 +9,9 @@ def validate(a,p,result):
                       contour=a.get('reviewed') is True,shape=False,full='pending',failed=False))
         return
     c=a.get('calibration',{})
+    if c.get('units')=='px':
+        result.update(landmarks=[],validation=dict(calibration=False,dimensions=False,contour=False,shape=False,full='pending',failed=False))
+        return
     m=a.get('physical',{})
     limit=float(m.get('limit') or 0)
     uncertainty=float(m.get('uncertainty') or 0)

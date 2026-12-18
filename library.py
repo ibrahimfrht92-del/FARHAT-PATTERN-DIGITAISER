@@ -75,6 +75,7 @@ def record(c,a):
     q=p.simplify(2)
     summary={k:a[k] for k in ('id','name','meta','modified','archived','version','source')}
     summary.update(bounds=p.bounds,preview=[list(l.coords) for l in [q.exterior,*q.interiors]],**{k:m[k] for k in ('width','height','status')})
+    if (a.get('calibration') or {}).get('units')=='px': summary['units']='px'
     data={k:a[k] for k in ('paths','construction','edge_allowances','fallback','rings','lines','name','meta','version','modified','metrics','tolerance','offset','archived','physical','reviewed') if k in a}
     c.execute('INSERT INTO history VALUES (?,?,?,?)',(a['id'],a['version'],pack(data),pack(summary)))
     return dict(version=a['version'],metrics=m,rings=a['rings'])

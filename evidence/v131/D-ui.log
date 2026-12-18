@@ -1,0 +1,7 @@
+Task queue depth is 1
+Task queue depth is 2
+Task queue depth is 1
+Task queue depth is 2
+Task queue depth is 3
+PASS markerless photo, manual homography, independent residuals, automatic outline and review gate
+PASS pixel draft has pixel rulers and JSON and rejects full-scale export; original can be recalibrated

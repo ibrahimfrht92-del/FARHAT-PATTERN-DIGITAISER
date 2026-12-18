@@ -53,8 +53,8 @@ function editor(){
  <div class="row"><button onclick="rotate()">↻ 90°</button><button onclick="mirror()">⇆ ${L('Mirror','عكس')}</button></div>
  <div id="raw-controls"><label>${L('Refit raw • mm','إعادة التقريب • مم')}<input type="number" id="tol" value="${a.tolerance}" min="0" max="5" step=".1"></label>
  <button onclick="refit()" ${a.origin==='manual'?'disabled':''}>${L('Replace boundary from raw','استعادة الحدود الأصلية وتقريبها')}</button></div>
- <label>${L('Seam • mm','بدل الخياطة • مم')}<input id="seam-width" type="number" min="0" max="100" value="${a.offset||0}"></label>
- <label>${L('Notch width • mm','عرض الشق • مم')}<input id="notchWidth" value="5" type="number" min=".1"></label>
+ <label>${L('Seam • mm','بدل الخياطة • مم')}<input id="seam-width" ${documentUnit()==='px'?'disabled':''} type="number" min="0" max="100" value="${a.offset||0}"></label>
+ <label>${L('Notch width','عرض الشق')+' · '+documentUnit()}<input id="notchWidth" value="5" type="number" min=".1"></label>
  <h4>${L('LAYERS','الطبقات')}</h4>
  ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['ALIGN','Alignment marks','علامات المحاذاة'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق'],['nodeSnap','Snap to nodes','محاذاة نقاط'],['snap','Snap 1 mm','محاذاة ١ مم']].map(([k,e,r])=>`<label class="${['extracted','raw'].includes(k)?'photo-layer':''}"><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
  <label class="photo-layer">${L('Image','الصورة')}<input type="range" id="alpha" oninput="paint()" value="68"></label>
@@ -66,6 +66,7 @@ function editor(){
  })
  $('seam-width').addEventListener('change',event=>{
   const width=event.target.valueAsNumber
+  if(documentUnit()==='px')return feedback(L('Calibrate before adding a seam allowance.','عاير المسودة قبل إضافة بدل الخياطة.'))
   if(!Number.isFinite(width)||width<0||width>100){
    event.target.value=part.offset||0
    feedback(L('Enter a seam width from 0 to 100 mm.', 'أدخل عرض بدل الخياطة من ٠ إلى ١٠٠ مم.'))
@@ -83,7 +84,7 @@ function box(){
 function fitView(all=false){
  const [x,y,u,v]=box()
  closeCadContext()
- view=all?[0,0,1500,1500]:[x-40,y-40,u-x+80,v-y+80];paint()
+ view=all?(part.calibration?.board?[0,0,part.calibration.board.width,part.calibration.board.height]:[0,0,1500,1500]):[x-40,y-40,u-x+80,v-y+80];paint()
 }
 const svgScale=()=>Math.max(view[2]/svg.clientWidth,view[3]/svg.clientHeight)
 function updateViewport(){
@@ -320,7 +321,7 @@ function editPoint(p){
   const [a,b]=pending
   if(mode==='measure'){
    const x=b[0]-a[0],y=b[1]-a[1]
-   editorMessage=`${Math.hypot(x,y).toFixed(2)} mm • ΔX ${x.toFixed(2)} • ΔY ${y.toFixed(2)} • ${(Math.atan2(y,x)*180/Math.PI).toFixed(2)}°`
+   editorMessage=`${Math.hypot(x,y).toFixed(2)} ${documentUnit()} • ΔX ${x.toFixed(2)} • ΔY ${y.toFixed(2)} • ${(Math.atan2(y,x)*180/Math.PI).toFixed(2)}°`
   }else{
    const layer=mode
    pending=[]

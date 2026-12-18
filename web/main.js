@@ -36,7 +36,7 @@ async function switchAppLanguage(){
  language()
 }
 function theme(){document.body.className=localStorage.theme=document.body.className?'':'light'}
-function stats(m){return `<h3 dir="ltr">${m.width.toFixed(2)} × ${m.height.toFixed(2)} mm</h3><div dir="ltr" class="mono">${m.area.toFixed(1)} mm² &nbsp; P ${m.perimeter.toFixed(2)} mm<br>${L('Trace fit','انحراف التقريب')} ${m.hausdorff==null?L('unavailable','غير متاح'):'≈ '+m.hausdorff.toFixed(3)+' mm'}</div>`}
+function stats(m,unit='mm'){return `<h3 dir="ltr">${m.width.toFixed(2)} × ${m.height.toFixed(2)} ${unit}</h3><div dir="ltr" class="mono">${m.area.toFixed(1)} ${unit}² &nbsp; P ${m.perimeter.toFixed(2)} ${unit}<br>${L('Trace fit','انحراف التقريب')} ${m.hausdorff==null?L('unavailable','غير متاح'):'≈ '+m.hausdorff.toFixed(3)+' mm'}</div>`}
 function thumb(a){
  let [x,y,u,v]=a.bounds
  return `<svg class="thumb" viewBox="${x-8} ${y-8} ${u-x+16} ${v-y+16}"><path d="${a.preview.map(p=>'M'+p.join(' ')+'Z').join(' ')}" fill-rule="evenodd" vector-effect="non-scaling-stroke"/></svg>`
@@ -53,7 +53,7 @@ function cards(items,catalog=false){
   const hint=catalog&&catalogDuplicates.has(a.id)?`<small class="duplicate-hint">${L('Possible duplicate','تكرار محتمل')}</small>`:''
   const checkbox=catalog||page!=='export'?`<input type="checkbox" aria-label="${L('Select','تحديد')}" value="${a.id}" class="pick" ${catalog&&catalogSelection.has(a.id)?'checked':''}>`:''
   return `<article><button class="tile" onclick="loadPart('${a.id}')">${thumb(a)}<strong>${esc(a.name)}</strong>
-  <small>${a.width.toFixed(1)} × ${a.height.toFixed(1)} mm • v${a.version}</small>
+  <small>${a.width.toFixed(1)} × ${a.height.toFixed(1)} ${a.units||'mm'} • v${a.version}</small>
   ${vehicle?`<small>${esc(vehicle)}</small>`:''}${code?`<small dir="auto">${esc(code)}</small>`:''}</button>
   <div class="row"><small>${state(a.status)}</small>${hint}<span class="grow"></span>${checkbox}</div></article>`
  }).join('')
@@ -87,12 +87,25 @@ function firstRunGuide(){
 async function sample(){await importFiles([await (await fetch('/sample')).blob()])}
 async function importFiles(files){
  stop=false
- for(let f of files){await send(f,'/upload');if(stop)return}
+ importErrors=[]
+ const method=$('import-method')?.value||'aruco',trace=$('import-trace')?.value||'automatic'
+ for(const f of files){
+  try{await send(f,'/upload?method='+encodeURIComponent(method)+'&trace='+encodeURIComponent(trace))}
+  catch(error){if(!stop)importErrors.push({name:f.name||L('Sample','عينة'),message:error.message})}
+  if(stop)break
+ }
  go('process')
 }
 function acquire(){
- shell(`<div class="cols"><section id="drop"><h2>${L('Original photographs','الصور الأصلية')}</h2><p>JPEG • PNG • TIFF &nbsp; / &nbsp; 40 MiB • 50 MP</p><input id="files" type="file" accept="image/*" multiple onchange="importFiles(this.files)"><p>${L('Drop files here or select a folder','اسحب الصور هنا أو اختر مجلداً')}</p><input type="file" webkitdirectory multiple onchange="importFiles([...this.files].filter(f=>/image/.test(f.type)))"><progress id="progress" max="1"></progress><button onclick="stop=true;transfer?.abort()">${L('Cancel transfer','إلغاء النقل')}</button></section>
+ shell(`<div class="cols"><section id="drop"><h2>${L('Original photographs','الصور الأصلية')}</h2><p>JPEG • PNG • TIFF &nbsp; / &nbsp; 40 MiB • 50 MP</p><label>${L('Calibration method','طريقة المعايرة')}<select id="import-method">${methodOptions()}</select></label>
+ <label>${L('Digitization','الرقمنة')}<select id="import-trace"><option value="automatic">${L('Automatic extraction','استخراج تلقائي')}</option><option value="manual" disabled>${L('Manual pixel outline','رسم يدوي بالبكسل')}</option></select></label>
+ <input id="files" type="file" accept="image/*" multiple onchange="importFiles(this.files)"><p>${L('Drop files here or select a folder','اسحب الصور هنا أو اختر مجلداً')}</p><input type="file" webkitdirectory multiple onchange="importFiles([...this.files].filter(f=>/image/.test(f.type)))"><progress id="progress" max="1"></progress><button onclick="stop=true;transfer?.abort()">${L('Cancel transfer','إلغاء النقل')}</button></section>
  <section><h2>${L('Phone upload','رفع من الهاتف')}</h2><p>${L('Trusted local Wi-Fi only • HTTP • 10 min. Enter laptop IPv4.','شبكة محلية موثوقة فقط • اتصال غير مشفر لعشر دقائق. أدخل عنوان الحاسوب.')}</p><input id="ip" placeholder="192.168.1.20"><button onclick="phone($('ip').value)">QR</button><button onclick="phone('')">${L('Revoke','إلغاء الرابط')}</button><div id="qr"></div></section></div><section><h3>${L('Capture guide','إرشادات التصوير')}</h3><p>${guide}</p>${btn('process')}</section>`)
+ $('import-method').onchange=()=>{
+  const select=$('import-trace')
+  select.options[1].disabled=$('import-method').value!=='free'
+  if(select.options[1].disabled)select.value='automatic'
+ }
  $('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();importFiles(e.dataTransfer.files)}
 }
 async function phone(address){let r=await api('phone',{address});$('qr').innerHTML=r.url?`<img width="200" src="data:image/png;base64,${r.qr}"><small>${esc(r.url)}</small>`:''}
@@ -101,7 +114,7 @@ async function processing(){
  async function update(){
  let jobs=await (await fetch('/jobs')).json()
  if(!$('queue'))return
- $('queue').innerHTML=Object.entries(jobs).reverse().map(([k,j])=>`<section><div class="row"><b class="mono">${k.slice(0,8)}</b> ${ar?({queued:'انتظار',inspect:'فحص',calibrate:'معايرة',trace:'تتبع',store:'حفظ',done:'اكتمل',error:'تعذرت المعالجة'})[j.state]:j.state} ${esc(j.reason)} ${!['done','error'].includes(j.state)?`<button onclick="api('cancel',{job:'${k}'})">×</button>`:''}</div>${inspection({...j,job:k})}<div class="row">${j.ids.map((id,i)=>`<button onclick="loadPart('${id}')">${L('Edit piece','تحرير القطعة')} ${i+1} ↗</button>`).join('')}</div></section>`).join('')||btn('new')
+ $('queue').innerHTML=importErrors.map(error=>`<section>${esc(error.name)} · ${esc(error.message)}</section>`).join('')+(Object.entries(jobs).sort((a,b)=>b[1].created-a[1].created).map(([k,j])=>`<section><div class="row"><b class="mono">${k.slice(0,8)}</b> ${ar?({queued:'انتظار',inspect:'فحص',calibrate:'معايرة',trace:'تتبع',store:'حفظ',references:'بانتظار المراجع',done:'اكتمل',error:'تعذرت المعالجة'})[j.state]:j.state} ${j.missing_markers?L('Insufficient markers. Keep all markers visible or choose another method below.','علامات أروكو غير كافية. أظهر العلامات كاملة أو اختر طريقة أخرى أدناه.'):esc(j.reason)} ${!['done','error','references'].includes(j.state)?`<button onclick="api('cancel',{job:'${k}'})">×</button>`:''}</div>${inspection({...j,job:k})}<div class="row">${jobAlternatives(k,j)}</div><div class="row">${j.ids.map((id,i)=>`<button onclick="loadPart('${id}')">${L('Edit piece','تحرير القطعة')} ${i+1} ↗</button>`).join('')}</div></section>`).join('')||btn('new'))
  }
  await update();poll=setInterval(update,1500)
 }
@@ -141,8 +154,9 @@ function preferences(){
 }
 async function quality(){
  if(part.origin==='manual')return manualQuality()
+ if(part.calibration?.units==='px')return pixelQuality()
  let a=part,m=a.metrics,c=a.calibration,v=await api('versions',{id:a.id})
- shell(`${countPanel(a)}<div class="cols"><section><h2>${esc(a.name)}</h2>${stats(m)}<p>${state(m.status)} • ${L('Check flat, axis-aligned extents independently. Perimeter includes holes.','تحقق مستقلاً من الامتداد على المحورين. يشمل المحيط الفتحات.')}</p>
+ shell(`${countPanel(a)}<div class="cols"><section><h2>${esc(a.name)}</h2>${stats(m)}<p>${methodName(c.method)} · ${state(m.status)} • ${L('Check flat, axis-aligned extents independently. Perimeter includes holes.','تحقق مستقلاً من الامتداد على المحورين. يشمل المحيط الفتحات.')}</p>
  ${['width','height','limit'].map((k,i)=>`<label>${L(['Width','Height','Allowed error'][i],['العرض','الارتفاع','الخطأ المسموح'][i])} mm<input type="number" id="${k}" value="${esc(a.physical?.[k])}"></label>`).join('')}
  <label><input type="checkbox" id="review" ${a.reviewed?'checked':''}>${L('I reviewed all edges and separation','راجعت الحدود وانفصال القطع')}</label>
  ${m.delta?`<p>Δ ${m.delta.map(x=>x.toFixed(3))} mm • MAE ${m.mae.toFixed(3)} • RMS ${m.rms.toFixed(3)}</p>`:''}
@@ -155,6 +169,14 @@ async function quality(){
  </section><section>${catalogMetadata(a)}
  <label><input type="checkbox" id="archived" ${a.archived?'checked':''}>${L('Archive','أرشفة')}</label>
  <div class="row"><button class="primary" onclick="review()">${L('Save review','حفظ المراجعة')}</button>${btn('export')}</div></section></div>`)
+}
+function pixelQuality(){
+ const a=part
+ shell(`<section><h2>${esc(a.name)}</h2>${stats(a.metrics,'px')}
+ <p>${L('Uncalibrated pixel draft. Production export requires calibration and review.','مسودة غير معايرة بالبكسل. يلزم المعايرة والمراجعة قبل تصدير القص.')}</p>
+ <label>${L('Calibrate original image','عاير الصورة الأصلية')}<select id="draft-method">${methodOptions(['grid','manual','scale'])}</select></label>
+ <button onclick="recalibrateDraft('${a.id}',$('draft-method').value)">${L('Start calibration','ابدأ المعايرة')}</button>
+ <a href="/original/${a.id}">${L('Download original','تنزيل الأصل')}</a></section>`)
 }
 async function manualQuality(){
  const pattern=part,versions=await api('versions',{id:pattern.id})
@@ -240,6 +262,7 @@ async function repair(job){
 function inspection(j){
  if(!j.rectified)return ''
  let i=j.inspection
+ if(j.method&&j.method!=='aruco')return `${componentText(j.components)}<button onclick="repair('${j.job}')">${L('Assisted correction · mask brush','تصحيح مساعد · فرشاة القناع')}</button>`
  return `${componentText(j.components)}<small>${i.shape.join(' × ')} • ${L('Focus','التركيز')} ${i.focus.toFixed(1)} • ${L('Contrast','التباين')} ${i.contrast.toFixed(1)} • ${i.warnings.length?L('Warnings','تنبيهات')+' '+i.warnings.map(w=>ar?({lens:'غياب معايرة العدسة',markers:'علامات ناقصة',blur:'ضبابية',exposure:'تعريض',sampling:'دقة محلية منخفضة',identity:'هوية العدسة غير مؤكدة',residual:'خطأ إسقاط',profile_rms:'خطأ العدسة',holdout:'نقاط ناقصة'})[w]:w).join(', '):L('Inspection passed','تم الفحص')}</small> <button onclick="repair('${j.job}')">${L('Correct mask','تعديل القناع')}</button>`
 }
 function componentText(c){

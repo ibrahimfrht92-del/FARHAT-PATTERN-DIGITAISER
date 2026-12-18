@@ -77,16 +77,16 @@ function cadPanel(){
   .filter(([key])=>!scratch||['rectangle','polygon','circle'].includes(key)).map(option).join('')}</select></label>
  <button id="cad-start" data-tool="draft" title="${L('Construction drawing','الرسم الإنشائي')}" aria-pressed="false" onclick="tool('draft')">${L('Start drawing','ابدأ الرسم')}</button>
  <form id="cad-input">
-  <label>X (mm)<input id="cad-x" type="number" step="any" required></label>
-  <label>Y (mm)<input id="cad-y" type="number" step="any" required></label>
+  <label>X (${documentUnit()})<input id="cad-x" type="number" step="any" required></label>
+  <label>Y (${documentUnit()})<input id="cad-y" type="number" step="any" required></label>
   <button>${L('Place point','حدّد النقطة')}</button>
  </form>
  <button id="cad-finish" onclick="finishConstruction()">${L('Finish drawing','إنهاء الرسم')}</button>
  ${scratch?'':`<label><input type="checkbox" id="cad-visible" checked>${L('Show construction','إظهار الرسم الإنشائي')}</label>
  <p id="cad-selection"></p>
  <details id="cad-modify"><summary>${L('Modify construction','تعديل الرسم الإنشائي')}</summary>
- <label>ΔX (mm)<input id="cad-dx" type="number" step="any" value="0"></label>
- <label>ΔY (mm)<input id="cad-dy" type="number" step="any" value="0"></label>
+ <label>ΔX (${documentUnit()})<input id="cad-dx" type="number" step="any" value="0"></label>
+ <label>ΔY (${documentUnit()})<input id="cad-dy" type="number" step="any" value="0"></label>
  <label>${L('Rotation (°)','الدوران (°)')}<input id="cad-angle" type="number" step="any" value="90"></label>
  <label>${L('Trim/extend end','طرف القص أو المد')}<select id="cad-end">
  <option value="1">${L('Last endpoint','نقطة النهاية')}</option>
@@ -148,7 +148,8 @@ async function finishConstruction(){
   $('saved').textContent=L('Checking cutting outline…','جاري فحص حد القص…')
   chain=(async()=>{
    try{
-    const saved=await api('manual',{nodes:shape.nodes,name:$('name').value})
+    const saved=draft.pixelJob?await api('trace-pixel',{job:draft.pixelJob,nodes:shape.nodes}):
+     await api('manual',{nodes:shape.nodes,name:$('name').value})
     if(part===draft&&page==='editor')openPart(saved)
    }catch(error){
     feedback(error.message)

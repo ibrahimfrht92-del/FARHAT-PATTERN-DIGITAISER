@@ -46,7 +46,8 @@ def find(g,r,threshold,strokes):
     mask=cv.threshold(g,threshold,255,cv.THRESH_BINARY)[1]
     check_edge(mask,s)
     ambiguous=cv.inRange(g,91,threshold+5)
-    regions=exclude_markers(mask,r,ambiguous)
+    board_workflow=r.get('method','aruco')=='aruco'
+    regions=exclude_markers(mask,r,ambiguous) if board_workflow else []
     if cv.countNonZero(ambiguous)>g.size*.012 and not strokes:
         raise ValueError('Shadow or low paper contrast')
     for points,diameter,foreground in strokes:
@@ -54,7 +55,7 @@ def find(g,r,threshold,strokes):
     check_edge(mask,s)
     if any(mask[y:Y,x:X].any() for x,y,X,Y in regions):
         raise ValueError('Brush crosses marker exclusion')
-    info=r['components']=dict(confirmation_required=True,warnings=['verify_separation','check_marker_zones'],
+    info=r['components']=dict(confirmation_required=True,warnings=['verify_separation']+(['check_marker_zones'] if board_workflow else []),
         marker_masks_px=regions,uncertain=[],boxes_mm=[])
     if strokes: info['warnings'].append('manual_mask')
     contours,h=cv.findContours(mask,cv.RETR_CCOMP,cv.CHAIN_APPROX_SIMPLE)
@@ -68,7 +69,7 @@ def find(g,r,threshold,strokes):
         x,y,w,l=[float(n/s) for n in cv.boundingRect(c)]
         box=[x,y,w,l]
         # V1.0 has white axis numerals. Flag possible text and keep its location.
-        near_label=((y+l<13 and (abs((x-7+50)%100-50)<13 or x>r["board"]["width"]-18)) or
+        near_label=board_workflow and ((y+l<13 and (abs((x-7+50)%100-50)<13 or x>r["board"]["width"]-18)) or
                     (x+w<18 and abs((y+4+50)%100-50)<9))
         if near_label and w<14 and l<7:
             info['uncertain'].append(box)

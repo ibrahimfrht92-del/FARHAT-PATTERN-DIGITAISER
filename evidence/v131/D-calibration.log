@@ -1,0 +1,9 @@
+test_free_retains_pixels (test_alternative_calibration.AlternativeCalibration.test_free_retains_pixels) ... ok
+test_grid_proposal_requires_regular_spacing_and_explicit_pitch (test_alternative_calibration.AlternativeCalibration.test_grid_proposal_requires_regular_spacing_and_explicit_pitch) ... ok
+test_manual_perspective_units_and_holdout (test_alternative_calibration.AlternativeCalibration.test_manual_perspective_units_and_holdout) ... ok
+test_scale_requires_explicit_confirmation (test_alternative_calibration.AlternativeCalibration.test_scale_requires_explicit_confirmation) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.071s
+
+OK
