@@ -27,13 +27,13 @@ const cadIcons={
 const cadIcon=key=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${cadIcons[key]}"/></svg>`
 function openPart(a){
  cancelDrawing()
- a.paths??=a.rings.map(linesFor);a.offset??=0;a.construction??=[];a.edge_allowances??=[];part=a;cadSelected=null;undo=[];redo=[];selection.clear();mode='move';page='editor';editor()
+ a.paths??=a.rings.map(linesFor);a.offset??=0;a.construction??=[];a.edge_allowances??=[];part=a;cadSelected=null;undo=[];redo=[];selection.clear();allConstruction=false;mode='move';page='editor';editor()
 }
 function editor(){
  if(!part)return go('library')
  const a=part
  shell(`<div class="studio ${a.scratch?'scratch':''} ${a.origin==='manual'?'manual':''}"><div id="tools">${Object.entries(toolGuide)
- .map(([k,[en,ar]])=>`<button data-tool="${k}" title="${L(en,ar)}" aria-label="${L(en,ar)}" aria-pressed="false" onclick="tool('${k}')">${cadIcon(k)}</button>`).join('')}
+ .map(([k,[en,ar]])=>`<button data-tool="${k}" title="${toolTitle(k,en,ar)}" aria-label="${L(en,ar)}" aria-pressed="false" onclick="tool('${k}')">${cadIcon(k)}</button>`).join('')}
  <hr><button onclick="historyStep(undo,redo)" title="${L('Undo','تراجع')}" aria-label="${L('Undo','تراجع')}">↶</button><button onclick="historyStep(redo,undo)" title="${L('Redo','إعادة')}" aria-label="${L('Redo','إعادة')}">↷</button><button onclick="fitView()" title="${L('Fit pattern','احتواء الباترون')}" aria-label="${L('Fit pattern','احتواء الباترون')}">⊡</button><button onclick="fitView(true)" title="${L('Fit board','احتواء اللوحة')}" aria-label="${L('Fit board','احتواء اللوحة')}">⛶</button></div>
  <section class="draft" aria-label="${L('Drawing workspace','مساحة الرسم')}">
  <svg id="cad" tabindex="0" xmlns="http://www.w3.org/2000/svg"><g id="cad-scene"></g><g id="cad-preview" pointer-events="none"></g></svg>
@@ -44,7 +44,7 @@ function editor(){
  <aside>${a.practice?`<div class="practice-banner"><strong>${L('Practice · temporary','تدريب مؤقت')}</strong> <button onclick="startPractice()">${L('Reset','إعادة الضبط')}</button></div>`:''}
  <input id="name" aria-label="${L('Pattern name','اسم الباترون')}" value="${esc(a.name)}">
  <div id="metrics"></div><p id="hint" role="status"></p>
- <details><summary>${L('Active tool help','مساعدة الأداة النشطة')}</summary><p id="active-tool-help"></p>${editorKeys()}</details>
+ <details id="editor-help"><summary>${L('Active tool help','مساعدة الأداة النشطة')}</summary><p id="active-tool-help"></p><button onclick="shortcutDialog()">${L('Keyboard shortcuts','اختصارات لوحة المفاتيح')}</button>${editorKeys()}</details>
  ${cadPanel()}${precisionPanel()}<div id="existing-options">
  ${upholsteryPanel()}
  <button id="close-hole" onclick="finishHole()" hidden>${L('Close cutout','إغلاق الفتحة')}</button>
@@ -127,12 +127,14 @@ function updateHint(){
  if(mode==='draft')next=drawingHint()
  if(mode==='ALIGN')next=L('Place the centre of the cross.','حدّد مركز علامة المحاذاة.')
  if(mode==='CIRCLE_HOLE')next=pending.length?L('Place a point on the circle.','حدّد نقطة على الدائرة.'):L('Place the centre.','حدّد المركز.')
- if(mode==='ANGLE')next=L('Place ray point, vertex, then second ray point.','حدّد نقطة الشعاع ثم رأس الزاوية ثم نقطة الشعاع الآخر.')
+ if(mode==='ANGLE')next=L(...([['Place first ray point.','حدّد نقطة الشعاع الأول.'],['Place the vertex.','حدّد الرأس.'],['Place second ray point.','حدّد نقطة الشعاع الآخر.']][pending.length]||['Start another angle.','ابدأ زاوية أخرى.']))
  if(curve){
   next=mode==='ucut'?L('Place the deepest point inside the outline. Escape cancels.','حدّد قاع الشق داخل الحد. اضغط Escape للإلغاء.'):
+   mode==='arc'?L('Place a point to set the arc height.','حدّد نقطة لضبط ارتفاع القوس.'):
+   mode==='vcut'?L('Place the notch tip inside the outline.','حدّد رأس الشق داخل الحد.'):
    L('Place the control point, or press Escape to cancel.','حدّد نقطة التحكم، أو اضغط Escape للإلغاء.')
  }
- const title=document.querySelector('[data-tool].on')?.title||''
+ const title=document.querySelector('[data-tool].on')?.getAttribute('aria-label')||document.querySelector('[data-tool].on')?.title||''
  $('hint').textContent=editorMessage||[title,next].filter(Boolean).join(' · ')
  $('close-hole').hidden=mode!=='HOLE'
  renderToolHelp()
@@ -243,7 +245,7 @@ function change(fn,before=copy(part)){
  fn()
  const geometry=differs(part,before,editableGeometry)
  if(!geometry&&part.name===before.name)return
- if(geometry){part.reviewed=false;part.physical={};selection.clear()}
+ if(geometry){part.reviewed=false;part.physical={};selection.clear();allConstruction=false}
  paint()
  save(before,()=>{
   undo.push(before)
@@ -371,6 +373,7 @@ function paintPreview(point){
  target.innerHTML=html
 }
 function updateSelection(hit,add){
+ allConstruction=false
  const key=hit.ring!==undefined&&hit.seg!==undefined?`${hit.ring}/${hit.seg}`:undefined
  if(!add)selection.clear()
  if(key){
@@ -380,6 +383,7 @@ function updateSelection(hit,add){
  paint()
 }
 function finishBox(gesture){
+ allConstruction=false
  if(!gesture.add)selection.clear()
  if(gesture.next){
   const inside=point=>point.every((v,i)=>v>=Math.min(gesture.start[i],gesture.next[i])&&
@@ -499,20 +503,6 @@ window.addEventListener('resize',()=>{
  if(page!=='editor'||!svg?.isConnected)return
  updateViewport()
  paintPreview(previewPoint)
-})
-window.addEventListener('keydown',e=>{
- if(page!=='editor'||!$('cad')||e.isComposing)return
- if(e.key==='Escape'){
-  cancelDrawing(true);e.preventDefault();return
- }
- if(e.target.closest('input, textarea, select, [contenteditable]'))return
- if(e.key==='Enter'&&mode==='draft'&&!e.target.closest('button')){finishConstruction();e.preventDefault()}
- if(e.key==='Enter'&&mode==='HOLE'&&!e.target.closest('button')){finishHole();e.preventDefault()}
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
-  if(e.shiftKey)historyStep(redo,undo)
-  else historyStep(undo,redo)
-  e.preventDefault()
- }
 })
 window.addEventListener('beforeunload',e=>{
  if(saving){e.preventDefault();e.returnValue=''}

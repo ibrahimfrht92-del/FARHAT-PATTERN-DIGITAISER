@@ -33,7 +33,7 @@ const shapeGuide={
 const modificationGuide={
  move:['Select a construction span, set ΔX/ΔY (e.g. 5/0 mm) and apply.','حدّد ضلعاً إنشائياً واضبط الإزاحة، مثلاً ٥/٠ مم، وطبّق.'],
  rotate:['Select a construction span, enter an angle (e.g. 90°) and apply.','حدّد ضلعاً إنشائياً وأدخل زاوية مثل ٩٠° ثم طبّق.'],
- mirror:['Select one construction entity and reflect it across its vertical centre line.','حدّد عنصراً إنشائياً واعكسه حول خط مركزه الرأسي.'],
+ mirror:['Select one construction entity and reflect it across the vertical line through its first node.','حدّد عنصراً إنشائياً واعكسه حول الخط الرأسي المار بعقدته الأولى.'],
  duplicate:['Select an entity, enter an offset and duplicate it.','حدّد عنصراً وأدخل إزاحة ثم كرّره.'],
  delete:['Select a construction span to delete its entity. Undo restores it.','حدّد ضلعاً إنشائياً لحذف العنصر. يعيده التراجع.'],
  split:['Select a construction span to split it at its midpoint.','حدّد ضلعاً إنشائياً لتقسيمه عند المنتصف.'],
@@ -67,7 +67,14 @@ function renderToolHelp(){
  const shape=$('cad-kind').value
  const details=mode==='draft'?shapeGuide[shape]:toolGuide[mode]?.[2]
  const sample=toolGuide[mode]?.[3]
- target.textContent=[details&&L(...details),sample&&L(...sample)].filter(Boolean).join(' ')
+ const binding=bindingForTool(mode)
+ const keys=binding&&editorBindings[binding]?keyBindings(binding).map(shortcutLabel).join(' / '):''
+ const finish=mode==='HOLE'||(mode==='draft'&&!drawingModes[shape][2])
+ const cancel=keyBindings('cancel').map(shortcutLabel).join(' / ')
+ const confirm=keyBindings('confirm').map(shortcutLabel).join(' / ')
+ target.textContent=[details&&L(...details),sample&&L(...sample),keys,
+  finish&&confirm&&L('Confirm with ','أكّد باستخدام ')+confirm,
+  cancel&&L('Cancel with ','ألغِ باستخدام ')+cancel].filter(Boolean).join(' · ')
 }
 
 let practicePrevious=null

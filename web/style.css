@@ -111,3 +111,6 @@ output{position:absolute;bottom:3px;left:5px;color:white;background:#111c;paddin
 .duplicate-hint,.practice-banner{color:var(--warning,#db9b51)}
 .tool-help summary svg{vertical-align:middle;margin-inline-end:8px}
 .tool-help details{margin-block:8px}
+#shortcuts-dialog{background:var(--panel);color:var(--text);max-height:85vh;width:min(490px,95vw);border:1px solid var(--line);border-radius:10px}
+#shortcuts-dialog::backdrop{background:#091014b0}
+#shortcuts-dialog label input{width:45%;direction:ltr}

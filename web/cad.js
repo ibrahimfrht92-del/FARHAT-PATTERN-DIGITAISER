@@ -165,7 +165,7 @@ function constructionMarkup(){
  const size=svgScale()
  let html=''
  for(const entity of part.construction||[]){
-  const id=entity.id,selected=cadSelected?.id===id,nodes=entity.nodes
+  const id=entity.id,selected=allConstruction||cadSelected?.id===id,nodes=entity.nodes
   const width=selected?2.4:1.5
   html+=`<path class="cad-construction" d="${cadPath(nodes,entity.closed)}" stroke-width="${width}"/>`
   if(mode==='move')for(let i=0;i<(entity.closed?nodes.length:nodes.length-1);i++){
@@ -183,6 +183,7 @@ function constructionMarkup(){
  return html
 }
 function constructionSelection(hit){
+ allConstruction=false
  const previous=cadSelected
  cadSelected={id:hit.cadId,index:+hit.cadSegment}
  if(cadAction)commitCadPair(previous,cadSelected)
