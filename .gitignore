@@ -10,3 +10,4 @@ releases/*.exe
 releases/SHA256SUMS-v1.2.0.txt
 
 releases/*.bundle
+releases/v1.3.0-candidate/

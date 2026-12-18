@@ -33,7 +33,7 @@ jobs:
           sh packaging/build-deb.sh 2>&1 | tee evidence/desktop-ci/ci-build.log
           dpkg-deb --info "releases/farahat-pattern-digitizer_${version}_amd64.deb"
           cd releases
-          sha256sum *.deb > SHA256SUMS
+          sha256sum *.deb | tee SHA256SUMS
       - name: Verify clean install and V1.2.0 upgrade offline
         env:
           GH_TOKEN: ${{ github.token }}

@@ -96,5 +96,6 @@ def verify(baseline, work):
 
 
 if __name__=='__main__':
-    with TemporaryDirectory(prefix='phase-d-',dir=Path('.build').resolve()) as temporary:
+    scratch=Path(os.getenv('FARAHAT_EVIDENCE_SCRATCH','.build')).resolve()
+    with TemporaryDirectory(prefix='phase-d-',dir=scratch) as temporary:
         verify(Path(sys.argv[1]).resolve(),Path(temporary))

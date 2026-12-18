@@ -1,0 +1,501 @@
+{
+  "toolbar": [
+    {
+      "id": "move",
+      "en": "Move nodes",
+      "ar": "تحريك",
+      "steps": [
+        "Select a span or drag an anchor or handle. Shift adds to the selection.",
+        "حدّد ضلعاً أو اسحب نقطة أو مقبضاً. استخدم Shift للإضافة إلى التحديد."
+      ],
+      "example": [
+        "Drag one corner of the practice rectangle 5 mm.",
+        "حرّك زاوية من مستطيل التدريب ٥ مم."
+      ],
+      "icon": "M5 3l14 9-7 1-3 7-4-17z",
+      "cancel": "Escape"
+    },
+    {
+      "id": "pan",
+      "en": "Pan",
+      "ar": "سحب",
+      "steps": [
+        "Drag empty workspace to change the view; middle-drag also works.",
+        "اسحب مساحة فارغة لتحريك العرض. يعمل زر الفأرة الأوسط أيضاً."
+      ],
+      "example": [
+        "Drag 50 px, then fit the pattern.",
+        "اسحب ٥٠ بكسل ثم احتوِ الباترون."
+      ],
+      "icon": "M12 3v18M3 12h18M9 6l3-3 3 3m-6 12 3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3",
+      "cancel": "Escape"
+    },
+    {
+      "id": "curve",
+      "en": "Select segment then place Bézier control",
+      "ar": "اختر ضلعاً ثم ضع نقطة التحكم",
+      "steps": [
+        "Click a span, then place the quadratic control point. Move nodes exposes the cubic handles.",
+        "اختر ضلعاً ثم ضع نقطة التحكم التربيعية. يُظهر التحريك مقابض بيزيه."
+      ],
+      "example": [
+        "Bow a straight edge outward by placing the control 10 mm away.",
+        "ضع التحكم على بعد ١٠ مم خارج ضلع مستقيم."
+      ],
+      "icon": "M3 17c7 0 11-10 18-10M3 17L5 7m14 10 2-10M5 6v2m14 8v2",
+      "cancel": "Escape"
+    },
+    {
+      "id": "add",
+      "en": "Insert node",
+      "ar": "إدراج",
+      "steps": [
+        "Click a straight span to add an anchor. Use Split on a curve.",
+        "انقر ضلعاً مستقيماً لإضافة نقطة. استخدم التقسيم للمنحنى."
+      ],
+      "example": [
+        "Add a node at the middle of a straight edge.",
+        "أضف نقطة منتصف ضلع مستقيم."
+      ],
+      "icon": "M12 5v14M5 12h14",
+      "cancel": "Escape"
+    },
+    {
+      "id": "delete",
+      "en": "Delete node",
+      "ar": "حذف",
+      "steps": [
+        "Click an anchor. Keep at least three anchors and a valid closed outline.",
+        "انقر نقطة. أبقِ ثلاث نقاط على الأقل وحداً مغلقاً صالحاً."
+      ],
+      "example": [
+        "Remove the new anchor on the straight edge.",
+        "احذف النقطة الجديدة على الضلع المستقيم."
+      ],
+      "icon": "M5 12h14",
+      "cancel": "Escape"
+    },
+    {
+      "id": "split",
+      "en": "Split at midpoint",
+      "ar": "تقسيم من الوسط",
+      "steps": [
+        "Click a span to divide it into two at parameter 0.5.",
+        "انقر ضلعاً لتقسيمه إلى جزأين عند المعامل ٠٫٥."
+      ],
+      "example": [
+        "Split a circular arc without changing its shape.",
+        "قسّم قوساً دائرياً مع إبقاء شكله."
+      ],
+      "icon": "M5 4l15 15M5 20L20 5M3 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0m0 16a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
+      "cancel": "Escape"
+    },
+    {
+      "id": "join",
+      "en": "Join split halves",
+      "ar": "دمج نصفين",
+      "steps": [
+        "Click the shared node of a split. The halves must still match their source.",
+        "انقر النقطة المشتركة بين نصفي التقسيم. يجب أن يظل النصفان مطابقين للأصل."
+      ],
+      "example": [
+        "Join the midpoint created by Split.",
+        "ادمج نقطة المنتصف التي أنشأها التقسيم."
+      ],
+      "icon": "M3 5l8 7-8 7m18-14-8 7 8 7M11 12h2",
+      "cancel": "Escape"
+    },
+    {
+      "id": "arc",
+      "en": "Arc • edge then sagitta",
+      "ar": "قوس • الضلع ثم الارتفاع",
+      "steps": [
+        "Select a span, then place a point on the chosen side for its perpendicular height. The height can be at most half the chord.",
+        "اختر ضلعاً ثم نقطة على الجهة المطلوبة لتحديد الارتفاع العمودي. الحد الأقصى نصف الوتر."
+      ],
+      "example": [
+        "Use a height of 10 mm on a span longer than 20 mm.",
+        "استخدم ارتفاع ١٠ مم على ضلع أطول من ٢٠ مم."
+      ],
+      "icon": "M3 17a9 9 0 0 1 18 0M3 17h18",
+      "cancel": "Escape"
+    },
+    {
+      "id": "length",
+      "en": "Length and radius",
+      "ar": "الطول ونصف القطر",
+      "steps": [
+        "Click a span to read its length. Arc measurements include radius and diameter.",
+        "انقر ضلعاً لقراءة طوله. يعرض القوس نصف القطر والقطر."
+      ],
+      "example": [
+        "A 5 mm arc radius gives a 10 mm diameter.",
+        "قوس نصف قطره ٥ مم قطره ١٠ مم."
+      ],
+      "icon": "M4 16l12-12 4 4L8 20zM8 12l2 2m2-6 2 2m2-6 2 2",
+      "cancel": "Escape"
+    },
+    {
+      "id": "vcut",
+      "en": "V-cut • edge then tip",
+      "ar": "شق V • الضلع ثم الرأس",
+      "steps": [
+        "Set notch width. Mark the opening on a straight outer edge, then place its tip inside.",
+        "اضبط عرض الشق. حدّد فتحته على ضلع خارجي مستقيم ثم ضع الرأس بالداخل."
+      ],
+      "example": [
+        "Set width 8 mm and put the tip 10 mm inside.",
+        "اضبط العرض ٨ مم وضع الرأس على عمق ١٠ مم."
+      ],
+      "icon": "M3 8h5l4 8 4-8h5",
+      "cancel": "Escape"
+    },
+    {
+      "id": "ucut",
+      "en": "U-cut • edge then deepest point",
+      "ar": "شق U • الضلع ثم القاع",
+      "steps": [
+        "Set width, mark the opening, then enter an inward depth of at least half the width.",
+        "اضبط العرض وحدّد الفتحة ثم أدخل عمقاً داخلياً لا يقل عن نصف العرض."
+      ],
+      "example": [
+        "A 10 mm opening and 10 mm depth give a 5 mm radius.",
+        "فتحة ١٠ مم وعمق ١٠ مم يعطيان نصف قطر ٥ مم."
+      ],
+      "icon": "M3 6h5v7a4 4 0 0 0 8 0V6h5",
+      "cancel": "Escape"
+    },
+    {
+      "id": "CIRCLE_HOLE",
+      "en": "Circular hole",
+      "ar": "فتحة دائرية",
+      "steps": [
+        "Place the centre, then a point on the circumference. Keep the entire hole inside the cut.",
+        "ضع المركز ثم نقطة على المحيط. أبقِ الفتحة كلها داخل القص."
+      ],
+      "example": [
+        "Points (30,30) and (34,30) make an 8 mm hole.",
+        "النقطتان (٣٠،٣٠) و(٣٤،٣٠) تصنعان فتحة قطرها ٨ مم."
+      ],
+      "icon": "M3 3h18v18H3zM16 12a4 4 0 1 0-8 0 4 4 0 1 0 8 0",
+      "cancel": "Escape"
+    },
+    {
+      "id": "ANGLE",
+      "en": "Three-point angle",
+      "ar": "زاوية بثلاث نقاط",
+      "steps": [
+        "Place a point on one ray, the vertex, then a point on the other ray.",
+        "ضع نقطة على الشعاع الأول ثم الرأس ثم نقطة على الشعاع الثاني."
+      ],
+      "example": [
+        "Use (40,30), (30,30), (30,40) for 90°.",
+        "استخدم (٤٠،٣٠)، (٣٠،٣٠)، (٣٠،٤٠) لزاوية ٩٠°."
+      ],
+      "icon": "M19 5L5 19h15M9 15a6 6 0 0 1 2 4",
+      "cancel": "Escape"
+    },
+    {
+      "id": "ALIGN",
+      "en": "Alignment mark",
+      "ar": "علامة محاذاة",
+      "steps": [
+        "Set size in Upholstery tools, then click the centre. The cross is a marking.",
+        "اضبط المقاس من أدوات التنجيد ثم انقر المركز. الصليب علامة مرجعية."
+      ],
+      "example": [
+        "Place a 6 mm cross at (30,30).",
+        "ضع علامة ٦ مم عند (٣٠،٣٠)."
+      ],
+      "icon": "M5 12h14M12 5v14",
+      "cancel": "Escape"
+    },
+    {
+      "id": "measure",
+      "en": "Measure",
+      "ar": "قياس",
+      "steps": [
+        "Place two points and read the distance and horizontal/vertical components.",
+        "ضع نقطتين واقرأ المسافة والمركبتين الأفقية والرأسية."
+      ],
+      "example": [
+        "From (20,20) to (23,24), the distance is 5 mm.",
+        "من (٢٠،٢٠) إلى (٢٣،٢٤) المسافة ٥ مم."
+      ],
+      "icon": "M3 12h18M7 8l-4 4 4 4m10-8 4 4-4 4",
+      "cancel": "Escape"
+    },
+    {
+      "id": "HOLE",
+      "en": "Cutout",
+      "ar": "فتحة",
+      "steps": [
+        "Place three or more corners fully inside the boundary, then press Enter or Close cutout.",
+        "ضع ثلاث زوايا أو أكثر داخل الحد ثم اضغط Enter أو إغلاق الفتحة."
+      ],
+      "example": [
+        "Draw a triangle at (30,30), (45,30), (30,45).",
+        "ارسم مثلثاً عند (٣٠،٣٠)، (٤٥،٣٠)، (٣٠،٤٥)."
+      ],
+      "icon": "M12 3l8 4v10l-8 4-8-4V7zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
+      "cancel": "Escape"
+    },
+    {
+      "id": "STITCH",
+      "en": "Stitch",
+      "ar": "خياطة",
+      "steps": [
+        "Place the two endpoints of the stitch marking.",
+        "ضع طرفي علامة الخياطة."
+      ],
+      "example": [
+        "Mark (30,20) to (60,20).",
+        "علّم من (٣٠،٢٠) إلى (٦٠،٢٠)."
+      ],
+      "icon": "M3 12h3m3 0h3m3 0h3m2 0h1",
+      "cancel": "Escape"
+    },
+    {
+      "id": "NOTCH",
+      "en": "Reference notch",
+      "ar": "علامة شق مرجعية",
+      "steps": [
+        "Place two endpoints to mark a notch reference. The cutting contour remains unchanged.",
+        "ضع طرفين لتعليم موضع الشق. يظل حد القص كما هو."
+      ],
+      "example": [
+        "Mark a 5 mm stroke near the outside edge.",
+        "علّم خطاً بطول ٥ مم قرب الضلع الخارجي."
+      ],
+      "icon": "M4 17h16M12 17V6m-3 3 3-3 3 3",
+      "cancel": "Escape"
+    },
+    {
+      "id": "GRAIN",
+      "en": "Direction",
+      "ar": "اتجاه",
+      "steps": [
+        "Place the start and end of the material direction line.",
+        "ضع بداية ونهاية خط اتجاه الخامة."
+      ],
+      "example": [
+        "Mark a 30 mm horizontal grain line.",
+        "علّم خط اتجاه أفقي بطول ٣٠ مم."
+      ],
+      "icon": "M4 19L20 5m-9 0h9v9",
+      "cancel": "Escape"
+    }
+  ],
+  "drawing": [
+    {
+      "id": "line",
+      "en": "Line",
+      "ar": "خط",
+      "points": 2,
+      "steps": [
+        "Enter the two endpoints, for example (20,20) and (80,20).",
+        "أدخل الطرفين، مثلاً (٢٠،٢٠) و(٨٠،٢٠)."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "polyline",
+      "en": "Polyline",
+      "ar": "خط متعدد",
+      "points": 0,
+      "steps": [
+        "Place two or more vertices, then press Enter to finish the open path.",
+        "ضع نقطتين أو أكثر ثم اضغط Enter لإنهاء المسار المفتوح."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "rectangle",
+      "en": "Rectangle",
+      "ar": "مستطيل",
+      "points": 2,
+      "steps": [
+        "Place opposite corners, such as (20,20) and (80,60).",
+        "ضع زاويتين متقابلتين مثل (٢٠،٢٠) و(٨٠،٦٠)."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "polygon",
+      "en": "Polygon",
+      "ar": "مضلع",
+      "points": 0,
+      "steps": [
+        "Place three or more corners without crossings, then press Enter.",
+        "ضع ثلاث زوايا أو أكثر دون تقاطعات ثم اضغط Enter."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "circle",
+      "en": "Circle",
+      "ar": "دائرة",
+      "points": 2,
+      "steps": [
+        "Place a centre and a rim point 10 mm away for a 20 mm diameter.",
+        "ضع المركز ونقطة على المحيط على بعد ١٠ مم لقطر ٢٠ مم."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "arc",
+      "en": "Three-point arc",
+      "ar": "قوس بثلاث نقاط",
+      "points": 3,
+      "steps": [
+        "Place start, an intermediate point on the arc, and end. Collinear points cannot form an arc.",
+        "ضع البداية ونقطة وسيطة على القوس والنهاية. النقاط المتراصة لا تكوّن قوساً."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "quadratic",
+      "en": "Quadratic Bézier",
+      "ar": "بيزيه تربيعي",
+      "points": 3,
+      "steps": [
+        "Place start, one control and end. The control is off the path in general.",
+        "ضع البداية ونقطة تحكم والنهاية. تقع نقطة التحكم خارج المسار عادةً."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "cubic",
+      "en": "Cubic Bézier",
+      "ar": "بيزيه تكعيبي",
+      "points": 4,
+      "steps": [
+        "Place start, first control, second control and end.",
+        "ضع البداية ثم نقطتي التحكم بالترتيب ثم النهاية."
+      ],
+      "cancel": "Escape"
+    }
+  ],
+  "modification": [
+    {
+      "id": "move",
+      "en": "Move entity",
+      "ar": "تحريك العنصر",
+      "steps": [
+        "Select a construction span, set ΔX/ΔY (e.g. 5/0 mm) and apply.",
+        "حدّد ضلعاً إنشائياً واضبط الإزاحة، مثلاً ٥/٠ مم، وطبّق."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "rotate",
+      "en": "Rotate entity",
+      "ar": "تدوير العنصر",
+      "steps": [
+        "Select a construction span, enter an angle (e.g. 90°) and apply.",
+        "حدّد ضلعاً إنشائياً وأدخل زاوية مثل ٩٠° ثم طبّق."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "mirror",
+      "en": "Reflect construction",
+      "ar": "عكس العنصر",
+      "steps": [
+        "Select one construction entity and reflect it across its vertical centre line.",
+        "حدّد عنصراً إنشائياً واعكسه حول خط مركزه الرأسي."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "duplicate",
+      "en": "Duplicate entity",
+      "ar": "تكرار العنصر",
+      "steps": [
+        "Select an entity, enter an offset and duplicate it.",
+        "حدّد عنصراً وأدخل إزاحة ثم كرّره."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "delete",
+      "en": "Delete entity",
+      "ar": "حذف العنصر",
+      "steps": [
+        "Select a construction span to delete its entity. Undo restores it.",
+        "حدّد ضلعاً إنشائياً لحذف العنصر. يعيده التراجع."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "split",
+      "en": "Split segment",
+      "ar": "تقسيم الضلع",
+      "steps": [
+        "Select a construction span to split it at its midpoint.",
+        "حدّد ضلعاً إنشائياً لتقسيمه عند المنتصف."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "join",
+      "en": "Join at endpoint",
+      "ar": "وصل عند الطرف",
+      "steps": [
+        "Select one open path, activate Join, then select another open path with a coincident endpoint.",
+        "حدّد مساراً مفتوحاً وفعّل الوصل ثم اختر مساراً مفتوحاً بنهاية مطابقة."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "trim",
+      "en": "Trim to segment",
+      "ar": "قص حتى ضلع",
+      "steps": [
+        "Select a straight span in an open path, choose which endpoint to trim, then select an intersecting straight span on a second entity.",
+        "حدّد ضلعاً مستقيماً بمسار مفتوح واختر طرف القص ثم ضلعاً مستقيماً متقاطعاً في عنصر ثانٍ."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "extend",
+      "en": "Extend to segment",
+      "ar": "مد حتى ضلع",
+      "steps": [
+        "Select a straight span in an open path and the end to move, then select a second straight span beyond that end.",
+        "حدّد ضلعاً مستقيماً بمسار مفتوح واختر طرف المد ثم ضلعاً مستقيماً ثانياً بعده."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "close",
+      "en": "Close path",
+      "ar": "إغلاق المسار",
+      "steps": [
+        "Select an open construction path of at least three nodes and close it.",
+        "حدّد مساراً إنشائياً مفتوحاً فيه ثلاث نقاط على الأقل ثم أغلقه."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "toCurve",
+      "en": "Line to curve",
+      "ar": "تحويل الخط إلى منحنى",
+      "steps": [
+        "Select a straight construction span and convert it. Drag its handles to bend it.",
+        "حدّد ضلعاً إنشائياً مستقيماً وحوّله ثم اسحب مقابضه لثنيه."
+      ],
+      "cancel": "Escape"
+    },
+    {
+      "id": "toLine",
+      "en": "Curve to line",
+      "ar": "تحويل المنحنى إلى خط",
+      "steps": [
+        "Select a construction curve and replace it with its endpoint chord.",
+        "حدّد منحنى إنشائياً واستبدله بخط بين طرفيه."
+      ],
+      "cancel": "Escape"
+    }
+  ]
+}
