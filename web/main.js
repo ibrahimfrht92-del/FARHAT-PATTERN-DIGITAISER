@@ -145,7 +145,7 @@ async function quality(){
  ${evidenceForm(a)}
  <h3>${L('Capture','التصوير')}</h3><p>${esc(c.profile?.name||L('No lens correction','دون تصحيح العدسة'))} • ${c.px_mm.toFixed(2)} px/mm<br>${L('Held-out RMS / max','جذر متوسط المربعات / الأقصى لنقاط الفحص')} ${c.check_rms.toFixed(3)} / ${c.check_max.toFixed(3)} mm</p>
  <details><summary>${L('Calibration data','بيانات المعايرة')}</summary><pre>${esc(JSON.stringify(c,null,2))}</pre></details>
- <button onclick="api('duplicate',{id:part.id}).then(d=>loadPart(d.id))">${L('Duplicate','تكرار')}</button> <a href="/original/${a.id}">${L('Download original','تنزيل الأصل')}</a>
+ <button onclick="duplicatePattern()">${L('Duplicate','تكرار')}</button> <a href="/original/${a.id}">${L('Download original','تنزيل الأصل')}</a>
  <p>${L('Version history','سجل النسخ')}</p><select id="version">${v.map(n=>`<option>${n}</option>`).join('')}</select><button onclick="restoreVersion()">${L('Restore as new version','استعادة كنسخة جديدة')}</button>
  </section><section>${Object.entries(fields).map(([k,n])=>`<label>${L(...n)}<input id="${k}" value="${esc(a.meta[k])}"></label>`).join('')}
  <label><input type="checkbox" id="archived" ${a.archived?'checked':''}>${L('Archive','أرشفة')}</label>
@@ -158,7 +158,8 @@ async function manualQuality(){
  'باترون يدوي بلا معايرة فوتوغرافية أو اعتماد ميداني. راجع الحدود للسماح بالتصدير الرقمي.')}</p>
  <label><input type="checkbox" id="manual-reviewed" ${pattern.reviewed?'checked':''}>
  ${L('I reviewed the cutting outline','راجعت حدود القص')}</label>
- <button onclick="reviewManual()">${L('Save review','حفظ المراجعة')}</button> ${btn('export')}
+ <button onclick="reviewManual()">${L('Save review','حفظ المراجعة')}</button>
+ <button onclick="duplicatePattern()">${L('Duplicate','تكرار')}</button> ${btn('export')}
  <label>${L('Version history','سجل النسخ')}<select id="version">${versions.map(v=>`<option>${v}</option>`).join('')}</select></label>
  <button onclick="restoreVersion()">${L('Restore as new version','استعادة كنسخة جديدة')}</button></section>`)
 }
@@ -167,11 +168,16 @@ async function reviewManual(){
  part=await api('get',{id:part.id})
  manualQuality()
 }
+async function duplicatePattern(){
+ const duplicate=await api('duplicate',{id:part.id})
+ await loadPart(duplicate.id)
+}
 async function restoreVersion(){
  let a=await api('get',{id:part.id,version:+$('version').value})
  a.paths??=a.rings.map(linesFor);a.physical??={};a.reviewed??=false;a.offset??=0
  a.expected_version=part.version
  if(part.construction&&!a.construction)a.construction=[]
+ if(part.edge_allowances&&!a.edge_allowances)a.edge_allowances=[]
  await api('save',a);loadPart(a.id)
 }
 async function review(){

@@ -9,12 +9,13 @@ def export(a,fmt,dpi=96):
     if models:
         a=dict(a,rings=[flatten(path) for path in models])
     m=evaluate(a)
-    if fmt=='json': return json.dumps(dict(a,metrics=m,schema=3 if a.get('origin')=='manual' or a.get('construction') else 2 if models else 1,units='mm'),ensure_ascii=False,allow_nan=False).encode()
+    if fmt=='json': return json.dumps(dict(a,metrics=m,schema=3 if a.get('origin')=='manual' or a.get('construction') or a.get('edge_allowances') or any(k=='ALIGN' for k,_ in a.get('lines',[])) else 2 if models else 1,units='mm'),ensure_ascii=False,allow_nan=False).encode()
     paths=[('CUT',a['rings'][0],True)]
     paths.extend(('HOLE',p,True) for p in a['rings'][1:])
     paths.extend(('SEAM',p,True) for p in m['seams'])
+    paths.extend(('EDGE_SEAM',p,False) for p in m.get('edge_seams',[]))
     for k,p in a.get('lines',[]):
-        if k not in ['NOTCH','STITCH','GRAIN'] or len(p)<2: raise ValueError('Line')
+        if k not in ['NOTCH','STITCH','GRAIN','ALIGN'] or len(p)<2: raise ValueError('Line')
         paths.append((k,p,False))
     pts=np.vstack([p for _,p,_ in paths])
     x,y=pts.min(axis=0)-5

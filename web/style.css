@@ -98,3 +98,7 @@ output{position:absolute;bottom:3px;left:5px;color:white;background:#111c;paddin
 
 .manual #raw-controls,.manual .photo-layer{display:none}
 #cad-start.on{border-color:var(--accent)}
+
+#precision-panel,#upholstery-panel{margin-block:8px}
+#precision-panel label:has(input[type=checkbox]){justify-content:flex-start}
+#cad-preview .snap-candidate{fill:none;stroke:#86ffd9;stroke-dasharray:none}

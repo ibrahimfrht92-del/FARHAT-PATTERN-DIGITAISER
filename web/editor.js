@@ -1,8 +1,8 @@
 let curve,part,view,mode,undo=[],redo=[],pending=[],drag,svg,revision=0,chain=Promise.resolve()
 let saving=false,editorMessage='',selection=new Set(),previewFrame=0,previewPoint,interactionSequence=0
-const editableGeometry=['paths','construction','lines','offset','tolerance']
-const pointTools=['measure','STITCH','GRAIN','NOTCH','HOLE']
-const edgeTools=['curve','arc','vcut']
+const editableGeometry=['paths','construction','lines','edge_allowances','offset','tolerance']
+const pointTools=['measure','STITCH','GRAIN','NOTCH','HOLE','CIRCLE_HOLE','ANGLE','ALIGN']
+const edgeTools=['curve','arc','vcut','ucut']
 const copy=structuredClone
 const cadIcons={
  move:'M5 3l14 9-7 1-3 7-4-17z',
@@ -14,6 +14,10 @@ const cadIcons={
  arc:'M3 17a9 9 0 0 1 18 0M3 17h18',
  length:'M4 16l12-12 4 4L8 20zM8 12l2 2m2-6 2 2m2-6 2 2',
  vcut:'M3 8h5l4 8 4-8h5',
+ ucut:'M3 6h5v7a4 4 0 0 0 8 0V6h5',
+ CIRCLE_HOLE:'M3 3h18v18H3zM16 12a4 4 0 1 0-8 0 4 4 0 1 0 8 0',
+ ANGLE:'M19 5L5 19h15M9 15a6 6 0 0 1 2 4',
+ ALIGN:'M5 12h14M12 5v14',
  measure:'M3 12h18M7 8l-4 4 4 4m10-8 4 4-4 4',
  HOLE:'M12 3l8 4v10l-8 4-8-4V7zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
  STITCH:'M3 12h3m3 0h3m3 0h3m2 0h1',
@@ -23,13 +27,14 @@ const cadIcons={
 const cadIcon=key=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${cadIcons[key]}"/></svg>`
 function openPart(a){
  cancelDrawing()
- a.paths??=a.rings.map(linesFor);a.offset??=0;a.construction??=[];part=a;cadSelected=null;undo=[];redo=[];selection.clear();mode='move';page='editor';editor()
+ a.paths??=a.rings.map(linesFor);a.offset??=0;a.construction??=[];a.edge_allowances??=[];part=a;cadSelected=null;undo=[];redo=[];selection.clear();mode='move';page='editor';editor()
 }
 function editor(){
  if(!part)return go('library')
  const a=part
  shell(`<div class="studio ${a.scratch?'scratch':''} ${a.origin==='manual'?'manual':''}"><div id="tools">${[
- ['move','Move nodes','تحريك'],['pan','Pan','سحب'],['curve','Select segment then place Bézier control','اختر ضلعاً ثم ضع نقطة التحكم'],['add','Insert node','إدراج'],['delete','Delete node','حذف'],['split','Split at midpoint','تقسيم من الوسط'],['join','Join split halves','دمج نصفين'],['arc','Arc • edge then sagitta','قوس • الضلع ثم الارتفاع'],['length','Length and radius','الطول ونصف القطر'],['vcut','V-cut • edge then tip','شق • الضلع ثم الرأس'],['measure','Measure','قياس'],['HOLE','Cutout','فتحة'],['STITCH','Stitch','خياطة'],['NOTCH','Reference notch','علامة شق مرجعية'],['GRAIN','Direction','اتجاه']
+ ['move','Move nodes','تحريك'],['pan','Pan','سحب'],['curve','Select segment then place Bézier control','اختر ضلعاً ثم ضع نقطة التحكم'],['add','Insert node','إدراج'],['delete','Delete node','حذف'],['split','Split at midpoint','تقسيم من الوسط'],['join','Join split halves','دمج نصفين'],['arc','Arc • edge then sagitta','قوس • الضلع ثم الارتفاع'],['length','Length and radius','الطول ونصف القطر'],['vcut','V-cut • edge then tip','شق V • الضلع ثم الرأس'],['ucut','U-cut • edge then deepest point','شق U • الضلع ثم القاع'],
+ ['CIRCLE_HOLE','Circular hole','فتحة دائرية'],['ANGLE','Three-point angle','زاوية بثلاث نقاط'],['ALIGN','Alignment mark','علامة محاذاة'],['measure','Measure','قياس'],['HOLE','Cutout','فتحة'],['STITCH','Stitch','خياطة'],['NOTCH','Reference notch','علامة شق مرجعية'],['GRAIN','Direction','اتجاه']
  ].map(([k,en,ar])=>`<button data-tool="${k}" title="${L(en,ar)}" aria-label="${L(en,ar)}" aria-pressed="false" onclick="tool('${k}')">${cadIcon(k)}</button>`).join('')}
  <hr><button onclick="historyStep(undo,redo)" title="${L('Undo','تراجع')}" aria-label="${L('Undo','تراجع')}">↶</button><button onclick="historyStep(redo,undo)" title="${L('Redo','إعادة')}" aria-label="${L('Redo','إعادة')}">↷</button><button onclick="fitView()" title="${L('Fit pattern','احتواء الباترون')}" aria-label="${L('Fit pattern','احتواء الباترون')}">⊡</button><button onclick="fitView(true)" title="${L('Fit board','احتواء اللوحة')}" aria-label="${L('Fit board','احتواء اللوحة')}">⛶</button></div>
  <section class="draft" aria-label="${L('Drawing workspace','مساحة الرسم')}">
@@ -40,15 +45,16 @@ function editor(){
  <output id="coords"></output></section>
  <aside><input id="name" aria-label="${L('Pattern name','اسم الباترون')}" value="${esc(a.name)}">
  <div id="metrics"></div><p id="hint" role="status"></p>
- ${cadPanel()}<div id="existing-options">
+ ${cadPanel()}${precisionPanel()}<div id="existing-options">
+ ${upholsteryPanel()}
  <button id="close-hole" onclick="finishHole()" hidden>${L('Close cutout','إغلاق الفتحة')}</button>
  <div class="row"><button onclick="rotate()">↻ 90°</button><button onclick="mirror()">⇆ ${L('Mirror','عكس')}</button></div>
  <div id="raw-controls"><label>${L('Refit raw • mm','إعادة التقريب • مم')}<input type="number" id="tol" value="${a.tolerance}" min="0" max="5" step=".1"></label>
  <button onclick="refit()" ${a.origin==='manual'?'disabled':''}>${L('Replace boundary from raw','استعادة الحدود الأصلية وتقريبها')}</button></div>
  <label>${L('Seam • mm','بدل الخياطة • مم')}<input id="seam-width" type="number" min="0" max="100" value="${a.offset||0}"></label>
- <label>${L('V-cut width • mm','عرض الشق • مم')}<input id="notchWidth" value="5" type="number" min=".1"></label>
+ <label>${L('Notch width • mm','عرض الشق • مم')}<input id="notchWidth" value="5" type="number" min=".1"></label>
  <h4>${L('LAYERS','الطبقات')}</h4>
- ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق'],['nodeSnap','Snap to nodes','محاذاة نقاط'],['snap','Snap 1 mm','محاذاة ١ مم']].map(([k,e,r])=>`<label class="${['extracted','raw'].includes(k)?'photo-layer':''}"><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
+ ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['ALIGN','Alignment marks','علامات المحاذاة'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق'],['nodeSnap','Snap to nodes','محاذاة نقاط'],['snap','Snap 1 mm','محاذاة ١ مم']].map(([k,e,r])=>`<label class="${['extracted','raw'].includes(k)?'photo-layer':''}"><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
  <label class="photo-layer">${L('Image','الصورة')}<input type="range" id="alpha" oninput="paint()" value="68"></label>
  <button class="primary" onclick="go('quality')">${L('Inspect geometry','فحص الشكل')} →</button></div><small id="saved" role="status"></small></aside></div>`)
  $('name').addEventListener('change',event=>{
@@ -65,7 +71,7 @@ function editor(){
   }
   change(()=>part.offset=width)
  })
- svg=$('cad');bind();bindCadPanel();fitView();tool(mode)
+ svg=$('cad');bind();bindCadPanel();bindPrecision();fitView();tool(mode)
 }
 function box(){
  if(!part.rings.length)return [0,0,160,120]
@@ -86,7 +92,10 @@ function paint(redrawPreview=true){
  let html=b?`<image href="/image/${a.job}" width="${b.width}" height="${b.height}" preserveAspectRatio="none" opacity="${$('alpha').value/100}"/>`:''
  if($('extracted').checked)for(let p of a.extracted||a.raw||[])html+=line(p,'#fceb63')
  if($('raw').checked)for(let p of a.raw||[])html+=line(p,'#ffac57')
- if($('seam').checked)for(let p of m.seams)html+=line(p,'#f681bb')
+ if($('seam').checked){
+  for(const p of m.seams)html+=line(p,'#f681bb')
+  for(const p of m.edge_seams||[])html+=line(p,'#f681bb',false,'class="cad-edge-seam" pointer-events="none"')
+ }
  for(let [k,p] of a.lines)if($(k).checked)html+=line(p,'#9e8aff',false)
  html+=nativeMarkup(a,z,line)+constructionMarkup()
  if(m.outside) for(let [x,y] of m.outside)html+=`<circle cx="${x}" cy="${y}" r="${6*z}" fill="none" stroke="#ff4234" stroke-width="${2*z}" pointer-events="none"/>`
@@ -111,7 +120,13 @@ function updateHint(){
    : pending.length===1 ? L('Place the second point.', 'حدّد النقطة الثانية.') : L('Place the first point.', 'حدّد النقطة الأولى.')
  }
  if(mode==='draft')next=drawingHint()
- if(curve)next=L('Place the control point, or press Escape to cancel.', 'حدّد نقطة التحكم، أو اضغط Escape للإلغاء.')
+ if(mode==='ALIGN')next=L('Place the centre of the cross.','حدّد مركز علامة المحاذاة.')
+ if(mode==='CIRCLE_HOLE')next=pending.length?L('Place a point on the circle.','حدّد نقطة على الدائرة.'):L('Place the centre.','حدّد المركز.')
+ if(mode==='ANGLE')next=L('Place ray point, vertex, then second ray point.','حدّد نقطة الشعاع ثم رأس الزاوية ثم نقطة الشعاع الآخر.')
+ if(curve){
+  next=mode==='ucut'?L('Place the deepest point inside the outline. Escape cancels.','حدّد قاع الشق داخل الحد. اضغط Escape للإلغاء.'):
+   L('Place the control point, or press Escape to cancel.','حدّد نقطة التحكم، أو اضغط Escape للإلغاء.')
+ }
  const title=document.querySelector('[data-tool].on')?.title||''
  $('hint').textContent=editorMessage||[title,next].filter(Boolean).join(' · ')
  $('close-hole').hidden=mode!=='HOLE'
@@ -119,7 +134,7 @@ function updateHint(){
 function refreshCoordinates(point){
  $('coords').textContent=(point?point.map(v=>v.toFixed(2)).join(' , ')+' mm  •  ':'mm  •  ')+
   (150000/view[2]).toFixed(0)+'%  •  '+($('snap').checked?L('Grid snap','محاذاة الشبكة'):'')+
-  ($('nodeSnap').checked?'  '+L('Node snap','محاذاة النقاط'):'')
+  (cursorSnap?.kind?'  '+L(...snapLabels[cursorSnap.kind]):'')
 }
 function cancelDrawing(notify=false){
  interactionSequence++
@@ -128,7 +143,7 @@ function cancelDrawing(notify=false){
  const pointer=drag?.pointer
  drag=null
  if(pointer!==undefined&&svg?.hasPointerCapture(pointer))svg.releasePointerCapture(pointer)
- curve=null;cadAction=null;pending=[];previewPoint=undefined
+ curve=null;cadAction=null;pending=[];previewPoint=undefined;cursorSnap=null
  closeCadContext()
  editorMessage=notify&&hadOperation?L('Operation cancelled','أُلغيت العملية'):''
  if(page==='editor'&&$('cad')){
@@ -170,6 +185,7 @@ function transform(fn,flip=false){
   }
   part.rings=part.rings.map(ring=>ring.map(fn))
   part.lines=part.lines.map(([k,p])=>[k,p.map(fn)])
+  part.edge_allowances=part.edge_allowances.map(e=>({...e,a:fn(e.a),b:fn(e.b)}))
   for(const entity of part.construction||[])transformConstruction(entity,fn,flip)
  })
 }
@@ -259,18 +275,34 @@ function rawPoint(e){
  return [p.x,p.y]
 }
 function inputPoint(point){
- return snapped(point.map(x=>$('snap').checked?Math.round(x):x),svgScale(),point)
+ return resolveSnap(point).p
 }
 function editPoint(p){
  if(!pointTools.includes(mode))return
- if(mode==='measure'&&pending.length===2)pending=[]
+ if(mode==='measure'&&pending.length===2||mode==='ANGLE'&&pending.length===3)pending=[]
+ if(mode==='ALIGN'){
+  const size=$('align-size').valueAsNumber
+  if(!Number.isFinite(size)||size<.1||size>100)return feedback(L('Enter a mark size of 0.1–100 mm.','أدخل حجماً بين ٠٫١ و١٠٠ مم.'))
+  const [x,y]=p,h=size/2
+  return change(()=>part.lines.push(['ALIGN',[[x-h,y],[x+h,y]]],['ALIGN',[[x,y-h],[x,y+h]]]))
+ }
  if(pending.length&&dist(p,pending.at(-1))<1e-8){
   feedback(L('Choose a different point.', 'اختر نقطة مختلفة.'))
   return
  }
  pending.push(p)
  editorMessage=''
- if(pending.length===2&&mode!=='HOLE'){
+ if(mode==='ANGLE'&&pending.length===3){
+  const [a,b,c]=pending,u=a.map((x,i)=>x-b[i]),v=c.map((x,i)=>x-b[i])
+  const deg=Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI
+  editorMessage=L('Included angle','الزاوية المحصورة')+' '+deg.toFixed(2)+'°'
+ }
+ if(pending.length===2&&mode==='CIRCLE_HOLE'){
+  const shape=drawingShape('circle',pending)
+  cancelDrawing()
+  return change(()=>part.paths.push(shape.nodes))
+ }
+ if(pending.length===2&&!['HOLE','ANGLE'].includes(mode)){
   const [a,b]=pending
   if(mode==='measure'){
    const x=b[0]-a[0],y=b[1]-a[1]
@@ -291,6 +323,10 @@ function paintPreview(point){
   ? `<path d="${d}" fill="none"/>`
   : `<polyline points="${p.join(' ')}" fill="none"/>`
  let html=outline(pending)
+ if(cursorSnap?.kind){
+  const [x,y]=cursorSnap.p
+  html+=`<circle class="snap-candidate" cx="${x}" cy="${y}" r="${5*svgScale()}"/>`
+ }
  if(point&&mode==='draft'&&pending.length){
   const shape=drawingShape($('cad-kind').value,[...pending,point])
   html+=shape?outline([],cadPath(shape.nodes,shape.closed)):outline([pending.at(-1),point])
@@ -300,13 +336,16 @@ function paintPreview(point){
   const nodes=entity.nodes.map((n,i)=>i===drag.index?{...n,[drag.key]:drag.next}:n)
   html+=outline([],cadPath(nodes,entity.closed))
  }
+ if(point&&mode==='CIRCLE_HOLE'&&pending.length===1&&dist(point,pending[0])>1e-8){
+  html+=outline([],cadPath(drawingShape('circle',[pending[0],point]).nodes,true))
+ }
  if(point&&curve){
   const result=edgeCandidate(point)
   if(result?.nodes){
    html+=outline([],result.nodes.map((node,i,n)=>i===0?'M'+node.p+(n[1]?pathD(node,n[1].p):''):
     i<n.length-1?pathD(node,n[i+1].p):'').join(''))
   }
- }else if(point&&pending.length&&pointTools.includes(mode)&&!(mode==='measure'&&pending.length===2)){
+ }else if(point&&pending.length&&pointTools.includes(mode)&&!(mode==='measure'&&pending.length===2||mode==='ANGLE'&&pending.length===3)){
   html+=outline([pending.at(-1),point])
   if(mode==='HOLE'&&pending.length>1)html+=outline([point,pending[0]])
  }
@@ -398,8 +437,8 @@ function bind(){
  svg.onpointermove=e=>{
   if(!e.isPrimary||drag&&e.pointerId!==drag.pointer)return
   const raw=rawPoint(e)
-  refreshCoordinates(raw)
   if(drag?.type==='pan'){
+   refreshCoordinates(raw)
    view[0]+=drag.start[0]-raw[0]
    view[1]+=drag.start[1]-raw[1]
    svg.setAttribute('viewBox',view.join(' '))
@@ -412,14 +451,17 @@ function bind(){
    }else drag.next=undefined
   }
   if(drag?.type==='box')drag.next=raw
-  if(curve||pending.length)previewPoint=inputPoint(raw)
-  if((drag||curve||pending.length)&&!previewFrame)previewFrame=requestAnimationFrame(()=>{
+  cursorSnap=$('precision-snap').value||$('nodeSnap').checked||$('snap').checked||$('precision-ortho').checked
+   ? resolveSnap(raw):null
+  if(curve||pending.length)previewPoint=cursorSnap?.p||raw
+  refreshCoordinates(raw)
+  if((drag||curve||pending.length||cursorSnap)&&!previewFrame)previewFrame=requestAnimationFrame(()=>{
    previewFrame=0
    if($('cad')===svg)paintPreview(previewPoint)
   })
  }
  svg.onpointerleave=()=>{
-  if(!drag){previewPoint=undefined;paintPreview()}
+  if(!drag){previewPoint=undefined;cursorSnap=null;paintPreview()}
  }
  svg.onpointerup=e=>{
   if(e.pointerId!==drag?.pointer)return

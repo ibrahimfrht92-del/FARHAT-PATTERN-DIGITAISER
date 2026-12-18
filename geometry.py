@@ -38,6 +38,9 @@ def evaluate(item):
         s=p.buffer(offset,quad_segs=32)
         if s.geom_type!='Polygon' or len(s.interiors)!=len(p.interiors): raise ValueError('Offset changes topology')
         result['seams']=[list(l.coords)[:-1] for l in [s.exterior,*s.interiors]]
+    if item.get("edge_allowances") or "edge_allowances" in item:
+        from upholstery import edge_seams
+        result["edge_seams"]=edge_seams(item,p)
     from validation import validate
     validate(item,p,result)
     return result

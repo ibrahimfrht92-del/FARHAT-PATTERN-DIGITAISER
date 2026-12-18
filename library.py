@@ -75,7 +75,7 @@ def record(c,a):
     q=p.simplify(2)
     summary={k:a[k] for k in ('id','name','meta','modified','archived','version','source')}
     summary.update(bounds=p.bounds,preview=[list(l.coords) for l in [q.exterior,*q.interiors]],**{k:m[k] for k in ('width','height','status')})
-    data={k:a[k] for k in ('paths','construction','fallback','rings','lines','name','meta','version','modified','metrics','tolerance','offset','archived','physical','reviewed') if k in a}
+    data={k:a[k] for k in ('paths','construction','edge_allowances','fallback','rings','lines','name','meta','version','modified','metrics','tolerance','offset','archived','physical','reviewed') if k in a}
     c.execute('INSERT INTO history VALUES (?,?,?,?)',(a['id'],a['version'],pack(data),pack(summary)))
     return dict(version=a['version'],metrics=m,rings=a['rings'])
 
@@ -109,8 +109,9 @@ def save(d):
         if 'paths' in d and d['paths'] is None: a.pop('paths',None)
         changed=any(k in d and d[k]!=a.get(k) for k in ('rings','paths','lines','tolerance'))
         changed=changed or ('construction' in d and (d['construction'] or [])!=(a.get('construction') or []))
+        changed=changed or ('edge_allowances' in d and (d['edge_allowances'] or [])!=(a.get('edge_allowances') or []))
         changed=changed or ('offset' in d and (d['offset'] or 0)!=(a.get('offset') or 0))
-        for k in ('paths','construction','fallback','rings','lines','name','meta','tolerance','offset','archived','physical','reviewed'):
+        for k in ('paths','construction','edge_allowances','fallback','rings','lines','name','meta','tolerance','offset','archived','physical','reviewed'):
             if k in d:a[k]=d[k]
         if changed:
             a.update(reviewed=False,physical={})

@@ -86,6 +86,7 @@ function edgeCandidate(point){
  if(!(width>0&&width/2<length*Math.min(t,1-t))){
   return {error:L('Notch exceeds segment','الشق خارج الضلع')}
  }
+ if(mode==='ucut')return +i===0?uNotch(a,b,point,width,t):{error:L('Use the outside outline.','استخدم الحد الخارجي.')}
  const at=f=>[a[0]+dx*f,a[1]+dy*f]
  return {nodes:linesFor([a,at(t-width/(2*length)),point,at(t+width/(2*length)),b])
   .map(n=>({...n,corner:true}))}
@@ -123,7 +124,7 @@ function segmentClick(hit,p){
  if(mode==='length'){
   const m=part.metrics.segments?.[i]?.[k]
   if(!m&&n.k!=='L')return feedback(L('Curve length is unavailable until the boundary is saved.', 'طول المنحنى غير متاح حتى حفظ الحدود.'))
-  feedback(n.k+' • '+(m?.length??dist(n.p,q)).toFixed(4)+' mm'+(m?.radius?' • R '+m.radius.toFixed(4)+' mm':''))
+  feedback(n.k+' • '+(m?.length??dist(n.p,q)).toFixed(4)+' mm'+(m?.radius?' • R '+m.radius.toFixed(4)+' mm • Ø '+(2*m.radius).toFixed(4)+' mm':''))
  }
  if(mode==='split')change(()=>splitSegment(r,k))
  if(mode==='add'){
@@ -137,22 +138,9 @@ function segmentClick(hit,p){
   change(()=>r.splice(k+1,0,{p:point,k:'L'}))
  }
  if(edgeTools.includes(mode)){
-  if(mode==='vcut'&&n.k!=='L')return feedback(L('Select a straight edge','اختر ضلعاً مستقيماً'))
+  if(['vcut','ucut'].includes(mode)&&n.k!=='L')return feedback(L('Select a straight edge','اختر ضلعاً مستقيماً'))
   curve=[i,k]
   pending=[n.p,q]
   updateHint()
  }
-}
-function snapped(gridPoint,z,rawPoint){
- if(!$('nodeSnap').checked)return gridPoint
- let best=8*z,hit=gridPoint
- for(const [i,r] of part.paths.entries()){
-  if(!ringVisible(i))continue
-  for(const [j,n] of r.entries()){
-   if(drag?.ring===i&&drag?.index===j)continue
-   const distance=dist(rawPoint,n.p)
-   if(distance<best){best=distance;hit=n.p}
-  }
- }
- return [...hit]
 }
