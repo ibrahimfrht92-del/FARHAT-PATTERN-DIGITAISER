@@ -25,7 +25,7 @@ function shell(html){
  document.body.className=localStorage.theme||''
  $('app').innerHTML=`<nav><div class="brand" dir="ltr"><svg width="34" height="38" viewBox="0 0 34 38" fill="currentColor"><path d="M1 36V2H34L28 10H10V26ZM14 14H26L20 22H14Z"/></svg><div>FARAHAT<small>PATTERN DIGITIZER</small></div></div>
  ${Object.keys(pages).map(k=>(k==='home'?`<h4>${L('WORKSPACE','مساحة العمل')}</h4>`:k==='board'?`<h4>${L('CONFIGURATION','التهيئة')}</h4>`:'')+btn(k,pages[k][0],k===page?'on':'')).join('')}
- <footer>V1.1 • ${L('Engineering preview','نسخة تجريبية')}</footer></nav>
+ <footer>V1.1.1 • ${L('Engineering preview','نسخة تجريبية')}</footer></nav>
  <main><header><b>${pages[page][0]}</b><span class="grow"></span><small class="live">● &nbsp;${L('Local workspace','مساحة محلية')}</small><button onclick="language()">${L('العربية','English')}</button><button onclick="theme()" title="Theme">◐</button></header><div class="content ${page==='editor'?'full':''}">${html}</div></main>`
 }
 function theme(){document.body.className=localStorage.theme=document.body.className?'':'light'}
@@ -115,6 +115,7 @@ async function quality(){
  ${['width','height','limit'].map((k,i)=>`<label>${L(['Width','Height','Allowed error'][i],['العرض','الارتفاع','الخطأ المسموح'][i])} mm<input type="number" id="${k}" value="${esc(a.physical?.[k])}"></label>`).join('')}
  <label><input type="checkbox" id="review" ${a.reviewed?'checked':''}>${L('I reviewed all edges and separation','راجعت الحدود وانفصال القطع')}</label>
  ${m.delta?`<p>Δ ${m.delta.map(x=>x.toFixed(3))} mm • MAE ${m.mae.toFixed(3)} • RMS ${m.rms.toFixed(3)}</p>`:''}
+ ${featureReview(a)}
  ${evidenceForm(a)}
  <h3>${L('Capture','التصوير')}</h3><p>${esc(c.profile?.name||L('No lens correction','دون تصحيح العدسة'))} • ${c.px_mm.toFixed(2)} px/mm<br>${L('Held-out RMS / max','جذر متوسط المربعات / الأقصى لنقاط الفحص')} ${c.check_rms.toFixed(3)} / ${c.check_max.toFixed(3)} mm</p>
  <details><summary>${L('Calibration data','بيانات المعايرة')}</summary><pre>${esc(JSON.stringify(c,null,2))}</pre></details>
@@ -132,7 +133,7 @@ async function restoreVersion(){
 async function review(){
  let d=copy(part);d.reviewed=$('review').checked;d.archived=$('archived').checked
  d.physical=Object.fromEntries(['width','height','limit'].map(k=>[k,+$(k).value]))
- Object.assign(d.physical,{mode:$('modeCheck').value,board_checked:$('boardCheck').checked,checks:JSON.parse($('checks').value),
+ Object.assign(d.physical,{fine_reviewed:$('fineReview')?.checked===true,mode:$('modeCheck').value,board_checked:$('boardCheck').checked,checks:JSON.parse($('checks').value),
  instrument:$('instrument').value,uncertainty:+$('uncertainty').value,record:$('record').value,protocol:$('protocol').checked})
  for(let k in fields)d.meta[k]=$(k).value
  await api('save',d);part=await api('get',{id:d.id});quality()
@@ -180,6 +181,7 @@ function componentText(c){
  const flags=c.warnings.map(k=>({
    verify_separation:L('Check for touching or overlapping sheets','تحقق من التلامس والتراكب'),
    check_marker_zones:L('Inspect excluded marker zones for hidden pieces','راجع مناطق العلامات المستبعدة'),
+   fine_review:L('Check flagged fine details in Quality inspection','راجع التفاصيل الدقيقة المحددة في فحص الجودة'),
    small:L('Small component retained','تم الاحتفاظ بقطعة صغيرة'),
    unresolved_marks:L('Possible axis text or missed components','قد تكون أرقام محاور أو قطعاً مفقودة'),
    manual_mask:L('Manual mask','قناع يدوي'),
@@ -194,11 +196,27 @@ function countPanel(a){
  <svg style="width:100%" viewBox="0 0 ${a.calibration.board.width} ${a.calibration.board.height}"><image width="100%" height="100%" preserveAspectRatio="none" href="/image/${a.job}"/>
  ${c.boxes_mm.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" stroke="#00efac" stroke-width="2" fill="none"/>`).join('')}
  ${c.uncertain.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7" stroke="orange" stroke-width="2" fill="none"/>`).join('')}</svg></details>
- ${a.count_check?`<b id="confirmed">✓ ${L('Count confirmed','تم تأكيد العدد')} • ${a.count_check.total}</b>`:`<label>${L('Actual number of paper pieces','عدد القطع الفعلي')}<input id="total" type="number" min="1"></label><label><input type="checkbox" id="separate">${L('I checked every piece is separate and fully visible','تحققت من انفصال وظهور كل قطعة كاملة')}</label><button id="confirmCount" onclick="confirmCount()">${L('Confirm count','تأكيد العدد')}</button>`}</section>`
+ ${a.count_check?`<b id="confirmed">✓ ${L('Count confirmed','تم تأكيد العدد')} • ${a.count_check.total}</b>`:`<label>${L('Actual number of paper pieces','عدد القطع الفعلي')}<input id="total" type="number" min="1"></label><label><input type="checkbox" id="separate">${L('I checked separation, visibility and all small details against the paper. Thin features can disappear entirely.','تحققت من الانفصال ووضوح القطع وقارنت التفاصيل الصغيرة بالورق. قد تختفي التفاصيل الرفيعة تماماً.')}</label><button id="confirmCount" onclick="confirmCount()">${L('Confirm count','تأكيد العدد')}</button>`}</section>`
 }
 async function confirmCount(){
  part.count_check=await api('confirm',{id:part.id,total:+$('total').value,separate:$('separate').checked})
  $('confirmCount').closest('section').outerHTML=countPanel(part)
+}
+function featureReview(a){
+ const features=a.fine_features
+ if(!features?.length)return ''
+ const labels={
+  spur:L('Possible missing sharp point','طرف حاد محتمل لم يتم تتبعه'),
+  mark:L('Possible missing hole or ink mark','ثقب محتمل أو أثر حبر'),
+  hole:L('Hole','ثقب'),point:L('Point','طرف حاد'),
+  cut:L('Notch or slot','شق أو فتحة')
+ }
+ return `<h3>${L('Manual review required','المراجعة اليدوية مطلوبة')}</h3>
+ <p>${L('Fine details may be incomplete. Compare the original paper with this version. Measure each tip, depth, opening and hole. Retake if uncertain.','قد تكون التفاصيل الدقيقة ناقصة. قارن هذه النسخة بالورق الأصلي. قس كل رأس وعمق وعرض فتحة وقطر ثقب. أعد التصوير عند الشك.')}</p>
+ <details open><summary>${L('Source locations and local sampling','مواضع التفاصيل في الأصل ودقة أخذ العينات المحلية')} • ${features.length}</summary>
+ ${features.map(f=>`<p>${labels[f.kind]}${f.additional?' (+'+f.additional+')':''} • <bdi>(${f.position.map(x=>x.toFixed(1)).join(', ')}) mm • ${f.rate.toFixed(2)} px/mm</bdi><br>
+ ${f.model==='inspect'?L('Unresolved. No reliable measurement.','غير محسوم. لا يوجد قياس موثوق.'):f.fragment_rings?L('Possible detached tip or separate hole. Check topology.','قد يكون رأساً منفصلاً أو ثقباً مستقلاً. راجع اتصال الحدود.'):f.limited?L('Limited image detail. The tip or width may be lost.','تفاصيل الصورة محدودة. قد يضيع الرأس أو العرض.'):L('Verify on paper.','تحقّق على الورق.')}</p>`).join('')}</details>
+ <label><input type="checkbox" id="fineReview" ${a.physical?.fine_reviewed?'checked':''}>${L('I compared all fine details against the original. Check the edge review box too before export.','قارنت جميع التفاصيل الدقيقة بالأصل. حدّد أيضاً مراجعة الحدود قبل التصدير.')}</label>`
 }
 function evidenceForm(a){
  const c=a.calibration,m=a.physical||{},v=a.metrics.validation||{}

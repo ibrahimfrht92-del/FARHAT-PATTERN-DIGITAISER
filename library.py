@@ -41,7 +41,7 @@ def create(parts,report,source,job,settings):
         for i,a in enumerate(parts):
             key=uuid.uuid4().hex
             ids.append(key)
-            original=dict(id=key,refinement_mm=a.pop('refinement_mm'),refined=a.pop('refined'),extracted=a.pop('extracted'),repair=a.pop('repair'),raw=a.pop('raw'),calibration=report,source=source,job=job,created=time.time(),threshold=settings['threshold'],strokes=settings.get('strokes',[]))
+            original=dict(id=key,fine_features=a.pop('fine_features',[]),refinement_mm=a.pop('refinement_mm'),refined=a.pop('refined'),extracted=a.pop('extracted'),repair=a.pop('repair'),raw=a.pop('raw'),calibration=report,source=source,job=job,created=time.time(),threshold=settings['threshold'],strokes=settings.get('strokes',[]))
             c.execute('INSERT INTO original VALUES (?,?)',(key,pack(original)))
             record(c,dict(a,**original,version=0,lines=[],name=f'{job[:6].upper()} / {i+1:02}',meta={},archived=False))
     return ids
@@ -135,7 +135,7 @@ def duplicate(key):
     new=uuid.uuid4().hex
     a.update(id=new,name=a['name']+' • 2',version=0,created=time.time(),archived=False,physical={},reviewed=False)
     with transaction() as c:
-        original={k:a[k] for k in ('id','refinement_mm','refined','extracted','repair','raw','calibration','source','job','created','threshold','strokes') if k in a}
+        original={k:a[k] for k in ('id','fine_features','refinement_mm','refined','extracted','repair','raw','calibration','source','job','created','threshold','strokes') if k in a}
         c.execute('INSERT INTO original VALUES (?,?)',(new,pack(original)))
         record(c,a)
     return dict(id=new)

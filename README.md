@@ -1,12 +1,12 @@
-# Farahat Pattern Digitizer • 1.1 corrective engineering preview
+# Farahat Pattern Digitizer • 1.1.1 fine-feature engineering preview
 
 Local photographic upholstery pattern workflow. Physical accuracy is unknown. Do not use as a qualified cutting process. Multi-shot is disabled.
 
-[العربية](docs/arabic.md) • [V1.1 audit and limitations](docs/audit-v11.md) • [V1.0 archive](docs/acceptance.md) • [Physical validation](docs/validation.md) • [API](docs/api.md) • [Architecture](docs/architecture.md) • [Dependencies](docs/dependencies.txt)
+[العربية](docs/arabic.md) • [V1.1.1 results and limitations](docs/fine-features.md) • [Paired measurements](evidence/v111/metrics.md) • [V1.1 audit and limitations](docs/audit-v11.md) • [V1.0 archive](docs/acceptance.md) • [Physical validation](docs/validation.md) • [API](docs/api.md) • [Architecture](docs/architecture.md) • [Dependencies](docs/dependencies.txt)
 
-## Upgrading from V1.0
+## Upgrading from V1.0 or V1.1
 
-Download a backup while idle, stop the old process, and unpack this version into a separate folder. Restore the backup into a fresh data directory as below. Start V1.1 against that copy. The schema update adds the counts table. Existing sources, rings and histories remain readable. Keep V1.0 and the original backup for rollback. Do not run two versions on the same store. Reprocess legacy photos to get exclusion diagnostics.
+Download a backup while idle, stop the old process, and unpack this version into a separate folder. Restore the backup into a fresh data directory as below. Start V1.1.1 against that copy. The schema update adds the counts table. Existing sources, rings and histories remain readable. Keep your previous version and the original backup for rollback. Do not run two versions on the same store. Reprocess original photographs to get the new fine-feature checks. Previously saved boundaries and history are unchanged.
 
 ## Installation
 
@@ -34,7 +34,7 @@ Open http://127.0.0.1:8731 in the laptop browser. Keep the terminal running. Sto
 2. For real work print and measure [the revised preliminary board](releases/proposal/board.pdf). Follow [the protocol](docs/validation.md) before scanning. Save actual dimensions in Calibration board and create a named lens profile. The board is fixed at 1500 mm square. Leave 5 mm or more around the board edge and at least 10 mm beyond every white marker square. Keep the sheets separated and flat.
 3. Import an original still using New digitization. For phone transfer use the same trusted private network, enter the laptop IPv4 from ipconfig or hostname -I, choose QR, scan it and upload originals. Allow private network TCP 8732 only when needed. Revoke the link after transfer. If client isolation blocks the connection, transfer files locally. No phone is required.
 4. Check Image processing. Resolve warnings. Retake clipped, overlapping or poorly lit shots. Use Correct mask only for visible regions. Trace new copies creates new library entries. In the editor use wheel zoom, pan, move, insert, delete or select a segment and place a quadratic control. The result has draggable native controls. Select Split to halve a segment and Join on an unchanged split midpoint to undo the subdivision. Select Length on a segment to see arc length and radius when applicable. V-cut places an actual notch on a line using the width setting and a tip click. Compare the yellow pixel layer, orange fitting reference and teal edits. Red rings mark samples outside tolerance in either direction. Adjust opacity to inspect. Use two clicks for measurements and reference lines. Finish a cutout with Close. Refit replaces edited boundaries. Wait for Saved.
-5. Open Quality inspection for metadata, measurements, archive, duplicates and versions. Check the full-board overlay. Enter the actual piece count and confirm that the pieces are separate before exporting. If counts differ, inspect unresolved marks and retake the photograph. Enter independent axis-aligned extents and a preselected limit in mm. Export the saved pattern or select several in the library and open Export center. Multi-selection creates a ZIP. DXF Y is reflected to Cartesian orientation. PDF uses actual size. Disable printer fitting and check the ruler. PNG is a raster preview.
+5. Open Quality inspection for metadata, measurements, archive, duplicates and versions. Compare small details against the physical pattern. On flagged pieces verify the hole count, opening, depth and tip, then check both review boxes and save. If uncertain, retake the photograph. An acknowledgement only permits export. Check the full-board overlay. Enter the actual piece count and confirm that the pieces are separate before exporting. If counts differ, inspect unresolved marks and retake the photograph. Enter independent axis-aligned extents and a preselected limit in mm. Export the saved pattern or select several in the library and open Export center. Multi-selection creates a ZIP. DXF Y is reflected to Cartesian orientation. PDF uses actual size. Disable printer fitting and check the ruler. PNG is a raster preview.
 6. Back up through Settings while idle. Protect the ZIP like the source photos. To restore a trusted archive, stop the server, place the ZIP next to library.py and run one of the following in a fresh terminal. The destination must be absent.
 
 Linux
@@ -57,6 +57,7 @@ In the activated virtual environment run the following from the repository root.
     python calibration.py
     python synthetic.py
     python -m unittest -v
+    sh run_fine.sh
     python stress.py
     python benchmark.py
     python acceptance.py

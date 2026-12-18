@@ -58,9 +58,32 @@ with sync_playwright() as pw:
     p.locator('nav').get_by_text('Export center').click()
     with p.expect_download() as d:p.get_by_text('DXF',exact=True).click()
     assert b'LWPOLYLINE' in d.value.path().read_bytes()
+    # The release sample's long rectangle includes a V. Other pieces
+    # without candidates retain the ordinary count-only export workflow.
+    ident=p.evaluate('''async ()=>{
+        for (const item of await api('list')){
+            const a=await api('get',{id:item.id})
+            if(a.fine_features?.some(f=>f.kind==='cut'))return item.id
+        }
+    }''')
+    assert ident
+    p.evaluate('async id=>{await loadPart(id);await go("quality")}',ident)
+    p.locator('#fineReview').wait_for()
+    url='http://127.0.0.1:18731/export/dxf?id='+ident
+    assert p.request.get(url).status==400
+    p.locator('#review').check()
+    p.locator('#fineReview').check()
+    p.get_by_text('Save review').click()
+    p.get_by_text('✓ Contour review',exact=True).wait_for()
+    assert p.request.get(url).status==200
+    print('PASS flagged V export blocked until explicit fine and contour review')
     p.get_by_text('العربية').click()
     p.wait_for_selector('.hero')
     assert p.locator('html').get_attribute('dir')=='rtl'
+    p.evaluate('async id=>{await loadPart(id);await go("quality")}',ident)
+    p.get_by_text('المراجعة اليدوية مطلوبة').wait_for()
+    assert p.locator('#fineReview').is_checked()
+    print('PASS persisted manual review and Arabic warning')
     for k in ['new','camera','board','settings','library']:
         p.evaluate('(k)=>go(k)',k)
     m=browser.new_page(viewport={'width':390,'height':820})

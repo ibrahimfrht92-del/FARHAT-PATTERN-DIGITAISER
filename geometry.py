@@ -68,22 +68,44 @@ def segment(g,r,t=1,threshold=145,strokes=()):
     output=[]
     for group in find(g,r,threshold,strokes):
         raw=[(a.reshape(-1,2)/s).tolist() for a in group]
-        trace,repair=clean(raw,s)
-        if repair and 'repaired' not in r['components']['warnings']:
-            r['components']['warnings'].append('repaired')
         from curves import edge_samples,reconstruct
-        refined=False
-        refinement_mm=0.
-        if not strokes and not repair:
-            sub=[edge_samples(g,a,s,threshold) for a in trace]
+        from fine_features import recover,faint_marks
+        initial,features=recover(g,r,raw,raw,strokes)
+        # Resolve only locally supported grey profiles before topology checks.
+        # Never let a smoothed, unrelated self-intersection evade clean().
+        try:
+            trace,repair=clean(initial,s)
+        except ValueError as issue:
+            if not features:raise
+            try:trace,repair=clean(raw,s)
+            except ValueError:
+                raise ValueError('Unresolved fine feature. Inspect mask and retake / راجع التفاصيل الدقيقة وأعد التصوير') from issue
+            for f in features:
+                for k in list(f):
+                    if k not in ('kind','position','rate'):del f[k]
+                f['model']='inspect'
+            initial=raw
+        marks=faint_marks(g,r,group,threshold)
+        warnings=r['components']['warnings']
+        if (marks or features) and 'fine_review' not in warnings:warnings.append('fine_review')
+        if repair and 'repaired' not in warnings:warnings.append('repaired')
+        refined=initial!=raw
+        if not strokes and not repair and (not features or refined):
+            sub=[edge_samples(g,a,s,threshold) for a in raw]
+            if features:
+                sub,measures=recover(g,r,raw,sub,strokes)
+                if features!=measures:sub=trace
             try:
                 trial=polygon(sub)
                 deviation=float(hausdorff_distance(trial.boundary,polygon(trace).boundary,densify=.25))
-                if deviation<=1.85/s:
-                    refinement_mm=deviation
+                if deviation<=1.85/s and len(sub)==len(trace):
                     trace,refined=sub,True
             except ValueError: pass
-        output.append(dict(extracted=raw,refinement_mm=refinement_mm,repair=repair,raw=trace,refined=refined,tolerance=t,**reconstruct(trace,t)))
+        refinement_mm=float(hausdorff_distance(Polygon(raw[0],raw[1:]).boundary,
+                           polygon(trace).boundary,densify=.25)) if refined else 0.
+        features.extend(marks)
+        output.append(dict(extracted=raw,refinement_mm=refinement_mm,repair=repair,raw=trace,
+                         fine_features=features,refined=refined,tolerance=t,**reconstruct(trace,t,features)))
     return output
 
 def quadratic(a,b,c,tolerance):

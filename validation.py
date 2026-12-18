@@ -14,6 +14,10 @@ def validate(a,p,result):
                   m.get('board_checked') is True and c.get('board',{}).get('references')),
                dimensions=False,contour=a.get('reviewed') is True,shape=False,
                full='pending',failed=False)
+    features=a.get('fine_features',[])
+    if features:
+        flags['fine_review']=flags['contour'] and m.get('fine_reviewed') is True
+        flags['contour']=flags['fine_review']
     if limit and all(float(m.get(k) or 0)>0 for k in ('width','height')):
         e=np.array([result[k]-float(m[k]) for k in ('width','height')])
         result.update(delta=e.tolist(),mae=float(abs(e).mean()),rms=float(np.mean(e**2)**.5),maximum=float(abs(e).max()))
@@ -40,6 +44,7 @@ def validate(a,p,result):
           a.get('count_check') and uncertainty>0 and m.get('instrument','').strip() and
           m.get('record','').strip() and m.get('protocol') is True and
           result['hausdorff']+.02<=.3 and not c.get('inspection',{}).get('warnings') and
+          not any(f['model']=='inspect' or f.get('limited') or f.get('fragment_rings') for f in features) and
           not a.get('repair') and not a.get('strokes')):
         flags['full']='operator_passed'
     result['validation']=flags

@@ -1,0 +1,10 @@
+baseline count 5 max nearest boundary error mm 1.093 ['sampling', 'residual', 'identity']
+uneven count 5 max nearest boundary error mm 1.115 ['sampling', 'residual', 'identity']
+motion rejected Unstable fit
+shadow rejected Shadow or low paper contrast
+distortion rejected Unstable fit
+rotation count 5 max nearest boundary error mm 1.093 ['sampling', 'residual', 'identity']
+partial rejected Missing marker — possible paper obstruction. Retake with all 12 visible.
+low coverage rejected Coverage or residual limit
+defocus rejected Focus or contrast
+blank rejected Focus or contrast

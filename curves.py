@@ -192,7 +192,7 @@ def corner_fits(path,pts,limit):
     path[:]=path[start:]+path[:start]
     discard=set()
     for i,n in enumerate(path):
-        if not n.get('corner'):continue
+        if not n.get('corner') or n.get('protected'):continue
         if i in discard:continue
         j=index[tuple(n['p'])]
         a,b=support(j,1),support(j,-1)
@@ -200,7 +200,7 @@ def corner_fits(path,pts,limit):
         axes,rhs=zip(a,b)
         point=np.linalg.solve(axes,rhs)
         nxt=path[(i+1)%len(path)]
-        if (n['k']=='L' and nxt.get('corner') and i+1<len(path) and len(path)-len(discard)>3
+        if (n['k']=='L' and nxt.get('corner') and not nxt.get('protected') and i+1<len(path) and len(path)-len(discard)>3
                 and np.linalg.norm(np.subtract(n['p'],nxt['p']))<limit*2):
             # A rounded pixel corner may have two adjacent same-sign turns.
             u,v,w,z=np.array([path[i-1]['p'],n['p'],nxt['p'],path[(i+2)%len(path)]['p']])
@@ -219,7 +219,7 @@ def corner_fits(path,pts,limit):
             n['limited']=True
     path[:]=[n for i,n in enumerate(path) if i not in discard]
 
-def fit_path(ring,t,limit):
+def fit_path(ring,t,limit,locks=()):
     pts=np.array(ring)
     coarse=cv.approxPolyDP(pts.astype('f'),max(.5,1.2*t),True).reshape(-1,2)
     if len(coarse)<3: return line_nodes(ring)
@@ -228,6 +228,8 @@ def fit_path(ring,t,limit):
     turns=(unit*np.roll(unit,-1,axis=0)).sum(axis=1)
     index={tuple(p):i for i,p in enumerate(pts.astype('f'))}
     anchors=sorted(index[tuple(p)] for p,z in zip(coarse,turns) if z<.84)
+    locked={i for i,p in enumerate(ring) if tuple(p) in locks}
+    anchors=sorted(locked.union(anchors))
     if len(anchors)<3:anchors=sorted(set(anchors+[i*len(pts)//4 for i in range(4)]))
     def split(a,depth=0):
         n=candidate(a,t)
@@ -241,7 +243,8 @@ def fit_path(ring,t,limit):
         end=anchors[(i+1)%len(anchors)]
         group=pts[start:end+1] if end>start else np.vstack([pts[start:],pts[:end+1]])
         nodes=split(group)
-        nodes[0]['corner']=start in sharp
+        nodes[0]['corner']=start in sharp or start in locked
+        if start in locked:nodes[0]['protected']=True
         path.extend(nodes)
     corner_fits(path,pts,limit)
     # Re-evaluate after corner localization. A moved endpoint can invalidate
@@ -266,14 +269,17 @@ def fit_path(ring,t,limit):
         result.extend(sub)
     return result
 
-def reconstruct(raw,t):
+def reconstruct(raw,t,features=()):
     if not 0<=t<=5:raise ValueError('Tolerance')
     # Reserve flattening error separately; verify both directions against each raw ring.
     paths=[]
     flat=[]
     fallback=[]
+    locks={tuple(v) for f in features for v in f.get('vertices',[])}
     for i,r in enumerate(raw):
-        path=fit_path(r,min(.36,t*.85),min(.92,t*.95)) if t>=.05 else line_nodes(r)
+        small_hole=i and min(np.ptp(r,axis=0))<=14
+        path=(fit_path(r,min(.36,t*.85),min(.92,t*.95),locks if not i else ())
+              if t>=.05 and not small_hole else line_nodes(r))
         try:
             ring=flatten(path)
             error=hausdorff_distance(LineString(r+[r[0]]),LineString(ring+[ring[0]]),densify=.25)

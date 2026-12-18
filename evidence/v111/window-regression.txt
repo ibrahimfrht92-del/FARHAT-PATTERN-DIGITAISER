@@ -1,0 +1,32 @@
+test_acute_slot_hole_v (test_fine_features.FineFeatures.test_acute_slot_hole_v) ... ok
+test_direct_control (test_fine_features.FineFeatures.test_direct_control) ... ok
+test_faint_hole_not_invented (test_fine_features.FineFeatures.test_faint_hole_not_invented) ... ok
+test_geometry_on_fixed_four (test_fine_features.FineFeatures.test_geometry_on_fixed_four) ... ok
+test_lost_source_detail_and_refit (test_fine_features.FineFeatures.test_lost_source_detail_and_refit) ... ERROR
+test_no_bridging_disconnected_signal (test_fine_features.FineFeatures.test_no_bridging_disconnected_signal) ... ok
+test_tip_island_logged (test_fine_features.FineFeatures.test_tip_island_logged) ... FAIL
+
+======================================================================
+ERROR: test_lost_source_detail_and_refit (test_fine_features.FineFeatures.test_lost_source_detail_and_refit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/farahat-pattern-digitizer/test_fine_features.py", line 70, in test_lost_source_detail_and_refit
+    self.assertLessEqual(f['depth_mm'],f['observed_end_mm'])
+                         ~^^^^^^^^^^^^
+KeyError: 'depth_mm'
+
+======================================================================
+FAIL: test_tip_island_logged (test_fine_features.FineFeatures.test_tip_island_logged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/farahat-pattern-digitizer/test_fine_features.py", line 84, in test_tip_island_logged
+    self.assertEqual(len(a['rings']),2)
+AssertionError: 3 != 2
+
+----------------------------------------------------------------------
+Ran 7 tests in 15.302s
+
+FAILED (failures=1, errors=1)
+native control 3600 {'extracted': 1.4881818453182136, 'raw': 0.830138260437213, 'rings': 0.464620883927582} {'depth': 9.57219381712266, 'depth_error': 0.4278061828773403, 'tip': 0.29265978667503845, 'opening': 1.9940810743087838, 'opening_error': 0.005918925691216215, 'boundary': 0.35149154573006813}
+native control 4800 {'extracted': 1.8236481103656972, 'raw': 0.7137564884847073, 'rings': 0.39208042901994106} {'depth': 9.678832127347595, 'depth_error': 0.32116787265240454, 'tip': 0.23180282197771013, 'opening': 2.0300038540176932, 'opening_error': 0.030003854017693232, 'boundary': 0.3784004710888716}
+native control 6200 {'extracted': 0.9194666263514061, 'raw': 0.6729347574579139, 'rings': 0.38702266308331956} {'depth': 9.806368239818855, 'depth_error': 0.19363176018114459, 'tip': 0.2725050605033994, 'opening': 1.9897016658191162, 'opening_error': 0.010298334180883773, 'boundary': 0.3353321339283118}

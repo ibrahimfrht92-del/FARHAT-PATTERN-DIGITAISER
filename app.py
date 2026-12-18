@@ -144,10 +144,12 @@ def api(action):
     if action=='duplicate': return db.duplicate(d['id'])
     if action=='get': return db.get(d['id'],d.get('version'))
     if action=='curve': return quadratic(*d['points'],d['t'])
-    if action=='reconstruct':
+    if action in ('fit','reconstruct'):
         from curves import reconstruct
-        return reconstruct(db.get(d['id'])['raw'],d['t'])
-    if action=='fit': return fit(db.get(d['id'])['raw'],d['t'])
+        a=db.get(d['id'])
+        if action=='fit' and not a.get('fine_features'):return fit(a['raw'],d['t'])
+        model=reconstruct(a['raw'],d['t'],a.get('fine_features',[]))
+        return model['rings'] if action=='fit' else model
     if action=='save': return db.save(d)
     if action=='list': return db.listing()
     if action=='versions': return db.versions(d['id'])
@@ -176,6 +178,8 @@ def download(fmt):
         a=db.get(k)
         if a['calibration'].get('components') and not a.get('count_check'):
             raise ValueError('Confirm piece count in Quality inspection before export / أكّد عدد القطع في فحص الجودة')
+        if a.get('fine_features') and not a['metrics']['validation'].get('fine_review'):
+            raise ValueError('Review edges and fine features in Quality inspection before export / راجع الحدود والتفاصيل الدقيقة في فحص الجودة قبل التصدير')
         return export(a,fmt,int(request.args.get('dpi',96))),a['id']+'.'+('pdf' if fmt in ('a3','a4') else fmt)
     if len(ids)==1: return attachment(*single(ids[0]))
     if not 1<len(ids)<=50: abort(400)
