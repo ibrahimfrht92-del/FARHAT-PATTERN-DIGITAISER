@@ -56,3 +56,27 @@ class Stability(unittest.TestCase):
             parts=segment(x,r)
             self.assertEqual(len(parts),5)
             print('controlled repairs',[p['repair'] for p in parts if p['repair']])
+
+class Proposal(unittest.TestCase):
+    def test_new_layout(self):
+        import tempfile,subprocess,shutil
+        from pathlib import Path
+        from calibration import board
+        if not shutil.which('pdftoppm'):self.skipTest('Poppler required')
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/'sheet'
+            p.write_bytes(board(default,'pdf'))
+            subprocess.run(['pdftoppm','-singlefile','-scale-to','3000','-gray',str(p),str(p)],check=True,stderr=subprocess.DEVNULL)
+            g=cv.imread(str(p)+'.pgm',0)[:3000,:3000]
+        for n in [2600,3600]:
+            for angle in [0,90,180,270]:
+                im,r,_=rectify(photo(g,n=n))
+                self.assertEqual(len(r['detected']),12)
+                with self.assertRaisesRegex(ValueError,'No bright components'):segment(im,r)
+                print('proposal',n,angle,len(r['detected']),'max',r['check_max'])
+                g=cv.rotate(g,cv.ROTATE_90_CLOCKWISE)
+        cv.rectangle(g,(420,44),(750,160),215,-1)
+        cv.rectangle(g,(250,750),(2750,1750),215,-1)
+        im,r,_=rectify(photo(g,n=3600))
+        self.assertEqual(len(segment(im,r)),2)
+        self.assertEqual(r['components']['uncertain'],[])

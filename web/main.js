@@ -29,7 +29,7 @@ function shell(html){
  <main><header><b>${pages[page][0]}</b><span class="grow"></span><small class="live">● &nbsp;${L('Local workspace','مساحة محلية')}</small><button onclick="language()">${L('العربية','English')}</button><button onclick="theme()" title="Theme">◐</button></header><div class="content ${page==='editor'?'full':''}">${html}</div></main>`
 }
 function theme(){document.body.className=localStorage.theme=document.body.className?'':'light'}
-function stats(m){return `<h3 dir="ltr">${m.width.toFixed(2)} × ${m.height.toFixed(2)} mm</h3><div dir="ltr" class="mono">${m.area.toFixed(1)} mm² &nbsp; P ${m.perimeter.toFixed(2)} mm<br>Hausdorff ≈ ${m.hausdorff.toFixed(3)} mm</div>`}
+function stats(m){return `<h3 dir="ltr">${m.width.toFixed(2)} × ${m.height.toFixed(2)} mm</h3><div dir="ltr" class="mono">${m.area.toFixed(1)} mm² &nbsp; P ${m.perimeter.toFixed(2)} mm<br>${L('Trace fit','انحراف التقريب')} ≈ ${m.hausdorff.toFixed(3)} mm</div>`}
 function thumb(a){
  let [x,y,u,v]=a.bounds
  return `<svg class="thumb" viewBox="${x-8} ${y-8} ${u-x+16} ${v-y+16}"><path d="${a.preview.map(p=>'M'+p.join(' ')+'Z').join(' ')}" fill-rule="evenodd" vector-effect="non-scaling-stroke"/></svg>`
@@ -38,7 +38,7 @@ async function loadPart(id){openPart(await api('get',{id}))}
 function cards(items){
  return items.map(a=>`<article><button class="tile" onclick="loadPart('${a.id}')">${thumb(a)}<strong>${esc(a.name)}</strong><small>${a.width.toFixed(1)} × ${a.height.toFixed(1)} mm • v${a.version}</small></button><div class="row"><small>${state(a.status)}</small><span class="grow"></span><input type="checkbox" aria-label="Select" value="${a.id}" class="pick"></div></article>`).join('')
 }
-function state(s){return ({reviewed:L('Reviewed','تمت المراجعة'),dimensions_passed:L('Two dimensions passed','نجح فحص بُعدين'),failed:L('Check failed','فشل الفحص'),unverified:L('Unverified','غير متحقق')})[s]}
+function state(s){return ({physical_passed:L('Operator physical sign-off','اعتماد المشغل الميداني'),reviewed:L('Reviewed','تمت المراجعة'),dimensions_passed:L('Two dimensions passed','نجح فحص بُعدين'),failed:L('Check failed','فشل الفحص'),unverified:L('Unverified','غير متحقق')})[s]}
 function home(){
  let live=list.filter(a=>!a.archived)
  shell(`<div class="hero"><div><div class="tag">01 &nbsp; / &nbsp; ${L('DIGITIZATION','الرقمنة')}</div><h1>${L('Digitize a pattern','رقمنة باترون')}</h1><p>${L('Import an overhead board photograph to extract editable contours in millimeters.','استورد صورة علوية للوحة لاستخراج حدود قابلة للتحرير بالمليمتر.')}</p><div class="row">${btn('new',L('Import photos','استيراد صور'),'primary')}<button onclick="sample()">▷ &nbsp; ${L('Run synthetic sample','تجربة صورة اصطناعية')}</button></div></div>
@@ -115,6 +115,7 @@ async function quality(){
  ${['width','height','limit'].map((k,i)=>`<label>${L(['Width','Height','Allowed error'][i],['العرض','الارتفاع','الخطأ المسموح'][i])} mm<input type="number" id="${k}" value="${esc(a.physical?.[k])}"></label>`).join('')}
  <label><input type="checkbox" id="review" ${a.reviewed?'checked':''}>${L('I reviewed all edges and separation','راجعت الحدود وانفصال القطع')}</label>
  ${m.delta?`<p>Δ ${m.delta.map(x=>x.toFixed(3))} mm • MAE ${m.mae.toFixed(3)} • RMS ${m.rms.toFixed(3)}</p>`:''}
+ ${evidenceForm(a)}
  <h3>${L('Capture','التصوير')}</h3><p>${esc(c.profile?.name||L('No lens correction','دون تصحيح العدسة'))} • ${c.px_mm.toFixed(2)} px/mm<br>${L('Held-out RMS / max','جذر متوسط المربعات / الأقصى لنقاط الفحص')} ${c.check_rms.toFixed(3)} / ${c.check_max.toFixed(3)} mm</p>
  <details><summary>${L('Calibration data','بيانات المعايرة')}</summary><pre>${esc(JSON.stringify(c,null,2))}</pre></details>
  <button onclick="api('duplicate',{id:part.id}).then(d=>loadPart(d.id))">${L('Duplicate','تكرار')}</button> <a href="/original/${a.id}">${L('Download original','تنزيل الأصل')}</a>
@@ -125,12 +126,14 @@ async function quality(){
 }
 async function restoreVersion(){
  let a=await api('get',{id:part.id,version:+$('version').value})
- a.physical??={};a.reviewed??=false;a.offset??=0
+ a.paths??=a.rings.map(linesFor);a.physical??={};a.reviewed??=false;a.offset??=0
  await api('save',a);loadPart(a.id)
 }
 async function review(){
  let d=copy(part);d.reviewed=$('review').checked;d.archived=$('archived').checked
  d.physical=Object.fromEntries(['width','height','limit'].map(k=>[k,+$(k).value]))
+ Object.assign(d.physical,{mode:$('modeCheck').value,board_checked:$('boardCheck').checked,checks:JSON.parse($('checks').value),
+ instrument:$('instrument').value,uncertainty:+$('uncertainty').value,record:$('record').value,protocol:$('protocol').checked})
  for(let k in fields)d.meta[k]=$(k).value
  await api('save',d);part=await api('get',{id:d.id});quality()
 }
@@ -170,7 +173,7 @@ async function repair(job){
 function inspection(j){
  if(!j.rectified)return ''
  let i=j.inspection
- return `${componentText(j.components)}<small>${i.shape.join(' × ')} • ${L('Focus','التركيز')} ${i.focus.toFixed(1)} • ${L('Contrast','التباين')} ${i.contrast.toFixed(1)} • ${i.warnings.length?L('Warnings','تنبيهات')+' '+i.warnings.map(w=>ar?({lens:'غياب معايرة العدسة',markers:'علامات ناقصة',blur:'ضبابية',exposure:'تعريض'})[w]:w).join(', '):L('Inspection passed','تم الفحص')}</small> <button onclick="repair('${j.job}')">${L('Correct mask','تعديل القناع')}</button>`
+ return `${componentText(j.components)}<small>${i.shape.join(' × ')} • ${L('Focus','التركيز')} ${i.focus.toFixed(1)} • ${L('Contrast','التباين')} ${i.contrast.toFixed(1)} • ${i.warnings.length?L('Warnings','تنبيهات')+' '+i.warnings.map(w=>ar?({lens:'غياب معايرة العدسة',markers:'علامات ناقصة',blur:'ضبابية',exposure:'تعريض',sampling:'دقة محلية منخفضة',identity:'هوية العدسة غير مؤكدة',residual:'خطأ إسقاط',profile_rms:'خطأ العدسة',holdout:'نقاط ناقصة'})[w]:w).join(', '):L('Inspection passed','تم الفحص')}</small> <button onclick="repair('${j.job}')">${L('Correct mask','تعديل القناع')}</button>`
 }
 function componentText(c){
  if(!c)return ''
@@ -196,4 +199,30 @@ function countPanel(a){
 async function confirmCount(){
  part.count_check=await api('confirm',{id:part.id,total:+$('total').value,separate:$('separate').checked})
  $('confirmCount').closest('section').outerHTML=countPanel(part)
+}
+function evidenceForm(a){
+ const c=a.calibration,m=a.physical||{},v=a.metrics.validation||{}
+ return `<h3>${L('Evidence for this version','أدلة هذه النسخة')}</h3>
+ ${[['calibration','Calibration checks','فحوص المعايرة'],['dimensions','Bounding dimensions','الأبعاد الخارجية'],['contour','Contour review','مراجعة الحدود'],['shape','Independent distances','قياسات مستقلة']].map(([k,en,ar])=>`<div>${v[k]?'✓':'—'} ${L(en,ar)}</div>`).join('')}
+ <b>${L('Full physical validation','التحقق الميداني الكامل')} • ${v.full==='operator_passed'?L('Signed by operator','اعتماد المشغل'):v.failed?L('Failed','فشل'):L('Pending','قيد الانتظار')}</b>
+ <p>${esc(c.warnings?.join(' • '))} ${c.sampling?L('Minimum sampling','أقل دقة')+' '+c.sampling.minimum.toFixed(2)+' px/mm':''}</p>
+ ${c.sampling?samplingTable(c.sampling):''}
+ <p>${L('Edge refinement • max sampled shift','تدقيق الحافة • أكبر انحراف مقاس')} ${a.refinement_mm?.toFixed(3)??'—'} mm</p>
+ ${a.fallback?.length?`<p>${L('Raw polyline fallback • rings','الرجوع للحدود الأصلية • الحلقات')} ${a.fallback.join(', ')}</p>`:''}
+ ${a.repair?`<p>${L('Pixel repair','تصحيح بكسل')} Δ ${a.repair.hausdorff_mm.toFixed(4)} mm</p>`:''}
+ <details><summary>${L('Independent measurements and sign-off','القياسات المستقلة والاعتماد')}</summary>
+ <label>${L('Confirmed camera mode • exact profile name','وضع الكاميرا المؤكد • اسم الملف المطابق')}<input id="modeCheck" value="${esc(m.mode)}"></label>
+ <label><input type="checkbox" id="boardCheck" ${m.board_checked?'checked':''}>${L('Board measured independently','قياس مستقل للوحة')}</label>
+ <label>${L('Instrument','الأداة')}<input id="instrument" value="${esc(m.instrument)}"></label>
+ <label>${L('Uncertainty mm','عدم اليقين مم')}<input id="uncertainty" type="number" min="0" step=".01" value="${esc(m.uncertainty)}"></label>
+ <p>${L('Three independent boundary distances or more. Each entry uses [[x1,y1],[x2,y2],measured mm].','ثلاث قياسات بين نقاط الحدود على الأقل. صيغة كل صف [[س١،ص١],[س٢،ص٢],القياس] بأرقام وفواصل إنجليزية.')}</p>
+ <textarea style="height:100px" id="checks">${esc(JSON.stringify(m.checks||[]))}</textarea>
+ <pre>${esc(JSON.stringify(a.metrics.landmarks||[]))}</pre>
+ <label>${L('Signed test record ID','مرجع سجل الاختبار الموقّع')}<input id="record" value="${esc(m.record)}"></label>
+ <label><input id="protocol" type="checkbox" ${m.protocol?'checked':''}>${L('I completed the physical protocol, repeats, ruler and printed overlay.','أتممت التحقق الميداني والتكرار وفحص المسطرة والمطابقة المطبوعة.')}</label>
+ </details>`
+}
+function samplingTable(s){
+ return `<details><summary>${L('Local sampling • weakest direction','أقل دقة محلية حسب الاتجاه')} px/mm</summary>
+ <div dir="ltr" style="overflow:auto"><table>${s.map.map(row=>'<tr>'+row.map(n=>`<td style="background:${n<1.25?'#bf71234a':'#289c8240'};padding:3px">${n.toFixed(2)}</td>`).join('')+'</tr>').join('')}</table></div></details>`
 }

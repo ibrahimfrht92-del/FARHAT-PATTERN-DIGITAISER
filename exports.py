@@ -1,10 +1,15 @@
 import json,ezdxf,io
 from drawing import render
+from vector_io import dxf_vertices,svg_path,read_ascii
 from geometry import evaluate,np,cv
 
 def export(a,fmt,dpi=96):
+    from curves import flatten
+    models=a.get('paths',[])
+    if models:
+        a=dict(a,rings=[flatten(path) for path in models])
     m=evaluate(a)
-    if fmt=='json': return json.dumps(dict(a,metrics=m,schema=1,units='mm'),ensure_ascii=False,allow_nan=False).encode()
+    if fmt=='json': return json.dumps(dict(a,metrics=m,schema=2 if models else 1,units='mm'),ensure_ascii=False,allow_nan=False).encode()
     paths=[('CUT',a['rings'][0],True)]
     paths.extend(('HOLE',p,True) for p in a['rings'][1:])
     paths.extend(('SEAM',p,True) for p in m['seams'])
@@ -16,17 +21,24 @@ def export(a,fmt,dpi=96):
     w,h=pts.max(axis=0)-[x,y]+5
     if fmt=='dxf':
         doc=ezdxf.new('R2010',units=4)
-        for k,p,closed in paths:
+        expected=[]
+        for i,(k,p,closed) in enumerate(paths):
             if k not in doc.layers: doc.layers.add(k)
-            doc.modelspace().add_lwpolyline([(u,-v) for u,v in p],close=closed,dxfattribs={'layer':k})
+            vertices=dxf_vertices(models[i]) if i<len(models) else [(u,-v,0) for u,v in p]
+            expected.append((k,vertices,closed))
+            doc.modelspace().add_lwpolyline(vertices,format='xyb',close=closed,dxfattribs={'layer':k})
         f=io.StringIO()
         doc.write(f)
         copy=ezdxf.read(io.StringIO(f.getvalue()))
         if copy.units!=4: raise ValueError('DXF units')
-        for entity,(layer,p,closed) in zip(copy.modelspace(),paths,strict=True):
-            if entity.closed!=closed or layer!=entity.dxf.layer or not np.allclose(entity.get_points('xy'),np.array(p)*[1,-1],atol=1e-7,rtol=0): raise ValueError('DXF verification')
+        for entry,entity,(layer,p,closed) in zip(read_ascii(f.getvalue()),copy.modelspace(),expected,strict=True):
+            if entry['count']!=len(p) or entry['layer']!=layer or entry['closed']!=closed or not np.allclose(entry['points'],p,rtol=0,atol=1e-7):
+                raise ValueError('DXF tag verification')
+            if entity.closed!=closed or layer!=entity.dxf.layer or not np.allclose(entity.get_points('xyb'),p,atol=1e-7,rtol=0): raise ValueError('DXF verification')
         return f.getvalue().encode()
     items=[(k,'#111111' if k in ('CUT','HOLE') else '#256599',.2,[(u-x,v-y) for u,v in p],closed,'') for k,p,closed in paths]
+    if fmt=='svg' and models:
+        return render(items,w,h,fmt,[svg_path(path,x,y) for path in models])
     if fmt=='png':
         if not 24<=dpi<=300 or w*h*(dpi/25.4)**2>25000000: raise ValueError('Preview resolution')
         image=np.zeros((int(h*dpi/25.4)+1,int(w*dpi/25.4)+1,4),np.uint8)

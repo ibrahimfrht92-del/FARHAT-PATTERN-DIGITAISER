@@ -41,12 +41,15 @@ def create(parts,report,source,job,settings):
         for i,a in enumerate(parts):
             key=uuid.uuid4().hex
             ids.append(key)
-            original=dict(id=key,extracted=a.pop('extracted'),repair=a.pop('repair'),raw=a.pop('raw'),calibration=report,source=source,job=job,created=time.time(),threshold=settings['threshold'],strokes=settings.get('strokes',[]))
+            original=dict(id=key,refinement_mm=a.pop('refinement_mm'),refined=a.pop('refined'),extracted=a.pop('extracted'),repair=a.pop('repair'),raw=a.pop('raw'),calibration=report,source=source,job=job,created=time.time(),threshold=settings['threshold'],strokes=settings.get('strokes',[]))
             c.execute('INSERT INTO original VALUES (?,?)',(key,pack(original)))
             record(c,dict(a,**original,version=0,lines=[],name=f'{job[:6].upper()} / {i+1:02}',meta={},archived=False))
     return ids
 
 def record(c,a):
+    if a.get('paths'):
+        from curves import flatten
+        a['rings']=[flatten(path) for path in a['paths']]
     a['metrics']=m=evaluate(a)
     a['version']+=1
     a['modified']=time.time()
@@ -54,15 +57,16 @@ def record(c,a):
     q=p.simplify(2)
     summary={k:a[k] for k in ('id','name','meta','modified','archived','version','source')}
     summary.update(bounds=p.bounds,preview=[list(l.coords) for l in [q.exterior,*q.interiors]],**{k:m[k] for k in ('width','height','status')})
-    data={k:a[k] for k in ('rings','lines','name','meta','version','modified','metrics','tolerance','offset','archived','physical','reviewed') if k in a}
+    data={k:a[k] for k in ('paths','fallback','rings','lines','name','meta','version','modified','metrics','tolerance','offset','archived','physical','reviewed') if k in a}
     c.execute('INSERT INTO history VALUES (?,?,?,?)',(a['id'],a['version'],pack(data),pack(summary)))
-    return dict(version=a['version'],metrics=m)
+    return dict(version=a['version'],metrics=m,rings=a['rings'])
 
 def get(key,v=None):
     with transaction() as c:
         orig,data=c.execute('SELECT o.value,h.value FROM original o JOIN history h USING(id) WHERE id=? AND (? IS NULL OR version=?) ORDER BY version DESC LIMIT 1',(key,v,v)).fetchone()
         a=json.loads(orig)|json.loads(data)
         row=c.execute('SELECT total,checked FROM counts WHERE job=?',(a['job'],)).fetchone()
+        if 'validation' not in a['metrics']: a['metrics']=evaluate(a)
         if row: a['count_check']=dict(total=row[0],checked=row[1])
         return a
 
@@ -78,8 +82,16 @@ def confirm(key,total,separate):
 def save(d):
     with transaction() as c:
         a=get(d['id'])
-        for k in ('rings','lines','name','meta','tolerance','offset','archived','physical','reviewed'):
+        if any(k in d and d[k]!=a.get(k) for k in ('calibration','source','job')):
+            raise ValueError('Calibration is immutable. Reprocess this source.')
+        if 'rings' in d and 'paths' not in d and d['rings']!=a['rings']:
+            a.pop('paths',None)
+        if 'paths' in d and d['paths'] is None: a.pop('paths',None)
+        changed=any(k in d and d[k]!=a.get(k) for k in ('rings','paths','lines','offset','tolerance'))
+        for k in ('paths','fallback','rings','lines','name','meta','tolerance','offset','archived','physical','reviewed'):
             if k in d:a[k]=d[k]
+        if changed:
+            a.update(reviewed=False,physical={})
         return record(c,a)
 
 def listing():
@@ -123,7 +135,7 @@ def duplicate(key):
     new=uuid.uuid4().hex
     a.update(id=new,name=a['name']+' • 2',version=0,created=time.time(),archived=False,physical={},reviewed=False)
     with transaction() as c:
-        original={k:a[k] for k in ('id','extracted','repair','raw','calibration','source','job','created','threshold','strokes') if k in a}
+        original={k:a[k] for k in ('id','refinement_mm','refined','extracted','repair','raw','calibration','source','job','created','threshold','strokes') if k in a}
         c.execute('INSERT INTO original VALUES (?,?)',(new,pack(original)))
         record(c,a)
     return dict(id=new)

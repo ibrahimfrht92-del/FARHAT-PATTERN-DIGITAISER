@@ -25,6 +25,15 @@ def atomic(path,data):
     temp.write_bytes(data)
     temp.replace(path)
 
+def fingerprint(data):
+    with Image.open(io.BytesIO(data),formats=['JPEG','PNG','TIFF']) as im:
+        tags=im.getexif()
+        exif=tags.get_ifd(34665) if 34665 in tags else {}
+        fields={'model':tags.get(272),'orientation':tags.get(274,1),
+                'focal':exif.get(37386),'lens':exif.get(42036),
+                'zoom':exif.get(41988),'equivalent':exif.get(41989)}
+        return {k:str(v)[:120] for k,v in fields.items() if v is not None}
+
 def decode(data):
     with Image.open(io.BytesIO(data),formats=['JPEG','PNG','TIFF']) as im:
         if im.width*im.height>50000000 or max(im.size)>15000 or min(im.size)<300 or getattr(im,'n_frames',1)!=1: raise ValueError('Image dimensions')
@@ -65,7 +74,8 @@ def process(job,settings):
         g=decode(data)
         info=inspect(g)
         stage('calibrate')
-        im,r,corrected=rectify(g,settings['board'],settings.get('profile'))
+        im,r,corrected=rectify(g,settings['board'],settings.get('profile'),fingerprint(data))
+        info['warnings'].extend(r['warnings'])
         if not r['profile']: info['warnings'].append('lens')
         if len(r['detected'])<12: info['warnings'].append('markers')
         r['inspection']=info
@@ -118,17 +128,25 @@ def api(action):
     if action=='settings': return db.settings(d or None)
     if action=='camera':
         if not 8<=len(d['files'])<=25: raise ValueError('8–25 photos')
+        identities=[]
         def images():
             for n in d['files']:
                 if len(n)!=70 or not n.endswith('.photo') or not n[:64].isalnum(): raise ValueError('Filename')
-                yield decode((root/n).read_bytes())
+                data=(root/n).read_bytes()
+                identities.append(fingerprint(data))
+                if identities[-1]!=identities[0]: raise ValueError('Mixed camera settings')
+                yield decode(data)
         profile=pool.submit(camera,images(),db.settings()['board']).result()
         profile['name']=d['name']
+        profile['identity']=identities[0]
         return profile
     if action=='phone': return phone(d['address'])
     if action=='duplicate': return db.duplicate(d['id'])
     if action=='get': return db.get(d['id'],d.get('version'))
     if action=='curve': return quadratic(*d['points'],d['t'])
+    if action=='reconstruct':
+        from curves import reconstruct
+        return reconstruct(db.get(d['id'])['raw'],d['t'])
     if action=='fit': return fit(db.get(d['id'])['raw'],d['t'])
     if action=='save': return db.save(d)
     if action=='list': return db.listing()

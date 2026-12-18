@@ -1,0 +1,24 @@
+test_area_sampled_capture (test_accuracy.Accuracy.test_area_sampled_capture) ... FAIL
+test_native (test_accuracy.Accuracy.test_native) ... ok
+test_zero_and_fallback (test_accuracy.Accuracy.test_zero_and_fallback) ... ok
+
+======================================================================
+FAIL: test_area_sampled_capture (test_accuracy.Accuracy.test_area_sampled_capture)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/farahat-pattern-digitizer/test_accuracy.py", line 11, in test_area_sampled_capture
+    self.assertEqual(a['failed'],[])
+AssertionError: Lists differ: ['height'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'height'
+
+- ['height']
++ []
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.809s
+
+FAILED (failures=1)
+area-sampled 3600 {'width': 0.6074697680680856, 'height': 1.027809399946932, 'area': 276.2576107318746, 'perimeter': 1.360461229919565, 'area_fraction': 0.0019326821739083942, 'boundary': 0.7738052265832939, 'fit': 0.7968755161484199, 'hole': 0.38658553043221877, 'corner': 0.5830102981182128, 'notch': 0.5403930011246101} {'B': 9, 'C': 11, 'A': 11, 'L': 39}

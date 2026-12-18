@@ -16,24 +16,29 @@ def evaluate(item):
     raw=polygon(item['raw'])
     d=hausdorff_distance(p.boundary,raw.boundary,densify=.25)
     result=dict(**metrics(p),hausdorff=float(d),original=metrics(raw),seams=[],status='unverified')
+    if item.get('paths'):
+        from curves import lengths
+        result['segments']=lengths(item['paths'])
+        result['perimeter']=sum(m['length'] for row in result['segments'] for m in row)
     if d>item.get('tolerance',1):
         import shapely
-        points=np.vstack(item['rings'])
-        distances=shapely.distance(shapely.points(points),raw.boundary)
-        result['outside']=points[distances>item.get('tolerance',1)].tolist()
+        # Bidirectional comparison also exposes deleted corners and cutouts.
+        highlights=[]
+        for rings,reference in [(item['rings'],raw),(item['raw'],p)]:
+            points=np.vstack([np.vstack([(1-f)*np.array(r)+f*np.roll(r,-1,axis=0)
+                                         for f in (0,.25,.5,.75)]) for r in rings])
+            distances=shapely.distance(shapely.points(points),reference.boundary)
+            bad=points[distances>item.get('tolerance',1)]
+            highlights.extend(bad[::max(1,len(bad)//500)].tolist())
+        result['outside']=highlights
     offset=float(item.get('offset',0))
     if offset:
         if not 0<offset<=100: raise ValueError('Offset')
         s=p.buffer(offset,quad_segs=32)
         if s.geom_type!='Polygon' or len(s.interiors)!=len(p.interiors): raise ValueError('Offset changes topology')
         result['seams']=[list(l.coords)[:-1] for l in [s.exterior,*s.interiors]]
-    m=item.get('physical',{})
-    if item.get('reviewed'): result['status']='reviewed'
-    if all(float(m.get(k) or 0)>0 for k in ('width','height','limit')):
-        e=np.array([result[k]-float(m[k]) for k in ('width','height')])
-        result.update(delta=e.tolist(),mae=float(abs(e).mean()),rms=float(np.mean(e**2)**.5),maximum=float(abs(e).max()))
-        if result['maximum']>float(m['limit']): result['status']='failed'
-        elif item.get('reviewed') and item.get('calibration',{}).get('profile'): result['status']='dimensions_passed'
+    from validation import validate
+    validate(item,p,result)
     return result
 
 def fit(raw,t):
@@ -66,7 +71,19 @@ def segment(g,r,t=1,threshold=145,strokes=()):
         trace,repair=clean(raw,s)
         if repair and 'repaired' not in r['components']['warnings']:
             r['components']['warnings'].append('repaired')
-        output.append(dict(extracted=raw,repair=repair,raw=trace,rings=fit(trace,t),tolerance=t))
+        from curves import edge_samples,reconstruct
+        refined=False
+        refinement_mm=0.
+        if not strokes and not repair:
+            sub=[edge_samples(g,a,s,threshold) for a in trace]
+            try:
+                trial=polygon(sub)
+                deviation=float(hausdorff_distance(trial.boundary,polygon(trace).boundary,densify=.25))
+                if deviation<=1.85/s:
+                    refinement_mm=deviation
+                    trace,refined=sub,True
+            except ValueError: pass
+        output.append(dict(extracted=raw,refinement_mm=refinement_mm,repair=repair,raw=trace,refined=refined,tolerance=t,**reconstruct(trace,t)))
     return output
 
 def quadratic(a,b,c,tolerance):

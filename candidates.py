@@ -68,7 +68,7 @@ def find(g,r,threshold,strokes):
         x,y,w,l=[float(n/s) for n in cv.boundingRect(c)]
         box=[x,y,w,l]
         # V1.0 has white axis numerals. Flag possible text and keep its location.
-        near_label=((y+l<13 and abs((x-7+50)%100-50)<13) or
+        near_label=((y+l<13 and (abs((x-7+50)%100-50)<13 or x>r["board"]["width"]-18)) or
                     (x+w<18 and abs((y+4+50)%100-50)<9))
         if near_label and w<14 and l<7:
             info['uncertain'].append(box)

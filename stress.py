@@ -20,5 +20,5 @@ for name,im in variants():
         quality=inspect(im)
         y,r,_=rectify(im)
         a=segment(y,r)
-        print(name,'count',len(a),'max nearest boundary error mm',round(max(min(p.boundary.hausdorff_distance(polygon(q['rings']).boundary) for q in a) for p in truth),3),quality['warnings'])
+        print(name,'count',len(a),'max nearest boundary error mm',round(max(min(p.boundary.hausdorff_distance(polygon(q['rings']).boundary) for q in a) for p in truth),3),quality['warnings']+r['warnings'])
     except ValueError as e: print(name,'rejected',e)

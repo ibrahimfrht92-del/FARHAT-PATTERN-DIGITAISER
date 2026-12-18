@@ -11,6 +11,32 @@ with sync_playwright() as pw:
     p.get_by_text('Run synthetic sample').click()
     p.get_by_text('Edit piece 1').first.click()
     p.wait_for_selector('#cad polygon')
+    p.evaluate("""async ()=>{
+        const before=JSON.stringify(part.paths)
+        const path=part.paths[0],i=path.findIndex(n=>n.k==='B'||n.k==='C')
+        if(i<0)throw Error('Expected native curve')
+        change(()=>splitSegment(path,i))
+        await chain
+        joinSegment(path,i+1)
+        await chain
+        if(JSON.stringify(part.paths)!==before)throw Error('Join mismatch')
+        historyStep(undo,redo); await chain
+        historyStep(redo,undo); await chain
+        const a=await api('get',{id:part.id})
+        if(JSON.stringify(a.paths)!==before)throw Error('Reload mismatch')
+    }""")
+    handle=p.locator('#cad [data-key=c]').first
+    handle.wait_for()
+    pos=handle.bounding_box()
+    p.mouse.move(pos['x']+pos['width']/2,pos['y']+pos['height']/2)
+    prev=p.evaluate("JSON.stringify(part.paths)")
+    p.mouse.down()
+    p.mouse.move(pos['x']+pos['width']/2+2,pos['y']+pos['height']/2+1)
+    p.mouse.up()
+    p.evaluate('()=>chain')
+    assert p.evaluate("JSON.stringify(part.paths)")!=prev
+    assert p.evaluate("async ()=>JSON.stringify((await api('get',{id:part.id})).paths)")!=prev
+    print('PASS native curve split, exact join, undo, redo, handle drag and reload')
     p.locator('[data-tool=measure]').click()
     p.locator('#cad').click(position={'x':100,'y':100})
     p.locator('#cad').click(position={'x':160,'y':130})

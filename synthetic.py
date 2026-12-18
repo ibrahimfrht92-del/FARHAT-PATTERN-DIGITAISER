@@ -35,7 +35,8 @@ def scene():
 
 def trace_test():
     g,truth=scene()
-    cv.imwrite('tests/sample.png',photo(g))
+    # Preserve the release fixture across OpenCV versions.
+    if __name__=='__main__': cv.imwrite('tests/sample-v11.png',photo(g))
     for n in [2600,3600]:
         x=photo(g,n=n)
         x=cv.add(x,np.random.default_rng(42).normal(0,3,x.shape).astype('int16'),dtype=cv.CV_8U)

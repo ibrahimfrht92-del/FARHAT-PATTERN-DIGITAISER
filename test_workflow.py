@@ -55,3 +55,46 @@ class Workflow(unittest.TestCase):
         with zipfile.ZipFile(path,'w') as z:
             z.writestr('../outside','');z.writestr('library.db','')
         with self.assertRaises(ValueError): db.restore(path,db.root/'fail')
+    def test_legacy_and_invalidation(self):
+        import json
+        rings=[[[0,0],[60,0],[60,40],[0,40]]]
+        a=dict(name='V1',meta={},version=1,archived=False,modified=0,rings=rings,lines=[],
+               reviewed=True,tolerance=1,metrics={'status':'dimensions_passed'},
+               physical={'width':60,'height':40,'limit':1})
+        key='e'*32
+        original=dict(id=key,job='d'*32,raw=rings,created=0,
+                      source=self.headers['X-Digest']+'.photo',calibration=dict(board=app.default))
+        (db.root/original['source']).write_bytes(self.data)
+        (db.root/(original['job']+'.png')).write_bytes(self.data)
+        with db.transaction() as c:
+            c.execute('INSERT INTO original VALUES (?,?)',(key,json.dumps(original)))
+            c.execute('INSERT INTO history VALUES (?,?,?,?)',(key,1,json.dumps(a),'{}'))
+        doc=db.get(key)
+        self.assertEqual(doc['metrics']['validation']['full'],'pending')
+        self.assertTrue(doc['metrics']['validation']['dimensions'])
+        doc['rings'][0][0]=[1,1]
+        db.save(doc)
+        self.assertEqual(db.get(key)['physical'],{})
+        self.assertFalse(db.get(key)['reviewed'])
+        self.assertEqual(db.get(key,1)['rings'],rings)
+        with self.assertRaises(ValueError):db.save({'id':key,'calibration':{}})
+    def test_invalidating_native_edits(self):
+        from curves import line_nodes
+        rings=[[[100,100],[150,100],[150,200],[100,200]]]
+        a=dict(extracted=rings,refinement_mm=0,refined=False,repair=None,raw=rings,
+               rings=rings,paths=[line_nodes(rings[0])],tolerance=1)
+        name=self.headers['X-Digest']+'.photo'
+        (db.root/name).write_bytes(self.data)
+        job='c'*32
+        (db.root/(job+'.png')).write_bytes(self.data)
+        key=db.create([a],dict(board=app.default),name,job,db.settings())[0]
+        d=db.get(key)
+        d.update(reviewed=True,physical=dict(width=50,height=100,limit=1))
+        self.assertTrue(db.save(d)['metrics']['validation']['dimensions'])
+        d['paths'][0][0].update(k='C',c=[105,90],d=[145,90])
+        db.save(d)
+        self.assertEqual(db.get(key)['metrics']['validation']['full'],'pending')
+        self.assertEqual(db.get(key)['physical'],{})
+        self.assertFalse(db.get(key)['reviewed'])
+        self.assertTrue(db.get(key,2)['reviewed'])
+        self.assertEqual(db.get(key)['raw'],rings)

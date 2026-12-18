@@ -1,4 +1,5 @@
 import cv2 as cv,numpy as np, json
+from sampling import sampling,match
 from drawing import box,render
 cv.setNumThreads(2)
 A=cv.aruco
@@ -70,12 +71,17 @@ def camera(images,b):
     if len(img)<8: raise ValueError('Need 8 views with 7 markers each')
     rms,K,d,r,_=cv.calibrateCamera(obj,img,shape[::-1],None,None)
     normals=np.array([cv.Rodrigues(x)[0][:,2] for x in r])
-    if not rms<2 or min(np.ptp(normals[:,:2],axis=0))<.25: raise ValueError('Camera RMS or insufficient tilt')
+    if not rms<=1 or min(np.ptp(normals[:,:2],axis=0))<.25: raise ValueError('Camera RMS or insufficient tilt')
     return dict(K=K.tolist(),dist=d.tolist(),rms_px=rms,shape=shape,views=len(img),target=b)
 
-def rectify(gray,b=default,profile=None):
+def rectify(gray,b=default,profile=None,identity=None):
+    matched=False
     if profile:
         if list(gray.shape)!=list(profile['shape']): raise ValueError('Camera resolution')
+        matched=match(profile,identity or {})
+        if 'target' in profile and not np.allclose(corners(profile['target']),corners(b)):
+            raise ValueError('Camera target changed. Recalibrate.')
+        if profile.get('rms_px',0)>1: raise ValueError('Camera profile RMS exceeds 1 px')
         gray=cv.undistort(gray,np.array(profile['K']),np.array(profile['dist']))
     f=detect(gray)
     train=sorted(f.keys()-checks)
@@ -86,19 +92,25 @@ def rectify(gray,b=default,profile=None):
     dst=np.vstack(pts[train])
     H,ok=cv.findHomography(src,dst,cv.RANSAC,1.5)
     if H is None or ok.mean()<.85: raise ValueError('Unstable fit')
-    coverage=cv.contourArea(cv.convexHull(dst[ok.ravel()>0].astype('f')))/2250000
+    coverage=cv.contourArea(cv.convexHull(dst[ok.ravel()>0].astype('f')))/(b["width"]*b["height"])
     def project(p,h): return cv.perspectiveTransform(np.array([p],float),h)[0]
     errors={i:np.linalg.norm(project(q,H)-pts[i],axis=1) for i,q in f.items()}
     test=np.hstack([errors[i] for i in held])
-    if coverage<.72 or test.max()>3 or max(map(max,errors.values()))>4: raise ValueError('Coverage or residual limit')
+    if coverage<.72 or test.max()>1 or max(map(max,errors.values()))>1: raise ValueError('Coverage or residual limit')
     w,h=b['width'],b['height']
     frame=project([[0,0],[w,0],[w,h],[0,h]],np.linalg.inv(H))
     if not cv.isContourConvex(frame.astype('f')) or np.any(frame < -2) or np.any(frame>np.array(gray.shape[::-1])+2): raise ValueError('Board clipped')
-    scale=max(np.linalg.norm(np.roll(frame,1,0)-frame,axis=1)/[h,w,h,w])
-    if scale<.95 or scale>5: raise ValueError('Sampling outside limits')
-    report=dict(board=b,profile=profile,H=H.tolist(),px_mm=float(scale),coverage=coverage,board_fraction=cv.contourArea(frame.astype('f'))/gray.size,detected={i:q.tolist() for i,q in f.items()},residual_mm={i:v.tolist() for i,v in errors.items()},held=held,check_mae=float(test.mean()),check_rms=float(np.mean(test**2)**.5),check_max=float(test.max()),fit_rms=float(np.mean(np.hstack([errors[i] for i in train])**2)**.5))
+    spatial=sampling(H,w,h,profile)
+    scale=float(np.ceil(spatial['maximum']*100)/100)
+    warnings=[]
+    if spatial['half_pixel_mm']>.4:warnings.append('sampling')
+    if max(map(max,errors.values()))>.3:warnings.append('residual')
+    if profile and profile.get('rms_px',0)/spatial['minimum']>.3:warnings.append('profile_rms')
+    if not matched:warnings.append('identity')
+    if len(held)<4:warnings.append('holdout')
+    report=dict(sampling=spatial,warnings=warnings,identity=identity,identity_match=matched,board=b,profile=profile,H=H.tolist(),px_mm=float(scale),coverage=coverage,board_fraction=cv.contourArea(frame.astype('f'))/gray.size,detected={i:q.tolist() for i,q in f.items()},residual_mm={i:v.tolist() for i,v in errors.items()},held=held,check_mae=float(test.mean()),check_rms=float(np.mean(test**2)**.5),check_max=float(test.max()),fit_rms=float(np.mean(np.hstack([errors[i] for i in train])**2)**.5))
     return cv.warpPerspective(gray,np.diag([scale,scale,1])@H,(round(w*scale),round(h*scale))),report,gray
 
 if __name__=='__main__':
     for fmt in ('json','pdf','svg'):
-        with open('releases/board.'+fmt,'wb') as file: file.write(board(default,fmt))
+        with open('releases/proposal/board.'+fmt,'wb') as file: file.write(board(default,fmt))

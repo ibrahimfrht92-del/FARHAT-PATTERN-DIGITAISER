@@ -1,0 +1,10 @@
+test_area_sampled_capture (test_accuracy.Accuracy.test_area_sampled_capture) ... ok
+test_native (test_accuracy.Accuracy.test_native) ... ok
+test_zero_and_fallback (test_accuracy.Accuracy.test_zero_and_fallback) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 3.129s
+
+OK
+area-sampled 3600 {'width': 0.607492347747268, 'height': 0.4605246120428035, 'area': 210.62981537962332, 'perimeter': 1.3359392260838376, 'area_fraction': 0.0018649710256279828, 'boundary': 0.7081176410946314, 'fit': 0.8124676843403945, 'hole': 0.3725499500103007, 'corner': 0.5793239920591393, 'notch': 0.5497735141406729} {'B': 11, 'C': 9, 'A': 9, 'L': 33}
+area-sampled 4800 {'width': 0.4241320469400307, 'height': 0.7263794424393097, 'area': 348.1736733515281, 'perimeter': 1.3934346072946937, 'area_fraction': 0.0018299892201698472, 'boundary': 0.8696364386188975, 'fit': 0.5665082767936679, 'hole': 0.43334069630713706, 'corner': 0.4644654050206358, 'notch': 0.4175505939197821} {'B': 8, 'C': 7, 'A': 10, 'L': 37}

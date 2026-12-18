@@ -6,14 +6,14 @@ from reportlab.lib.units import mm
 def box(x,y,w,h,color,layer='board'):
     return layer,color,0,[(x,y),(x+w,y),(x+w,y+h),(x,y+h)],True,''
 
-def render(items,w,h,fmt):
+def render(items,w,h,fmt,native=()):
     if fmt=='svg':
         out=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}mm" height="{h}mm" viewBox="0 0 {w} {h}">']
-        for layer,c,t,p,closed,label in items:
+        for i,(layer,c,t,p,closed,label) in enumerate(items):
             if label:
                 out.append(f'<text x="{p[0][0]}" y="{p[0][1]}" font-size="5" fill="{c}">{label}</text>')
             else:
-                d='M'+'L'.join(f'{x},{y}' for x,y in p)+('Z' if closed else '')
+                d=native[i] if i<len(native) else 'M'+'L'.join(f'{x},{y}' for x,y in p)+('Z' if closed else '')
                 out.append(f'<path class="{layer}" fill="{c if not t else "none"}" stroke="{c}" stroke-width="{t}" d="{d}"/>')
         return (''.join(out)+'</svg>').encode()
     tile=fmt in ('a4','a3')

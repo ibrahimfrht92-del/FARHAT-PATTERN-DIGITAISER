@@ -3,3 +3,4 @@ __pycache__/
 storage/
 *.zip
 .wheels/
+tests/sample-v11.png

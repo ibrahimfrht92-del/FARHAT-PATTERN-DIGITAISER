@@ -1,0 +1,55 @@
+test_area_sampled_capture (test_accuracy.Accuracy.test_area_sampled_capture) ... ok
+test_native (test_accuracy.Accuracy.test_native) ... ok
+test_zero_and_fallback (test_accuracy.Accuracy.test_zero_and_fallback) ... ok
+test_camera (test_accuracy.Calibration.test_camera) ... ok
+test_map (test_accuracy.Calibration.test_map) ... ok
+test_arc_cubic_hole (test_accuracy.Exports.test_arc_cubic_hole) ... ok
+test_evidence (test_accuracy.Gate.test_evidence) ... ok
+test_low_resolution_is_flagged (test_accuracy.Gate.test_low_resolution_is_flagged) ... ok
+test_original_3600 (test_accuracy.Gate.test_original_3600) ... ok
+test_clipped (test_candidates.Candidates.test_clipped) ... ok
+test_crossing_guard (test_candidates.Candidates.test_crossing_guard) ... ok
+test_inside_guard (test_candidates.Candidates.test_inside_guard) ... ok
+test_long_piece (test_candidates.Candidates.test_long_piece) ... ok
+test_marker (test_candidates.Candidates.test_marker) ... ok
+test_small (test_candidates.Candidates.test_small) ... ok
+test_touch_overlap (test_candidates.Candidates.test_touch_overlap) ... ok
+test_repair (test_candidates.Stability.test_repair) ... ok
+test_stress (test_candidates.Stability.test_stress) ... ok
+test_bad (test_engine.Engine.test_bad) ... ok
+test_calibration (test_engine.Engine.test_calibration) ... ok
+test_contours (test_engine.Engine.test_contours) ... ok
+test_curves (test_engine.Engine.test_curves) ... ok
+test_displaced_control (test_engine.Engine.test_displaced_control) ... ok
+test_export (test_engine.Engine.test_export) ... ok
+test_known_lens (test_engine.Engine.test_known_lens) ... ok
+test_physical_pages (test_print.Print.test_physical_pages) ... ok
+test_legacy_and_invalidation (test_workflow.Workflow.test_legacy_and_invalidation) ... ok
+test_phone (test_workflow.Workflow.test_phone) ... ok
+test_security (test_workflow.Workflow.test_security) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 20.001s
+
+OK
+area-sampled 3600 {'width': 0.12515016204315543, 'height': 0.2146605050047583, 'area': 229.6424660027842, 'perimeter': 0.8382464943802006, 'area_fraction': 0.0013773680551488, 'boundary': 0.5161097363536471, 'fit': 0.6717281038187524, 'hole': 0.3877904534511641, 'corner': 0.44433584137876214, 'notch': 0.4195430058990885} {'A': 9, 'C': 6, 'B': 3, 'L': 23}
+area-sampled 4800 {'width': 0.15452028385925587, 'height': 0.1987858210053446, 'area': 209.60662449410302, 'perimeter': 0.9030508714281495, 'area_fraction': 0.0013377671650464868, 'boundary': 0.6458339724352583, 'fit': 0.7477387110897913, 'hole': 0.4135005267710465, 'corner': 0.4683153384362049, 'notch': 0.4002635326085574} {'B': 4, 'A': 10, 'C': 2, 'L': 18}
+low sampling out of budget ['boundary', 'notch', 'corner'] {'width': 0.6417042361183576, 'height': 0.4324868474235757, 'area': 607.4353315464687, 'perimeter': 1.4065695492233772, 'area_fraction': 0.0032929157962369796, 'boundary': 1.0091609301870375, 'fit': 0.8121239967690556, 'hole': 0.3400845269454296, 'corner': 1.0091609301870375, 'notch': 1.0091609301870375}
+controlled repairs []
+controlled repairs []
+controlled repairs []
+held max mm 0.19228145001796904
+held max mm 0.31219020635604267
+camera RMS 0.3021817338817095 fx 2202.0238781685257
+corrected max 0.4380767924894296
+2600 truth errors W H area perimeter Hausdorff fit 0.642 0.432 607.435 1.036 1.009 0.794
+2600 truth errors W H area perimeter Hausdorff fit 0.505 0.367 114.875 1.407 0.833 0.812
+2600 truth errors W H area perimeter Hausdorff fit 0.168 0.431 258.28 0.371 0.79 0.648
+2600 truth errors W H area perimeter Hausdorff fit 0.414 0.355 100.373 0.825 0.642 0.367
+2600 truth errors W H area perimeter Hausdorff fit 0.403 0.239 122.17 0.731 0.72 0.359
+3600 truth errors W H area perimeter Hausdorff fit 0.418 0.404 581.959 0.871 0.923 0.322
+3600 truth errors W H area perimeter Hausdorff fit 0.65 0.527 174.862 1.978 0.79 0.692
+3600 truth errors W H area perimeter Hausdorff fit 0.469 0.306 219.799 1.605 0.657 0.413
+3600 truth errors W H area perimeter Hausdorff fit 0.347 0.407 106.586 0.82 0.512 0.364
+3600 truth errors W H area perimeter Hausdorff fit 0.367 0.25 175.631 0.706 0.642 0.359
+known distorted lens corrected max mm 0.2854926701932055
