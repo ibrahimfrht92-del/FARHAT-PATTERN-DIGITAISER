@@ -1,3 +1,4 @@
+param([string]$BaselineInstaller)
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $version = (Get-Content VERSION -Raw).Trim()
@@ -51,6 +52,50 @@ try {
         throw 'Uninstallation failed or the per-user database was not preserved'
     }
     Write-Output 'PASS Windows x64 installation, bundled runtime, loopback startup, sample processing, 1500 mm board, uninstallation and library retention'
+    if ($BaselineInstaller) {
+        # Reuse the isolated application directory, but build a fresh V1.2.0 library.
+        $env:LOCALAPPDATA = Join-Path $testRoot 'UpgradeAppData'
+        New-Item -ItemType Directory -Path $env:LOCALAPPDATA | Out-Null
+        $arg = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$target`""
+        $baseline = Start-Process -FilePath (Resolve-Path $BaselineInstaller).Path -ArgumentList $arg -PassThru -Wait
+        if ($baseline.ExitCode) { throw 'Baseline V1.2.0 install failed' }
+        function Wait-Version($expected) {
+            for ($i = 0; $i -lt 40; $i++) {
+                try {
+                    if ((Invoke-RestMethod "$url/desktop-info" -TimeoutSec 2).version -eq $expected) { return }
+                } catch {}
+                Start-Sleep -Milliseconds 400
+            }
+            throw "Version $expected did not start"
+        }
+        $process = Start-Process -FilePath $exe -ArgumentList '--serve-only' -WorkingDirectory $testRoot -PassThru
+        Wait-Version '1.2.0'
+        $job = (Invoke-RestMethod "$url/upload" -Method Post -InFile $sample -ContentType 'image/png' -Headers $headers -TimeoutSec 20).job
+        for ($i = 0; $i -lt 90; $i++) {
+            $old = (Invoke-RestMethod "$url/jobs" -TimeoutSec 5).$job
+            if ($old.state -in 'done', 'error') { break }
+            Start-Sleep -Milliseconds 500
+        }
+        if ($old.state -ne 'done' -or $old.ids.Count -ne 5) { throw 'Baseline sample did not produce five patterns' }
+        $oldId = $old.ids[0]
+        Stop-Process -Id $process.Id
+        $process.WaitForExit()
+        $oldDb = Join-Path $env:LOCALAPPDATA 'Farahat Pattern Digitizer\library\library.db'
+        $before = (Get-FileHash $oldDb -Algorithm SHA256).Hash
+        $upgrade = Start-Process -FilePath $setup -ArgumentList $arg -PassThru -Wait
+        if ($upgrade.ExitCode -or (Get-FileHash $oldDb -Algorithm SHA256).Hash -ne $before) {
+            throw 'Upgrade failed or changed the existing database'
+        }
+        $process = Start-Process -FilePath $exe -ArgumentList '--serve-only' -WorkingDirectory $testRoot -PassThru
+        Wait-Version $version
+        $item = Invoke-RestMethod "$url/api/get" -Method Post -Headers @{'X-Farahat'='1'} -ContentType 'application/json' -Body (@{id=$oldId} | ConvertTo-Json)
+        if ($item.id -ne $oldId -or $item.version -ne 1 -or !$item.source) { throw 'Existing source pattern did not reopen after upgrade' }
+        Write-Output 'PASS Windows x64 V1.2.0 upgrade kept the populated database byte for byte and reopened an original pattern'
+        Stop-Process -Id $process.Id
+        $process.WaitForExit()
+        $uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
+        if ($uninstall.ExitCode -or (Test-Path $exe) -or !(Test-Path $oldDb)) { throw 'Upgrade uninstall did not preserve the old library' }
+    }
 } finally {
     if ($process -and !$process.HasExited) { Stop-Process -Id $process.Id }
     if (Test-Path $log) { Get-Content $log }

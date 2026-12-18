@@ -47,12 +47,16 @@ jobs:
       - run: choco install innosetup --version=6.7.1 --no-progress -y
       - run: python -m pip install -r requirements.txt -r packaging/requirements-build.txt
       - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           New-Item -ItemType Directory -Force evidence/desktop-ci | Out-Null
           python -m unittest -v 2>&1 | Tee-Object evidence/desktop-ci/ci-tests.log
           if ($LASTEXITCODE) { throw "Test failure" }
           ./packaging/build-windows.ps1 2>&1 | Tee-Object evidence/desktop-ci/ci-build.log
-          ./packaging/smoke-windows.ps1 2>&1 | Tee-Object evidence/desktop-ci/ci-windows-smoke.log
+          gh release download v1.2.0 --pattern Farahat-Pattern-Digitizer-Setup-x64.exe --dir .build/baseline
+          if ($LASTEXITCODE) { throw "Could not download rollback installer for upgrade check" }
+          ./packaging/smoke-windows.ps1 -BaselineInstaller .build/baseline/Farahat-Pattern-Digitizer-Setup-x64.exe 2>&1 | Tee-Object evidence/desktop-ci/ci-windows-smoke.log
           $file = Get-Item releases/Farahat-Pattern-Digitizer-Setup-x64.exe
           $hash = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLower()
           "$hash  $($file.Name)" | Out-File releases/SHA256SUMS -Encoding ascii

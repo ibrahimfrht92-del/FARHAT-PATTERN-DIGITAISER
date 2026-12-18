@@ -2,15 +2,31 @@
 # Run as container root in the isolated Debian test image, with --network none.
 set -eu
 binary=/opt/farahat-pattern-digitizer/FarahatPatternDigitizer
-dpkg -i /inputs/farahat-pattern-digitizer_1.2.0_amd64.deb
+version=$(cat /inputs/VERSION)
+package=/inputs/farahat-pattern-digitizer_${version}_amd64.deb
 useradd -m farahattest
 install -d -o farahattest -g farahattest /output /output/user-data
+library=/output/user-data/farahat-pattern-digitizer/library/library.db
+baseline=/inputs/farahat-pattern-digitizer_1.2.0_amd64.deb
+run_smoke() {
+  runuser -u farahattest -- env XDG_DATA_HOME=/output/user-data python3 /inputs/smoke.py "$binary" /output --version "$1"
+}
+if [ -f "$baseline" ] && [ "$baseline" != "$package" ]; then
+  dpkg -i "$baseline"
+  run_smoke 1.2.0
+  previous=$(sha256sum "$library")
+  dpkg -i "$package"
+  test "$previous" = "$(sha256sum "$library")"
+  echo "Upgrade from V1.2.0 preserved the populated SQLite database byte for byte"
+else
+  dpkg -i "$package"
+fi
 desktop=/usr/share/applications/farahat-pattern-digitizer.desktop
 test -r "$desktop"
 test -r /usr/share/applications/farahat-restore.desktop
 grep -Fx "Exec=$binary" "$desktop"
 grep -Fx "Terminal=false" "$desktop"
-runuser -u farahattest -- env XDG_DATA_HOME=/output/user-data python3 /inputs/smoke.py "$binary" /output
+run_smoke "$version"
 # Use a test-only browser wrapper to work with nested container sandbox limits.
 install -d /test-bin
 cat >/test-bin/chromium <<'WRAPPER'
@@ -39,9 +55,8 @@ runuser -u farahattest -- env XDG_DATA_HOME=/output/user-data PATH="/test-bin:$P
     wait "$pid"
     echo "Closing the dedicated window stopped the backend"
   ' sh "$binary"
-library=/output/user-data/farahat-pattern-digitizer/library/library.db
 before=$(sha256sum "$library")
-dpkg -i /inputs/farahat-pattern-digitizer_1.2.0_amd64.deb
+dpkg -i "$package"
 test "$before" = "$(sha256sum "$library")"
 echo "Reinstallation preserved the SQLite database byte for byte"
 dpkg --purge farahat-pattern-digitizer
