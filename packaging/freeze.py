@@ -28,7 +28,7 @@ def main():
         "--copy-metadata=flask", "--copy-metadata=waitress", str(ROOT / "desktop.py"),
     ]
     if sys.platform == "win32":
-        options[0:0] = ["--windowed", "--icon=packaging/icon.ico"]
+        options[0:0] = ["--windowed", f"--icon={ROOT / 'packaging/icon.ico'}"]
     else:
         options[0:0] = ["--exclude-module=tkinter"]
     run(options)

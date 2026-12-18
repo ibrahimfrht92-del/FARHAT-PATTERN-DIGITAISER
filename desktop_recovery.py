@@ -1,4 +1,5 @@
 """Validate an exported library in isolation, then switch directories under the desktop lock."""
+from contextlib import closing
 import json
 from pathlib import Path
 import re
@@ -31,7 +32,7 @@ def resume_activation(home):
 
 
 def validate_library(directory):
-    with sqlite3.connect(f"{(directory / 'library.db').resolve().as_uri()}?mode=ro", uri=True) as db:
+    with closing(sqlite3.connect(f"{(directory / 'library.db').resolve().as_uri()}?mode=ro", uri=True)) as db:
         if db.execute("PRAGMA integrity_check").fetchone() != ("ok",):
             raise ValueError("The backup database is damaged. قاعدة بيانات النسخة تالفة.")
         if db.execute("PRAGMA user_version").fetchone()[0] not in (1, 2):
