@@ -131,6 +131,19 @@ def original(key):
 @app.post('/api/<action>')
 def api(action):
     d=request.get_json()
+    if action=='practice':
+        from cad_geometry import validate_entities, validate_path
+        # The practice editor uses the real geometry engine without reading or writing a library record.
+        paths=d['paths']
+        if not isinstance(paths,list) or not 1<=len(paths)<=64 or any(not isinstance(path,list) for path in paths):
+            raise ValueError('Invalid practice geometry / رسم تدريب غير صالح')
+        rings=[validate_path([{k:v for k,v in node.items() if k not in ('corner','parent')}
+                              if isinstance(node,dict) else node for node in path],True)
+               for path in paths]
+        validate_entities(d.get('construction',[]))
+        geometry=dict(origin='manual',paths=paths,rings=rings,offset=d.get('offset',0),
+                      edge_allowances=d.get('edge_allowances',[]))
+        return dict(rings=rings,metrics=evaluate(geometry))
     if action=='manual': return db.get(db.create_manual(d['nodes'],d['name'])['id'])
     if action=='confirm': return db.confirm(d['id'],d['total'],d['separate'])
     if action=='cancel':

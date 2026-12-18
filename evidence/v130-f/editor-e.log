@@ -1,0 +1,11 @@
+Task queue depth is 1
+Task queue depth is 2
+Task queue depth is 1
+Task queue depth is 2
+PASS invalid scratch contour remains unsaved; manual rectangle is exact and has no photo provenance
+PASS endpoint, vertex, midpoint, intersection, centre, nearest, adjustable radius/grid, ortho, Cartesian/relative/polar and angle
+PASS per-edge widths and outward direction, no cut change, undo/redo, stale-edge rejection and reopen
+PASS native U notch, circular hole, alignment mark, rejected outside cuts and DXF layer readback
+Task queue depth is 1
+Task queue depth is 2
+PASS mirrored duplicate keeps its guides and original stays reviewed; Arabic RTL precision and upholstery

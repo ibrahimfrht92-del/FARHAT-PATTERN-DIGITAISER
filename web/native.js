@@ -49,12 +49,12 @@ function pathD(n,q){
 const ringVisible=i=>$(i?'hole':'cut').checked
 function nativeMarkup(a,z,line){
  let edges='',nodes=''
- const knob=(x,y,i,j,key,color)=>`<circle cx="${x}" cy="${y}" r="${z*(key==='p'?4:5)}" fill="${color}" stroke="#07121c" stroke-width="${z}" data-ring="${i}" data-node="${j}" data-key="${key}"/>`
+ const knob=(x,y,i,j,key,color)=>`<circle class="cad-native-handle" cx="${x}" cy="${y}" r="${z*(key==='p'?4:5)}" fill="${color}" stroke="#07121c" stroke-width="1" vector-effect="non-scaling-stroke" data-ring="${i}" data-node="${j}" data-key="${key}"/>`
  a.paths.forEach((r,i)=>{
   if(!ringVisible(i))return
   r.forEach((n,j)=>{
    const q=r[(j+1)%r.length].p,d='M'+n.p+pathD(n,q)
-   edges+=`<path d="${d}" fill="none" stroke="${selection.has(i+'/'+j)?'#fff0bf':i?'#83caff':'#12d5b1'}" stroke-width="${2*z}"/><path d="${d}" fill="none" stroke="transparent" stroke-width="${12*z}" data-ring="${i}" data-seg="${j}" data-selected="${selection.has(i+'/'+j)}"/>`
+   edges+=`<path d="${d}" fill="none" stroke="${selection.has(i+'/'+j)?'#fff0bf':i?'#83caff':'#12d5b1'}" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="transparent" stroke-width="12" vector-effect="non-scaling-stroke" data-ring="${i}" data-seg="${j}" data-selected="${selection.has(i+'/'+j)}"/>`
    if(mode==='move'&&n.c){
     nodes+=line([n.p,n.c,n.d,...(n.e?[n.e]:[]),q],'#d68aff',false,'pointer-events="none"')
     for(let key of ['c','d','e'])if(n[key])nodes+=knob(...n[key],i,j,key,'#d68aff')

@@ -32,10 +32,8 @@ function openPart(a){
 function editor(){
  if(!part)return go('library')
  const a=part
- shell(`<div class="studio ${a.scratch?'scratch':''} ${a.origin==='manual'?'manual':''}"><div id="tools">${[
- ['move','Move nodes','تحريك'],['pan','Pan','سحب'],['curve','Select segment then place Bézier control','اختر ضلعاً ثم ضع نقطة التحكم'],['add','Insert node','إدراج'],['delete','Delete node','حذف'],['split','Split at midpoint','تقسيم من الوسط'],['join','Join split halves','دمج نصفين'],['arc','Arc • edge then sagitta','قوس • الضلع ثم الارتفاع'],['length','Length and radius','الطول ونصف القطر'],['vcut','V-cut • edge then tip','شق V • الضلع ثم الرأس'],['ucut','U-cut • edge then deepest point','شق U • الضلع ثم القاع'],
- ['CIRCLE_HOLE','Circular hole','فتحة دائرية'],['ANGLE','Three-point angle','زاوية بثلاث نقاط'],['ALIGN','Alignment mark','علامة محاذاة'],['measure','Measure','قياس'],['HOLE','Cutout','فتحة'],['STITCH','Stitch','خياطة'],['NOTCH','Reference notch','علامة شق مرجعية'],['GRAIN','Direction','اتجاه']
- ].map(([k,en,ar])=>`<button data-tool="${k}" title="${L(en,ar)}" aria-label="${L(en,ar)}" aria-pressed="false" onclick="tool('${k}')">${cadIcon(k)}</button>`).join('')}
+ shell(`<div class="studio ${a.scratch?'scratch':''} ${a.origin==='manual'?'manual':''}"><div id="tools">${Object.entries(toolGuide)
+ .map(([k,[en,ar]])=>`<button data-tool="${k}" title="${L(en,ar)}" aria-label="${L(en,ar)}" aria-pressed="false" onclick="tool('${k}')">${cadIcon(k)}</button>`).join('')}
  <hr><button onclick="historyStep(undo,redo)" title="${L('Undo','تراجع')}" aria-label="${L('Undo','تراجع')}">↶</button><button onclick="historyStep(redo,undo)" title="${L('Redo','إعادة')}" aria-label="${L('Redo','إعادة')}">↷</button><button onclick="fitView()" title="${L('Fit pattern','احتواء الباترون')}" aria-label="${L('Fit pattern','احتواء الباترون')}">⊡</button><button onclick="fitView(true)" title="${L('Fit board','احتواء اللوحة')}" aria-label="${L('Fit board','احتواء اللوحة')}">⛶</button></div>
  <section class="draft" aria-label="${L('Drawing workspace','مساحة الرسم')}">
  <svg id="cad" tabindex="0" xmlns="http://www.w3.org/2000/svg"><g id="cad-scene"></g><g id="cad-preview" pointer-events="none"></g></svg>
@@ -43,8 +41,10 @@ function editor(){
  <button id="cad-cancel" onclick="cancelDrawing(true)">${L('Cancel operation','إلغاء العملية')}</button>
  <button onclick="closeCadContext();fitView()">${L('Fit pattern','احتواء الباترون')}</button></div>
  <output id="coords"></output></section>
- <aside><input id="name" aria-label="${L('Pattern name','اسم الباترون')}" value="${esc(a.name)}">
+ <aside>${a.practice?`<div class="practice-banner"><strong>${L('Practice · temporary','تدريب مؤقت')}</strong> <button onclick="startPractice()">${L('Reset','إعادة الضبط')}</button></div>`:''}
+ <input id="name" aria-label="${L('Pattern name','اسم الباترون')}" value="${esc(a.name)}">
  <div id="metrics"></div><p id="hint" role="status"></p>
+ <details><summary>${L('Active tool help','مساعدة الأداة النشطة')}</summary><p id="active-tool-help"></p>${editorKeys()}</details>
  ${cadPanel()}${precisionPanel()}<div id="existing-options">
  ${upholsteryPanel()}
  <button id="close-hole" onclick="finishHole()" hidden>${L('Close cutout','إغلاق الفتحة')}</button>
@@ -56,7 +56,7 @@ function editor(){
  <h4>${L('LAYERS','الطبقات')}</h4>
  ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['ALIGN','Alignment marks','علامات المحاذاة'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق'],['nodeSnap','Snap to nodes','محاذاة نقاط'],['snap','Snap 1 mm','محاذاة ١ مم']].map(([k,e,r])=>`<label class="${['extracted','raw'].includes(k)?'photo-layer':''}"><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
  <label class="photo-layer">${L('Image','الصورة')}<input type="range" id="alpha" oninput="paint()" value="68"></label>
- <button class="primary" onclick="go('quality')">${L('Inspect geometry','فحص الشكل')} →</button></div><small id="saved" role="status"></small></aside></div>`)
+ ${a.practice?'':`<button class="primary" onclick="go('quality')">${L('Inspect geometry','فحص الشكل')} →</button>`}</div><small id="saved" role="status"></small></aside></div>`)
  $('name').addEventListener('change',event=>{
   const name=event.target.value
   if(part.scratch)part.name=name
@@ -84,11 +84,16 @@ function fitView(all=false){
  view=all?[0,0,1500,1500]:[x-40,y-40,u-x+80,v-y+80];paint()
 }
 const svgScale=()=>Math.max(view[2]/svg.clientWidth,view[3]/svg.clientHeight)
+function updateViewport(){
+ svg.setAttribute('viewBox',view.join(' '))
+ const scale=svgScale()
+ svg.style.setProperty('--cad-mm-per-pixel',scale+'px')
+ return scale
+}
 function paint(redrawPreview=true){
  if(!$('cad'))return
- const a=part,m=a.metrics,b=a.calibration?.board,z=svgScale()
- svg.setAttribute('viewBox',view.join(' '))
- const line=(p,c,closed=true,props='')=>`<${closed?'polygon':'polyline'} points="${p.join(' ')}" fill="none" stroke="${c}" stroke-width="${2*z}" ${props}/>`
+ const a=part,m=a.metrics,b=a.calibration?.board,z=updateViewport()
+ const line=(p,c,closed=true,props='')=>`<${closed?'polygon':'polyline'} points="${p.join(' ')}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke" ${props}/>`
  let html=b?`<image href="/image/${a.job}" width="${b.width}" height="${b.height}" preserveAspectRatio="none" opacity="${$('alpha').value/100}"/>`:''
  if($('extracted').checked)for(let p of a.extracted||a.raw||[])html+=line(p,'#fceb63')
  if($('raw').checked)for(let p of a.raw||[])html+=line(p,'#ffac57')
@@ -98,7 +103,7 @@ function paint(redrawPreview=true){
  }
  for(let [k,p] of a.lines)if($(k).checked)html+=line(p,'#9e8aff',false)
  html+=nativeMarkup(a,z,line)+constructionMarkup()
- if(m.outside) for(let [x,y] of m.outside)html+=`<circle cx="${x}" cy="${y}" r="${6*z}" fill="none" stroke="#ff4234" stroke-width="${2*z}" pointer-events="none"/>`
+ if(m.outside) for(let [x,y] of m.outside)html+=`<circle class="cad-deviation" cx="${x}" cy="${y}" r="${6*z}" fill="none" stroke="#ff4234" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`
  $('cad-scene').innerHTML=html
  if(redrawPreview)paintPreview(previewPoint)
  $('metrics').innerHTML=stats(m)
@@ -130,6 +135,7 @@ function updateHint(){
  const title=document.querySelector('[data-tool].on')?.title||''
  $('hint').textContent=editorMessage||[title,next].filter(Boolean).join(' · ')
  $('close-hole').hidden=mode!=='HOLE'
+ renderToolHelp()
 }
 function refreshCoordinates(point){
  $('coords').textContent=(point?point.map(v=>v.toFixed(2)).join(' , ')+' mm  •  ':'mm  •  ')+
@@ -254,10 +260,11 @@ function save(before,accepted){
  $('saved').textContent=L('Checking…','جاري الفحص')
  chain=chain.then(async()=>{
   try{
-   const result=await api('save',payload)
+   const result=await api(current.practice?'practice':'save',payload)
+   if(current.practice)result.version=before.version+1
    Object.assign(current,result)
    accepted()
-   if($('saved'))$('saved').textContent=L('Saved','محفوظ')+' · v'+result.version
+   if($('saved'))$('saved').textContent=current.practice?L('Practice edit · temporary','تعديل تدريب مؤقت'):L('Saved','محفوظ')+' · v'+result.version
   }catch(error){
    part=before
    selection.clear()
@@ -393,7 +400,8 @@ function bind(){
   const [x,y]=rawPoint(e),scale=e.deltaY>0?1.2:1/1.2
   if(view[2]*scale<1||view[2]*scale>6000)return
   view=[x+(view[0]-x)*scale,y+(view[1]-y)*scale,view[2]*scale,view[3]*scale]
-  paint()
+  updateViewport()
+  paintPreview(previewPoint)
   refreshCoordinates([x,y])
  }
  svg.oncontextmenu=e=>{
@@ -487,6 +495,11 @@ function bind(){
   if(e.pointerId===drag?.pointer)cancelDrawing(true)
  }
 }
+window.addEventListener('resize',()=>{
+ if(page!=='editor'||!svg?.isConnected)return
+ updateViewport()
+ paintPreview(previewPoint)
+})
 window.addEventListener('keydown',e=>{
  if(page!=='editor'||!$('cad')||e.isComposing)return
  if(e.key==='Escape'){

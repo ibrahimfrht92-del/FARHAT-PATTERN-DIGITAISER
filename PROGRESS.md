@@ -23,3 +23,7 @@ Final working-tree run on Debian 13 passed all 43 tests. Chromium passed review,
 
 ## V1.2.0 desktop packaging
 Preserved V1.1.1 under the annotated v1.1.1 tag, ZIP and Git bundle. Added native build scripts, desktop lifecycle, per-user recovery, menu launchers, localized first-run guide, icon and packaging evidence. Original 43 tests passed and the four pinned numerical acceptance results match V1.1.1 exactly. Platform evidence and release status are in docs/desktop-acceptance.md.
+
+## V1.3.0 · Phase F
+
+Added optional workshop labels to existing revision metadata, a paginated local library with combined filters, duplicate hints and a selection retained for batch export. Added bilingual editor help and a temporary practice workspace tested against an unchanged customer database. Wheel zoom preserves scene nodes. See [Phase F](docs/editor-f.md) for executed test evidence, benchmark scope and pending checks. Next is Phase G acceptance, including target OS and larger workload verification. V1.2.0 is preserved and physical validation remains pending.

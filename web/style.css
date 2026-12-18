@@ -94,6 +94,9 @@ output{position:absolute;bottom:3px;left:5px;color:white;background:#111c;paddin
 .cad-construction-hit{fill:none;stroke:transparent;stroke-width:12;vector-effect:non-scaling-stroke}
 .cad-construction-hit:hover{stroke:#efb4ff;stroke-width:3}
 .cad-construction-handle{fill:#f7bcff;stroke:#19202a;vector-effect:non-scaling-stroke}
+.cad-construction-handle,.cad-native-handle[data-key=p]{r:calc(4 * var(--cad-mm-per-pixel))}
+.cad-native-handle:not([data-key=p]){r:calc(5 * var(--cad-mm-per-pixel))}
+.cad-deviation{r:calc(6 * var(--cad-mm-per-pixel))}
 .scratch #existing-options,.scratch #tools [data-tool]:not([data-tool=pan]){display:none}
 
 .manual #raw-controls,.manual .photo-layer{display:none}
@@ -102,3 +105,9 @@ output{position:absolute;bottom:3px;left:5px;color:white;background:#111c;paddin
 #precision-panel,#upholstery-panel{margin-block:8px}
 #precision-panel label:has(input[type=checkbox]){justify-content:flex-start}
 #cad-preview .snap-candidate{fill:none;stroke:#86ffd9;stroke-dasharray:none}
+.catalog-facets{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0 12px;margin-block:8px}
+.catalog-facets select{width:100%}
+.catalog-options #search{max-width:100%;width:290px}
+.duplicate-hint,.practice-banner{color:var(--warning,#db9b51)}
+.tool-help summary svg{vertical-align:middle;margin-inline-end:8px}
+.tool-help details{margin-block:8px}
