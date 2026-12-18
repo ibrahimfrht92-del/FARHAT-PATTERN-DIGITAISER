@@ -3,6 +3,7 @@ test_native (test_accuracy.Accuracy.test_native) ... ok
 test_zero_and_fallback (test_accuracy.Accuracy.test_zero_and_fallback) ... ok
 test_camera (test_accuracy.Calibration.test_camera) ... ok
 test_map (test_accuracy.Calibration.test_map) ... ok
+test_deleted_hole (test_accuracy.Deviations.test_deleted_hole) ... ok
 test_arc_cubic_hole (test_accuracy.Exports.test_arc_cubic_hole) ... ok
 test_evidence (test_accuracy.Gate.test_evidence) ... ok
 test_low_resolution_is_flagged (test_accuracy.Gate.test_low_resolution_is_flagged) ... ok
@@ -14,6 +15,7 @@ test_long_piece (test_candidates.Candidates.test_long_piece) ... ok
 test_marker (test_candidates.Candidates.test_marker) ... ok
 test_small (test_candidates.Candidates.test_small) ... ok
 test_touch_overlap (test_candidates.Candidates.test_touch_overlap) ... ok
+test_new_layout (test_candidates.Proposal.test_new_layout) ... ok
 test_repair (test_candidates.Stability.test_repair) ... ok
 test_stress (test_candidates.Stability.test_stress) ... ok
 test_bad (test_engine.Engine.test_bad) ... ok
@@ -24,17 +26,27 @@ test_displaced_control (test_engine.Engine.test_displaced_control) ... ok
 test_export (test_engine.Engine.test_export) ... ok
 test_known_lens (test_engine.Engine.test_known_lens) ... ok
 test_physical_pages (test_print.Print.test_physical_pages) ... ok
+test_invalidating_native_edits (test_workflow.Workflow.test_invalidating_native_edits) ... ok
 test_legacy_and_invalidation (test_workflow.Workflow.test_legacy_and_invalidation) ... ok
 test_phone (test_workflow.Workflow.test_phone) ... ok
 test_security (test_workflow.Workflow.test_security) ... ok
 
 ----------------------------------------------------------------------
-Ran 29 tests in 20.001s
+Ran 32 tests in 22.368s
 
 OK
-area-sampled 3600 {'width': 0.12515016204315543, 'height': 0.2146605050047583, 'area': 229.6424660027842, 'perimeter': 0.8382464943802006, 'area_fraction': 0.0013773680551488, 'boundary': 0.5161097363536471, 'fit': 0.6717281038187524, 'hole': 0.3877904534511641, 'corner': 0.44433584137876214, 'notch': 0.4195430058990885} {'A': 9, 'C': 6, 'B': 3, 'L': 23}
+area-sampled 3600 {'width': 0.12515016204315543, 'height': 0.2146605050047583, 'area': 229.6424660027842, 'perimeter': 0.8382464943802006, 'area_fraction': 0.0013773680551488, 'boundary': 0.5161097363536471, 'fit': 0.6717281038187524, 'hole': 0.3877904534511641, 'corner': 0.44433584137876214, 'notch': 0.4195430058990885} {'A': 9, 'C': 5, 'B': 3, 'L': 18}
 area-sampled 4800 {'width': 0.15452028385925587, 'height': 0.1987858210053446, 'area': 209.60662449410302, 'perimeter': 0.9030508714281495, 'area_fraction': 0.0013377671650464868, 'boundary': 0.6458339724352583, 'fit': 0.7477387110897913, 'hole': 0.4135005267710465, 'corner': 0.4683153384362049, 'notch': 0.4002635326085574} {'B': 4, 'A': 10, 'C': 2, 'L': 18}
+DXF arc and cubic readback sampled mm 0.014655904971359608
 low sampling out of budget ['boundary', 'notch', 'corner'] {'width': 0.6417042361183576, 'height': 0.4324868474235757, 'area': 607.4353315464687, 'perimeter': 1.4065695492233772, 'area_fraction': 0.0032929157962369796, 'boundary': 1.0091609301870375, 'fit': 0.8121239967690556, 'hole': 0.3400845269454296, 'corner': 1.0091609301870375, 'notch': 1.0091609301870375}
+proposal 2600 0 12 max 0.33193692066362385
+proposal 2600 90 12 max 0.3317471058474228
+proposal 2600 180 12 max 0.3319369206634031
+proposal 2600 270 12 max 0.3319369206647473
+proposal 3600 0 12 max 0.18025082166699855
+proposal 3600 90 12 max 0.18082332471318457
+proposal 3600 180 12 max 0.18082332632937803
+proposal 3600 270 12 max 0.18074889514078898
 controlled repairs []
 controlled repairs []
 controlled repairs []
@@ -53,3 +65,4 @@ corrected max 0.4380767924894296
 3600 truth errors W H area perimeter Hausdorff fit 0.347 0.407 106.586 0.82 0.512 0.364
 3600 truth errors W H area perimeter Hausdorff fit 0.367 0.25 175.631 0.706 0.642 0.359
 known distorted lens corrected max mm 0.2854926701932055
+Full-size PDF rasterized ruler mm 100.0

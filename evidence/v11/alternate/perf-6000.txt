@@ -11,15 +11,15 @@
   "markers": 12,
   "parts": 5,
   "seconds": {
-    "decode": 0.3877952009997898,
-    "inspect": 0.19823894299952372,
-    "calibration_rectification": 0.19465152299926558,
-    "extract_fit": 1.300090980999812,
-    "measure_compare": 0.16113255500022206,
-    "export_dxf": 0.2116637239996635
+    "decode": 0.20203616600065288,
+    "inspect": 0.23983609300012176,
+    "calibration_rectification": 0.23595273699993413,
+    "extract_fit": 1.2791300320004666,
+    "measure_compare": 0.1557721280005353,
+    "export_dxf": 0.19868696100002126
   },
-  "total": 2.4535729269982767,
-  "peak_KiB": 565732,
+  "total": 2.311414117001732,
+  "peak_KiB": 565736,
   "worst": {
     "width": 0.3093652681837966,
     "height": 0.244964599609375,

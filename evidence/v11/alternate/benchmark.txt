@@ -1,13 +1,13 @@
 Linux-6.18.64-x86_64-with-glibc2.41 3.12.14 4.12.0
-decode 0.0719 s
+decode 0.0575 s
 (3000, 3000)
-rectify 0.0896 s
-segment + fit 0.9749 s
-evaluate 0.1613 s
-total before export 1.3567
-5 svg 0.1672 s
-5 dxf 0.2326 s
-5 pdf 0.1737 s
-5 json 0.1729 s
-5 png 0.2974 s
-peak RSS KiB 159228
+rectify 0.0585 s
+segment + fit 0.9171 s
+evaluate 0.1351 s
+total before export 1.214
+5 svg 0.1542 s
+5 dxf 0.2226 s
+5 pdf 0.1652 s
+5 json 0.1663 s
+5 png 0.2772 s
+peak RSS KiB 158300

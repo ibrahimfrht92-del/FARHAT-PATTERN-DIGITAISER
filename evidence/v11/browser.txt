@@ -1,4 +1,5 @@
 Task queue depth is 1
+Task queue depth is 1
 PASS native curve split, exact join, undo, redo, handle drag and reload
 PASS phone viewport transfer and processing
 JS errors []

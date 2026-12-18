@@ -23,3 +23,7 @@ class Print(unittest.TestCase):
                         from numpy import where
                         xx=where(image[400]<230)[0]
                         self.assertAlmostEqual((xx.max()-xx.min())/2,1250,delta=1)
+                        rule=where(image[1022:1029].min(axis=0)<230)[0]
+                        length=(rule.max()-rule.min())/2
+                        print('Full-size PDF rasterized ruler mm',length)
+                        self.assertAlmostEqual(length,100,delta=1)
