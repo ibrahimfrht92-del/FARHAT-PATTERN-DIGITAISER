@@ -11,7 +11,7 @@ function precisionPanel(){
  ${Object.entries(snapLabels).filter(([k])=>!['grid','ortho','guide'].includes(k))
  .map(([k,labels])=>`<option value="${k}">${L(...labels)}</option>`).join('')}</select></label>
  <label>${L('Snap radius (px)','نطاق المحاذاة (بكسل)')}<input id="precision-radius" type="number" min="2" max="30" value="8"></label>
- <label>${L('Grid step (mm)','خطوة الشبكة (مم)')}<input id="precision-grid" type="number" min=".01" max="1000" step="any" value="1"></label>
+ <label>${L('Grid step','خطوة الشبكة')+' ('+documentUnit()+')'}<input id="precision-grid" type="number" min=".01" max="1000" step="any" value="1"></label>
  <label><input type="checkbox" id="precision-ortho">${L('Horizontal / vertical','أفقي / عمودي')}</label>
  <form id="precision-form">
  <label>${L('Coordinate type','نوع الإحداثيات')}<select id="precision-system">

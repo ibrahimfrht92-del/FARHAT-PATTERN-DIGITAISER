@@ -36,7 +36,7 @@ async function switchAppLanguage(){
  language()
 }
 function theme(){document.body.className=localStorage.theme=document.body.className?'':'light'}
-function stats(m,unit='mm'){return `<h3 dir="ltr">${m.width.toFixed(2)} × ${m.height.toFixed(2)} ${unit}</h3><div dir="ltr" class="mono">${m.area.toFixed(1)} ${unit}² &nbsp; P ${m.perimeter.toFixed(2)} ${unit}<br>${L('Trace fit','انحراف التقريب')} ${m.hausdorff==null?L('unavailable','غير متاح'):'≈ '+m.hausdorff.toFixed(3)+' mm'}</div>`}
+function stats(m,unit='mm'){return `<h3 dir="ltr">${m.width.toFixed(2)} × ${m.height.toFixed(2)} ${unit}</h3><div dir="ltr" class="mono">${m.area.toFixed(1)} ${unit}² &nbsp; P ${m.perimeter.toFixed(2)} ${unit}<br>${L('Trace fit','انحراف التقريب')} ${m.hausdorff==null?L('unavailable','غير متاح'):'≈ '+m.hausdorff.toFixed(3)+' '+unit}</div>`}
 function thumb(a){
  let [x,y,u,v]=a.bounds
  return `<svg class="thumb" viewBox="${x-8} ${y-8} ${u-x+16} ${v-y+16}"><path d="${a.preview.map(p=>'M'+p.join(' ')+'Z').join(' ')}" fill-rule="evenodd" vector-effect="non-scaling-stroke"/></svg>`
@@ -161,7 +161,7 @@ async function quality(){
  <label><input type="checkbox" id="review" ${a.reviewed?'checked':''}>${L('I reviewed all edges and separation','راجعت الحدود وانفصال القطع')}</label>
  ${m.delta?`<p>Δ ${m.delta.map(x=>x.toFixed(3))} mm • MAE ${m.mae.toFixed(3)} • RMS ${m.rms.toFixed(3)}</p>`:''}
  ${featureReview(a)}
- ${evidenceForm(a)}
+ ${evidenceForm(a)}${pieceDisposition(a)}
  <h3>${L('Capture','التصوير')}</h3><p>${esc(c.profile?.name||L('No lens correction','دون تصحيح العدسة'))} • ${c.px_mm.toFixed(2)} px/mm<br>${L('Held-out RMS / max','جذر متوسط المربعات / الأقصى لنقاط الفحص')} ${c.check_rms.toFixed(3)} / ${c.check_max.toFixed(3)} mm</p>
  <details><summary>${L('Calibration data','بيانات المعايرة')}</summary><pre>${esc(JSON.stringify(c,null,2))}</pre></details>
  <button onclick="duplicatePattern()">${L('Duplicate','تكرار')}</button> <a href="/original/${a.id}">${L('Download original','تنزيل الأصل')}</a>
@@ -170,13 +170,24 @@ async function quality(){
  <label><input type="checkbox" id="archived" ${a.archived?'checked':''}>${L('Archive','أرشفة')}</label>
  <div class="row"><button class="primary" onclick="review()">${L('Save review','حفظ المراجعة')}</button>${btn('export')}</div></section></div>`)
 }
+function pieceDisposition(a){
+ const rejected=Boolean(a.meta?.extraction_rejected)
+ return `<button onclick="setPieceDisposition(${!rejected})">${rejected?
+ L('Restore rejected piece','استعادة القطعة المرفوضة'):L('Reject extracted piece','رفض القطعة المستخرجة')}</button>`
+}
+async function setPieceDisposition(reject){
+ const id=part.id
+ await api('piece-disposition',{id,reject})
+ part=await api('get',{id})
+ await quality()
+}
 function pixelQuality(){
  const a=part
  shell(`<section><h2>${esc(a.name)}</h2>${stats(a.metrics,'px')}
  <p>${L('Uncalibrated pixel draft. Production export requires calibration and review.','مسودة غير معايرة بالبكسل. يلزم المعايرة والمراجعة قبل تصدير القص.')}</p>
  <label>${L('Calibrate original image','عاير الصورة الأصلية')}<select id="draft-method">${methodOptions(['grid','manual','scale'])}</select></label>
  <button onclick="recalibrateDraft('${a.id}',$('draft-method').value)">${L('Start calibration','ابدأ المعايرة')}</button>
- <a href="/original/${a.id}">${L('Download original','تنزيل الأصل')}</a></section>`)
+ <a href="/original/${a.id}">${L('Download original','تنزيل الأصل')}</a>${pieceDisposition(a)}</section>`)
 }
 async function manualQuality(){
  const pattern=part,versions=await api('versions',{id:pattern.id})

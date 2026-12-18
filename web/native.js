@@ -124,7 +124,7 @@ function segmentClick(hit,p){
  if(mode==='length'){
   const m=part.metrics.segments?.[i]?.[k]
   if(!m&&n.k!=='L')return feedback(L('Curve length is unavailable until the boundary is saved.', 'طول المنحنى غير متاح حتى حفظ الحدود.'))
-  feedback(n.k+' • '+(m?.length??dist(n.p,q)).toFixed(4)+' mm'+(m?.radius?' • R '+m.radius.toFixed(4)+' mm • Ø '+(2*m.radius).toFixed(4)+' mm':''))
+  feedback(n.k+' • '+(m?.length??dist(n.p,q)).toFixed(4)+' '+documentUnit()+(m?.radius?' • R '+m.radius.toFixed(4)+' '+documentUnit()+' • Ø '+(2*m.radius).toFixed(4)+' '+documentUnit():''))
  }
  if(mode==='split')change(()=>splitSegment(r,k))
  if(mode==='add'){

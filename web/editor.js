@@ -58,7 +58,7 @@ function editor(){
  <h4>${L('LAYERS','الطبقات')}</h4>
  ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['ALIGN','Alignment marks','علامات المحاذاة'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق'],['nodeSnap','Snap to nodes','محاذاة نقاط'],['snap','Snap 1 mm','محاذاة ١ مم']].map(([k,e,r])=>`<label class="${['extracted','raw'].includes(k)?'photo-layer':''}"><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
  <label class="photo-layer">${L('Image','الصورة')}<input type="range" id="alpha" oninput="paint()" value="68"></label>
- ${a.practice?'':`<button class="primary" onclick="go('quality')">${L('Inspect geometry','فحص الشكل')} →</button>`}</div><small id="saved" role="status"></small></aside></div>`)
+ ${a.practice?'':`<button class="primary" onclick="go('quality')">${L('Inspect geometry','فحص الشكل')} →</button>`}</div><small id="saved" role="status"></small><small id="editor-review" role="status"></small></aside></div>`)
  $('name').addEventListener('change',event=>{
   const name=event.target.value
   if(part.scratch)part.name=name
@@ -110,7 +110,10 @@ function paint(redrawPreview=true){
  if(m.outside) for(let [x,y] of m.outside)html+=`<circle class="cad-deviation" cx="${x}" cy="${y}" r="${6*z}" fill="none" stroke="#ff4234" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`
  $('cad-scene').innerHTML=html
  if(redrawPreview)paintPreview(previewPoint)
- $('metrics').innerHTML=stats(m)
+ $('metrics').innerHTML=stats(m,documentUnit())
+ $('editor-review').textContent=documentUnit()==='px'?L('Pixel draft · production export blocked','مسودة بالبكسل · تصدير القص محجوب'):
+  a.practice?L('Practice geometry','هندسة تدريبية'):
+  a.reviewed?L('Contour reviewed','تمت مراجعة الحدود'):L('Contour review pending','مراجعة الحدود معلّقة')
  setConstructionStatus()
 }
 function closeCadContext(){
@@ -408,7 +411,8 @@ function bind(){
   e.preventDefault()
   if(drag||!e.deltaY)return
   const [x,y]=rawPoint(e),scale=e.deltaY>0?1.2:1/1.2
-  if(view[2]*scale<1||view[2]*scale>6000)return
+  const limit=Math.max(6000,4*(part.calibration?.board?.width||0))
+  if(view[2]*scale<1||view[2]*scale>limit)return
   view=[x+(view[0]-x)*scale,y+(view[1]-y)*scale,view[2]*scale,view[3]*scale]
   updateViewport()
   paintPreview(previewPoint)

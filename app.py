@@ -199,6 +199,13 @@ def api(action):
         if action=='fit' and not a.get('fine_features'):return fit(a['raw'],d['t'])
         model=reconstruct(a['raw'],d['t'],a.get('fine_features',[]))
         return model['rings'] if action=='fit' else model
+    if action=='piece-disposition':
+        piece=db.get(d['id'])
+        reject=d.get('reject')
+        if type(reject) is not bool or not piece.get('source'):
+            raise ValueError('Select an extracted piece / اختر قطعة مستخرجة')
+        return db.save(dict(id=piece['id'],expected_version=piece['version'],archived=reject,
+                            reviewed=False,physical={},meta=dict(piece['meta'],extraction_rejected=reject)))
     if action=='save': return db.save(d)
     if action=='list': return db.listing()
     if action=='versions': return db.versions(d['id'])
@@ -270,6 +277,8 @@ def download(fmt):
     def single(k):
         a=db.get(k)
         calibration=a.get('calibration') or {}
+        if a.get('meta',{}).get('extraction_rejected'):
+            raise ValueError('Restore the rejected piece before export / استعد القطعة المرفوضة قبل التصدير')
         if calibration.get('units')=='px':
             if fmt!='json':
                 raise ValueError('Calibrate this pixel draft before production export / عاير المسودة قبل تصدير القص')

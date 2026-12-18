@@ -88,9 +88,33 @@ def scenario(page):
         assert page.request.get('http://127.0.0.1:18731/export/json?id='+draft['id']).json()['units']=='px'
         save_screen(page,'D-free-draft-en.png')
         page.locator('nav').get_by_role('button',name='Quality inspection').click()
+        page.get_by_role('button',name='Reject extracted piece').click()
+        page.get_by_role('button',name='Restore rejected piece').wait_for()
+        assert page.request.get('http://127.0.0.1:18731/export/json?id='+draft['id']).status==400
+        page.get_by_role('button',name='Restore rejected piece').click()
+        page.get_by_role('button',name='Reject extracted piece').wait_for()
         page.get_by_role('button',name='Start calibration').click()
         page.get_by_role('button',name='Place calibration references').first.wait_for()
-        print('PASS pixel draft has pixel rulers and JSON and rejects full-scale export; original can be recalibrated')
+        print('PASS pixel draft in px, reject/restore, export gate and recalibration from original')
+        page.locator('nav').get_by_role('button',name='New digitization').click()
+        page.locator('#import-method').select_option('free')
+        page.locator('#import-trace').select_option('manual')
+        page.locator('#files').set_input_files(str(path))
+        page.locator('#queue > section').first.get_by_role('button',name='Trace outline in pixels').click()
+        page.locator('#cad').wait_for()
+        for x,y in [(125,120),(650,120),(550,450),(150,460)]:
+            point(page,'#cad',x,y)
+        page.get_by_role('button',name='Finish drawing',exact=True).click()
+        page.locator('#cad-visible').wait_for(state='attached')
+        traced=page.evaluate('()=>part')
+        assert traced['calibration']['units']=='px' and traced['source']==draft['source']
+        page.get_by_role('button',name='العربية',exact=True).click()
+        page.locator('nav').get_by_role('button',name='مكتبة الباترونات').click()
+        page.get_by_role('button',name=traced['name'],exact=False).click()
+        assert page.locator('html').get_attribute('dir')=='rtl'
+        page.locator('#editor-review').filter(has_text='مسودة بالبكسل').wait_for()
+        save_screen(page,'E-pixel-review-ar.png')
+        print('PASS manual silhouette traced with clicks, saved from original and reopened in Arabic')
 
 
 if __name__=='__main__':

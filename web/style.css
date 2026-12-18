@@ -131,3 +131,7 @@ output{position:absolute;bottom:3px;left:5px;color:white;background:#111c;paddin
 .ref-table{border-collapse:collapse;width:min(560px,100%);margin-block:12px}
 .ref-table td,.ref-table th{border-bottom:1px solid var(--line);padding:4px}
 .ref-table input{width:100%}
+#editor-review{display:block;margin-top:4px}
+#cad [data-seg]:hover,#cad [data-cad-segment]:not([data-cad-key]):hover{stroke:var(--accent);stroke-opacity:.45;cursor:crosshair}
+#cad-preview path,#cad-preview polyline{stroke-dasharray:5 4}
+#hint{min-height:2.2em}

@@ -220,7 +220,8 @@ function modifyConstruction(action){
   return change(()=>part.construction=part.construction.filter(e=>e.id!==entity.id))
  }
  const dx=$('cad-dx').valueAsNumber,dy=$('cad-dy').valueAsNumber,angle=$('cad-angle').valueAsNumber*Math.PI/180
- if(![dx,dy,angle].every(Number.isFinite))return feedback(L('Enter finite numeric values.','أدخل قيماً رقمية صالحة.'))
+ if((['move','duplicate'].includes(action)&&![dx,dy].every(Number.isFinite))||
+    (action==='rotate'&&!Number.isFinite(angle)))return feedback(L('Enter finite numeric values.','أدخل قيماً رقمية صالحة.'))
  cancelDrawing()
  change(()=>{
   if(action==='duplicate'){
