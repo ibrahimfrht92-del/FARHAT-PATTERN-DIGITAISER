@@ -1,6 +1,6 @@
 import sqlite3,json,os,uuid,zipfile,time,threading
 from pathlib import Path
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from calibration import default,corners
 from geometry import evaluate,polygon
 root=Path(os.environ.get('FARAHAT_DATA','storage')).resolve()
@@ -121,7 +121,7 @@ def restore(path,destination):
         for f in z.infolist():
             if not re.fullmatch(r'library\.db|[a-f0-9]{64}\.photo|[a-f0-9]{32}(-undistorted)?\.png',f.filename): raise ValueError('Unsafe path')
             z.extract(f,dest)
-    with sqlite3.connect(dest/'library.db') as c:
+    with closing(sqlite3.connect(dest/'library.db')) as c:
         if c.execute('pragma integrity_check').fetchone()!=('ok',): raise ValueError('Database')
         for data, in c.execute('SELECT value FROM original'):
             a=json.loads(data)
