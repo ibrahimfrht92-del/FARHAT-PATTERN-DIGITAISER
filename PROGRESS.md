@@ -27,3 +27,7 @@ Preserved V1.1.1 under the annotated v1.1.1 tag, ZIP and Git bundle. Added nativ
 ## V1.3.0 · Phase F
 
 Added optional workshop labels to existing revision metadata, a paginated local library with combined filters, duplicate hints and a selection retained for batch export. Added bilingual editor help and a temporary practice workspace tested against an unchanged customer database. Wheel zoom preserves scene nodes. See [Phase F](docs/editor-f.md) for executed test evidence, benchmark scope and pending checks. Next is Phase G acceptance, including target OS and larger workload verification. V1.2.0 is preserved and physical validation remains pending.
+
+## V1.3.0 · Phases G and H candidate
+
+Executed the 43-test Linux baseline, numerical comparison with V1.2.0, browser and mobile smoke, Phase B/C–F browser suites and legacy backup restoration. Prepared both native installers and exercised clean installation and upgrade from the V1.2.0 installers in CI. Captured 84 bilingual screenshots from the frozen application. See [desktop acceptance](docs/desktop-v130-acceptance.md). Owner-machine verification on Windows 10 and Mint XFCE and the physical protocol remain outstanding. The V1.2.0 tag and main branch remain on the existing rollback commit.

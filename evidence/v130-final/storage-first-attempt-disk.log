@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/workspace/farahat-pattern-digitizer/tests/audit/phase_d_storage.py", line 99, in <module>
+    with TemporaryDirectory(prefix='phase-d-',dir=Path('.build').resolve()) as temporary:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/tempfile.py", line 886, in __init__
+    self.name = mkdtemp(suffix, prefix, dir)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/tempfile.py", line 384, in mkdtemp
+    _os.mkdir(file, 0o700)
+OSError: [Errno 28] No space left on device: '/workspace/farahat-pattern-digitizer/.build/phase-d-h3rajzxw'

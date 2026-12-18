@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/workspace/farahat-pattern-digitizer/packaging/capture_catalog.py", line 162, in <module>
+    main()
+  File "/workspace/farahat-pattern-digitizer/packaging/capture_catalog.py", line 140, in main
+    Catalog(page,output,locale,manifest).run(url)
+  File "/workspace/farahat-pattern-digitizer/packaging/capture_catalog.py", line 63, in run
+    assert upload.value.ok,upload.value.text()
+           ^^^^^^^^^^^^^^^
+AssertionError: Queue or disk full

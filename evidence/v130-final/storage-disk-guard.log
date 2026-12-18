@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "<string>", line 9, in <module>
+TypeError: 'NoneType' object is not subscriptable
+Traceback (most recent call last):
+  File "/workspace/farahat-pattern-digitizer/tests/audit/phase_d_storage.py", line 100, in <module>
+    verify(Path(sys.argv[1]).resolve(),Path(temporary))
+  File "/workspace/farahat-pattern-digitizer/tests/audit/phase_d_storage.py", line 40, in verify
+    key=subprocess.check_output([sys.executable,'-c',CREATE_RELEASE_BACKUP],cwd=baseline,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 466, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/workspace/farahat-pattern-digitizer/.venv/bin/python', '-c', "\nfrom pathlib import Path\nimport time\nimport app\ndata=Path('tests/sample.png').read_bytes()\nfrom hashlib import sha256\ndigest=sha256(data).hexdigest()\nr=app.app.test_client().post('/upload',data=data,headers={'X-Digest':digest,'X-Farahat':'1'})\njob=app.jobs[r.json['job']]\nfor attempt in range(300):\n    if job['state'] in ('done','error'): break\n    time.sleep(.05)\nassert job['state']=='done',job\npart=job['ids'][0]\napp.db.save({'id':part,'name':'V1.2 saved pattern'})\napp.db.backup()\nprint(part)\n"]' returned non-zero exit status 1.

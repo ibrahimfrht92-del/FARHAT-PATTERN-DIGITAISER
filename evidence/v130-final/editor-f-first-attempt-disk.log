@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "/workspace/farahat-pattern-digitizer/tests/servers.py", line 5, in <module>
+    with tempfile.TemporaryDirectory() as data:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/tempfile.py", line 886, in __init__
+    self.name = mkdtemp(suffix, prefix, dir)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/tempfile.py", line 384, in mkdtemp
+    _os.mkdir(file, 0o700)
+OSError: [Errno 28] No space left on device: '/tmp/tmp_825oiww'
+Traceback (most recent call last):
+  File "/workspace/farahat-pattern-digitizer/tests/audit/editor_f.py", line 164, in <module>
+    main()
+  File "/workspace/farahat-pattern-digitizer/tests/audit/editor_f.py", line 141, in main
+    assert server.stdout.readline().strip() == b'ready'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
