@@ -24,6 +24,7 @@ def main():
         "--noconfirm", "--clean", "--onedir", "--noupx", "--name=FarahatPatternDigitizer",
         f"--distpath={output / 'dist'}", f"--workpath={output / 'work'}", f"--specpath={output}",
         f"--add-data={ROOT / 'web'}:web", f"--add-data={ROOT / 'tests/sample.png'}:tests",
+        f"--add-data={ROOT / 'VERSION'}:.",
         "--collect-data=reportlab", "--collect-data=ezdxf",
         "--copy-metadata=flask", "--copy-metadata=waitress", str(ROOT / "desktop.py"),
     ]

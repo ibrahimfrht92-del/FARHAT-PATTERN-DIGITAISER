@@ -29,6 +29,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
     parser.add_argument("evidence", type=Path)
+    parser.add_argument("--version", required=True)
     args = parser.parse_args()
     with socket.socket() as reserved:
         reserved.bind(("127.0.0.1", 8731))
@@ -40,7 +41,7 @@ def main():
             assert url.startswith("http://127.0.0.1:") and not url.endswith(":8731"), url
             print(f"Port conflict fallback {url}, startup ready in {time.monotonic() - start:.3f} s")
             assert b"Farahat Pattern Digitizer" in request(url)
-            assert json.loads(request(url + "/desktop-info"))["version"] == "1.2.0"
+            assert json.loads(request(url + "/desktop-info"))["version"] == args.version
             duplicate = subprocess.run([args.binary, "--serve-only"], capture_output=True, text=True, timeout=15)
             assert duplicate.returncode == 1 and "existing application" in duplicate.stderr
             print("Duplicate launch blocked")

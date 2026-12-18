@@ -2,7 +2,7 @@ name: Build desktop installers
 on:
   workflow_dispatch:
   push:
-    tags: ['v1.2.*']
+    tags: ['v1.3.*']
     branches: [main]
     paths: ['.github/workflows/desktop.yml', 'packaging/**', 'desktop.py', 'requirements.txt']
 permissions:
@@ -21,10 +21,11 @@ jobs:
       - run: python -m pip install -r requirements.txt -r packaging/requirements-build.txt
       - run: |
           set -o pipefail
-          mkdir -p evidence/v12
-          python -m unittest -v 2>&1 | tee evidence/v12/ci-tests.log
-          sh packaging/build-deb.sh 2>&1 | tee evidence/v12/ci-build.log
-          dpkg-deb --info releases/farahat-pattern-digitizer_1.2.0_amd64.deb
+          version=$(cat VERSION)
+          mkdir -p evidence/desktop-ci
+          python -m unittest -v 2>&1 | tee evidence/desktop-ci/ci-tests.log
+          sh packaging/build-deb.sh 2>&1 | tee evidence/desktop-ci/ci-build.log
+          dpkg-deb --info "releases/farahat-pattern-digitizer_${version}_amd64.deb"
           cd releases
           sha256sum *.deb > SHA256SUMS
       - uses: actions/upload-artifact@v4
@@ -34,7 +35,7 @@ jobs:
           path: |
             releases/*.deb
             releases/SHA256SUMS
-            evidence/v12/ci-*.log
+            evidence/desktop-ci/ci-*.log
   windows:
     runs-on: windows-2022
     steps:
@@ -47,11 +48,11 @@ jobs:
       - run: python -m pip install -r requirements.txt -r packaging/requirements-build.txt
       - shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force evidence/v12 | Out-Null
-          python -m unittest -v 2>&1 | Tee-Object evidence/v12/ci-tests.log
+          New-Item -ItemType Directory -Force evidence/desktop-ci | Out-Null
+          python -m unittest -v 2>&1 | Tee-Object evidence/desktop-ci/ci-tests.log
           if ($LASTEXITCODE) { throw "Test failure" }
-          ./packaging/build-windows.ps1 2>&1 | Tee-Object evidence/v12/ci-build.log
-          ./packaging/smoke-windows.ps1 2>&1 | Tee-Object evidence/v12/ci-windows-smoke.log
+          ./packaging/build-windows.ps1 2>&1 | Tee-Object evidence/desktop-ci/ci-build.log
+          ./packaging/smoke-windows.ps1 2>&1 | Tee-Object evidence/desktop-ci/ci-windows-smoke.log
           $file = Get-Item releases/Farahat-Pattern-Digitizer-Setup-x64.exe
           $hash = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLower()
           "$hash  $($file.Name)" | Out-File releases/SHA256SUMS -Encoding ascii
@@ -61,9 +62,9 @@ jobs:
           path: |
             releases/*.exe
             releases/SHA256SUMS
-            evidence/v12/ci-*.log
+            evidence/desktop-ci/ci-*.log
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: Farahat-Windows-failure-logs
-          path: evidence/v12/ci-*.log
+          path: evidence/desktop-ci/ci-*.log

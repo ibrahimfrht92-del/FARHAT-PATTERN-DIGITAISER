@@ -19,6 +19,7 @@ expires=0
 listener=None
 mobile_server=None
 ASSETS=Path(__file__).resolve().parent
+VERSION=(ASSETS/'VERSION').read_text(encoding='ascii').strip()
 limit=40*1024*1024
 Image.MAX_IMAGE_PIXELS=51000000
 
@@ -65,7 +66,7 @@ def asset(name): return send_from_directory(ASSETS/'web',name)
 @app.get('/desktop-info')
 def desktop_info():
     if not os.environ.get('FARAHAT_DESKTOP'): abort(404)
-    return dict(data=str(root),version='1.2.0')
+    return dict(data=str(root),version=VERSION)
 
 @app.get('/sample')
 def sample(): return send_file(ASSETS/'tests'/'sample.png')

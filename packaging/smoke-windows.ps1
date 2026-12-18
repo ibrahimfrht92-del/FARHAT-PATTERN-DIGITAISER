@@ -1,5 +1,6 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
+$version = (Get-Content VERSION -Raw).Trim()
 $setup = (Resolve-Path 'releases/Farahat-Pattern-Digitizer-Setup-x64.exe').Path
 $testRoot = Join-Path ([IO.Path]::GetTempPath()) ("Farahat-smoke-" + [guid]::NewGuid())
 $target = Join-Path $testRoot 'installed'
@@ -21,7 +22,7 @@ try {
         if ($process.HasExited) { throw "Installed app exited early with $($process.ExitCode)" }
         try {
             $info = Invoke-RestMethod "$url/desktop-info" -TimeoutSec 2
-            if ($info.version -eq '1.2.0') { $ready = $true; break }
+            if ($info.version -eq $version) { $ready = $true; break }
         } catch { Start-Sleep -Milliseconds 500 }
     }
     if (!$ready) { throw 'Installed loopback application failed to start' }

@@ -26,7 +26,7 @@ function shell(html){
  document.body.className=localStorage.theme||''
  $('app').innerHTML=`<nav><div class="brand" dir="ltr"><svg width="34" height="38" viewBox="0 0 34 38" fill="currentColor"><path d="M1 36V2H34L28 10H10V26ZM14 14H26L20 22H14Z"/></svg><div>FARAHAT<small>PATTERN DIGITIZER</small></div></div>
  ${Object.keys(pages).map(k=>(k==='home'?`<h4>${L('WORKSPACE','مساحة العمل')}</h4>`:k==='board'?`<h4>${L('CONFIGURATION','التهيئة')}</h4>`:'')+btn(k,pages[k][0],k===page?'on':'').replace('<button ', '<button title="'+esc(pages[k][0])+'" ')).join('')}
- <footer>V1.2.0 • ${L('Engineering preview','نسخة تجريبية')}</footer></nav>
+ <footer>${desktopInfo?.version?'V'+esc(desktopInfo.version)+' • ':''}${L('Engineering preview','نسخة تجريبية')}</footer></nav>
  <main><header><b>${pages[page][0]}</b><span class="grow"></span><small class="live">● &nbsp;${L('Local workspace','مساحة محلية')}</small><button onclick="switchAppLanguage()">${L('العربية','English')}</button><button onclick="theme()" title="Theme">◐</button></header><div class="content ${page==='editor'?'full':''}">${html}</div></main>`
 }
 async function switchAppLanguage(){

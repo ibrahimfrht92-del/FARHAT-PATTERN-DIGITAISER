@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
+version=$(cat VERSION)
 [ "$(uname -m)" = x86_64 ] && [ "$(uname -s)" = Linux ]
 build_path="$(pwd)/.build"
 mkdir -p "$build_path"
@@ -27,7 +28,7 @@ if dpkg --compare-versions "$glibc" gt 2.39; then
 fi
 cat > "$stage/DEBIAN/control" <<EOF
 Package: farahat-pattern-digitizer
-Version: 1.2.0
+Version: $version
 Architecture: amd64
 Maintainer: Farahat Pattern Digitizer project
 Section: graphics
@@ -40,6 +41,6 @@ Description: Local desktop application for upholstery pattern digitization
 EOF
 chmod -R go+rX "$stage"
 chmod 0755 "$stage" "$stage/DEBIAN"
-package=farahat-pattern-digitizer_1.2.0_amd64.deb
+package=farahat-pattern-digitizer_${version}_amd64.deb
 dpkg-deb --root-owner-group -Zgzip -z3 --build "$stage" "$build_path/$package.tmp"
 mv "$build_path/$package.tmp" "$release_dir/$package"

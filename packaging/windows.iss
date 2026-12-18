@@ -2,7 +2,7 @@
 [Setup]
 AppId=Farahat.PatternDigitizer
 AppName={#Product}
-AppVersion=1.2.0
+AppVersion={#ProductVersion}
 AppPublisher=Farahat Pattern Digitizer project
 DefaultDirName={localappdata}\Programs\Farahat Pattern Digitizer
 DefaultGroupName={#Product}
