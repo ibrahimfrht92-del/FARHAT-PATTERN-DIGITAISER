@@ -1,0 +1,13 @@
+Task queue depth is 1
+Chromium 156.0.8078.79
+1366x768 canvas bounds CSS px {'x': 283, 'y': 69, 'width': 802, 'height': 698}
+D01 no-motion node click resaved identical paths as revision 2
+D02 injected pointercancel persisted the dragged node as revision 3
+D03 right-click queued an input and left-click subsequently persisted a stitch
+D04 Escape and Enter did not change the pending operation
+D05 moving the cursor did not show a live next segment
+D06 Close on a two-point cutout left pending points without feedback
+Control tool switching cleared pending points and two-click measuring displayed a result
+D07 Undo reset the panned view
+D08 grid snapping moved the wheel zoom anchor by 0.019320 mm on the largest axis
+Control Arabic language switch set RTL

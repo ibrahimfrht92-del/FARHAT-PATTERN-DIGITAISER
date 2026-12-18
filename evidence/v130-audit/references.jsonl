@@ -1,0 +1,17 @@
+{"checked_utc": "2026-12-18T16:24:23.367015+00:00"}
+{"repo": "LibreCAD/LibreCAD", "archived": false, "pushed_at": "2026-12-18T15:36:35Z", "license": "NOASSERTION", "url": "https://github.com/LibreCAD/LibreCAD", "default_branch": "master"}
+{"reference": "Seamly2D/Seamly2D", "url": "https://api.github.com/repos/Seamly2D/Seamly2D", "error": "HTTP Error 404: Not Found"}
+{"repo": "qcad/qcad", "archived": false, "pushed_at": "2026-12-17T11:07:38Z", "license": "NOASSERTION", "url": "https://github.com/qcad/qcad", "default_branch": "master"}
+{"repo": "paperjs/paper.js", "archived": false, "pushed_at": "2026-12-18T16:21:05Z", "license": "NOASSERTION", "url": "https://github.com/paperjs/paper.js", "default_branch": "main"}
+{"repo": "fonttools/skia-pathops", "archived": false, "pushed_at": "2026-02-16T10:21:26Z", "license": "BSD-3-Clause", "url": "https://github.com/fonttools/skia-pathops", "default_branch": "main"}
+{"repo": "shapely/shapely", "archived": false, "pushed_at": "2026-12-18T07:39:39Z", "license": "BSD-3-Clause", "url": "https://github.com/shapely/shapely", "default_branch": "main"}
+{"repo": "AngusJohnson/Clipper2", "archived": true, "pushed_at": "2026-10-28T22:04:17Z", "license": "BSL-1.0", "url": "https://github.com/AngusJohnson/Clipper2", "default_branch": "main"}
+{"repo": "mozman/ezdxf", "archived": false, "pushed_at": "2026-12-18T13:06:14Z", "license": "MIT", "url": "https://github.com/mozman/ezdxf", "default_branch": "master"}
+{"repo": "microsoft/playwright", "archived": false, "pushed_at": "2026-12-18T05:46:17Z", "license": "Apache-2.0", "url": "https://github.com/microsoft/playwright", "default_branch": "main"}
+{"reference": "Modaris", "url": "https://www.lectra.com/en/products/modaris", "error": "HTTP Error 404: Not Found"}
+{"product": "AutoCAD", "url": "https://www.autodesk.com/learn/ondemand/curated/autocad-quick-start-guide", "status": 200, "title": "AutoCAD Quick Start Guide | Autodesk"}
+{"product": "Rhino", "url": "https://docs.mcneel.com/rhino/8/help/en-us/commands/osnap.htm", "status": 200, "title": "Osnap_NoSnap | Rhino 3-D modeling"}
+{"product": "Seamly2D", "url": "https://wiki.seamly.io/wiki/Main_Page", "status": 200, "title": "Seamly"}
+{"product": "LibreCAD", "url": "https://docs.librecad.org/en/latest/ref/tools.html", "status": 200, "title": "Drawing Tools &mdash; LibreCAD 2.2.x.y documentation"}
+{"product": "QCAD", "url": "https://www.qcad.org/en/manual/", "status": 200, "title": "QCAD User Manual | QCAD Manual"}
+{"product": "Inkscape", "url": "https://inkscape.org/doc/tutorials/basic/tutorial-basic.html", "status": 200, "title": "Inkscape tutorial: Basic | Inkscape"}

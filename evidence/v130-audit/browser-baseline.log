@@ -1,0 +1,7 @@
+Task queue depth is 1
+PASS native curve split, exact join, undo, redo, handle drag and reload
+PASS flagged V export blocked until explicit fine and contour review
+PASS persisted manual review and Arabic warning
+PASS phone viewport transfer and processing
+JS errors []
+PASS synthetic import, editor measurement, mirror autosave, failed dimension check, DXF, RTL navigation, SHA256
