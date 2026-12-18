@@ -1,6 +1,12 @@
 name: Build desktop installers
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        description: Native installers to verify
+        options: [both, linux, windows]
+        default: both
   push:
     tags: ['v1.3.*']
     branches: [main]
@@ -9,7 +15,7 @@ permissions:
   contents: read
 jobs:
   linux:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    if: (github.event_name == 'workflow_dispatch' && inputs.platform != 'windows') || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -28,6 +34,22 @@ jobs:
           dpkg-deb --info "releases/farahat-pattern-digitizer_${version}_amd64.deb"
           cd releases
           sha256sum *.deb > SHA256SUMS
+      - name: Verify clean install and V1.2.0 upgrade offline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          mkdir -p .build/installed-ci/{clean,upgrade,clean-output,upgrade-output}
+          for layout in clean upgrade; do
+            cp VERSION packaging/test-installed-linux.sh packaging/smoke.py releases/*.deb ".build/installed-ci/$layout/"
+          done
+          gh release download v1.2.0 --pattern farahat-pattern-digitizer_1.2.0_amd64.deb --dir .build/installed-ci/upgrade
+          docker build -t farahat-native-test -f packaging/test-debian.Dockerfile packaging/
+          for layout in clean upgrade; do
+            docker run --rm --network none -v "$PWD/.build/installed-ci/$layout:/inputs:ro" \
+              -v "$PWD/.build/installed-ci/$layout-output:/output" \
+              farahat-native-test sh /inputs/test-installed-linux.sh 2>&1 | tee "evidence/desktop-ci/ci-linux-$layout.log"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -37,6 +59,7 @@ jobs:
             releases/SHA256SUMS
             evidence/desktop-ci/ci-*.log
   windows:
+    if: github.event_name != 'workflow_dispatch' || inputs.platform != 'linux'
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
