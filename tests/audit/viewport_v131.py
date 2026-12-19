@@ -7,6 +7,7 @@ from editor_v131 import main
 
 def viewport(page):
     page.goto('http://127.0.0.1:18731')
+    page.evaluate("localStorage.cadUnit = 'mm'")
     page.get_by_role('button',name='Editor help').click()
     page.get_by_role('button',name='Open practice workspace').click()
     cad=page.locator('#cad')

@@ -10,8 +10,8 @@ function precisionPanel(){
  <option value="">${L('Off','إيقاف')}</option>
  ${Object.entries(snapLabels).filter(([k])=>!['grid','ortho','guide'].includes(k))
  .map(([k,labels])=>`<option value="${k}">${L(...labels)}</option>`).join('')}</select></label>
- <label>${L('Snap radius (px)','نطاق المحاذاة (بكسل)')}<input id="precision-radius" type="number" min="2" max="30" value="8"></label>
- <label>${L('Grid step','خطوة الشبكة')+' ('+documentUnit()+')'}<input id="precision-grid" type="number" min=".01" max="1000" step="any" value="1"></label>
+ <label>${L('Cursor tolerance (screen dots)','نطاق المؤشر (نقاط الشاشة)')}<input id="precision-radius" type="number" min="2" max="30" value="8"></label>
+ <label>${L('Grid step','خطوة الشبكة')+' ('+unitLabel()+')'}<input id="precision-grid" type="number" min=".01" max="1000" step="any" value="1"></label>
  <label><input type="checkbox" id="precision-ortho">${L('Horizontal / vertical','أفقي / عمودي')}</label>
  <form id="precision-form">
  <label>${L('Coordinate type','نوع الإحداثيات')}<select id="precision-system">
@@ -31,7 +31,8 @@ function bindPrecision(){
   e.preventDefault()
   if(!canEdit())return
   const system=$('precision-system').value
-  const a=$('precision-first').valueAsNumber,b=$('precision-second').valueAsNumber
+  const a=inputLength('precision-first')
+  const b=system==='polar'?$('precision-second').valueAsNumber:inputLength('precision-second')
   const start=unfinishedPoint()
   if(![a,b].every(Number.isFinite)||system==='polar'&&a<0)return feedback(L('Enter valid numbers.','أدخل أرقاماً صالحة.'))
   if(system!=='absolute'&&!start)return feedback(L('Place a reference point first.','حدّد نقطة مرجعية أولاً.'))

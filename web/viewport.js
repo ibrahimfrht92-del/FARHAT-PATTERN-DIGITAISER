@@ -1,7 +1,47 @@
 const viewSettings={grid:localStorage.getItem('cadGrid')!=='0',rulers:localStorage.getItem('cadRulers')!=='0'}
 let lastViewPoint,temporaryPan=false,renderViewportFrame=0
-const documentUnit=()=>part?.calibration?.units==='px'?'px':'mm'
-const gridSpacing=()=>Math.max(.01,Math.min(1000,$('precision-grid')?.valueAsNumber||1))
+const unitFactors={cm:10,mm:1,in:25.4,px:1}
+const preferredUnit=()=>['mm','in'].includes(localStorage.cadUnit)?localStorage.cadUnit:'cm'
+const documentUnit=()=>part?.calibration?.units==='px'?'px':preferredUnit()
+const factor=()=>unitFactors[documentUnit()]
+const displayLength=(v,digits=2)=>(v/factor()).toFixed(digits)
+const inputLength=id=>$(id).valueAsNumber*factor()
+const unitLabel=()=>`<span class="length-unit">${documentUnit()}</span>`
+
+function unitPicker(){
+ if(documentUnit()==='px')return ''
+ return `<label>${L('Drawing unit','وحدة الرسم')}<select id="drawing-unit">
+ ${['cm','mm','in'].map(u=>`<option ${u===documentUnit()?'selected':''}>${u}</option>`).join('')}
+ </select></label>`
+}
+function convertInputs(previous){
+ for(const id of ['cad-x','cad-y','cad-dx','cad-dy','precision-first','precision-second',
+                  'precision-grid','align-size','notchWidth','edge-width','seam-width','tol']){
+  const field=$(id)
+  if(!field||id==='precision-second'&&$('precision-system').value==='polar')continue
+  field.step='any'
+  for(const key of ['value','min','max']){
+   if(field[key]!=='')field[key]=Number((Number(field[key])*previous/factor()).toPrecision(15))
+  }
+ }
+}
+function bindUnits(){
+ convertInputs(1)
+ const picker=$('drawing-unit')
+ if(!picker)return
+ picker.onchange=()=>{
+  const previous=factor()
+  localStorage.cadUnit=picker.value
+  convertInputs(previous)
+  document.querySelectorAll('.length-unit').forEach(label=>label.textContent=documentUnit())
+  editorMessage=''
+  paint()
+  updateHint()
+  refreshCoordinates(lastViewPoint)
+  drawViewport()
+ }
+}
+const gridSpacing=()=>Math.max(.01,Math.min(1000,$('precision-grid')?.valueAsNumber*factor()||1))
 const rulerText=(value,step)=>Number(value.toFixed(Math.max(0,Math.ceil(-Math.log10(step))))).toString()
 
 function viewportTools(){
@@ -36,7 +76,7 @@ function drawViewport(){
  const ratio=svgScale(),rect=svg.getBoundingClientRect()
  const lo=new DOMPoint(rect.left,rect.top).matrixTransform(m.inverse())
  const hi=new DOMPoint(rect.right,rect.bottom).matrixTransform(m.inverse())
- const major=majorSpacing(ratio),minor=major/5
+ const major=majorSpacing(ratio/factor())*factor(),minor=major/5
  const unit=documentUnit()
  for(const [horizontal,start,end,pixels] of [[true,lo.x,hi.x,w],[false,lo.y,hi.y,h]]){
   const axis=$(horizontal?'ruler-x':'ruler-y')
@@ -50,7 +90,7 @@ function drawViewport(){
    if(at<(horizontal?50:24))return ''
    const tick=horizontal?`M${at},24v-${isMajor?9:5}`:`M48,${at}h-${isMajor?8:4}`
    const text=horizontal?`x="${at+2}" y="12"`:`x="3" y="${at-2}"`
-   return `<path d="${tick}"/>${isMajor?`<text ${text}>${rulerText(value,major)}</text>`:''}`
+   return `<path d="${tick}"/>${isMajor?`<text ${text}>${rulerText(value/factor(),major/factor())}</text>`:''}`
   }).join('')+`<path class="ruler-pointer" visibility="hidden" d="${horizontal?'M0 0v24':'M0 0h48'}"/>`+
    (horizontal?`<text x="7" y="14">${unit}</text>`:'')
  }

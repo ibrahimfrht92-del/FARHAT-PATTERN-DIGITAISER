@@ -312,6 +312,7 @@ def geometry(e):
 def run(page):
     page.set_default_timeout(15000)
     page.goto('http://127.0.0.1:18731')
+    page.evaluate("localStorage.cadUnit = 'mm'")
     page.get_by_role('button',name='Run synthetic sample').click()
     page.get_by_text('Edit piece 1').first.click()
     page.locator('#cad [data-key=p]').first.wait_for()

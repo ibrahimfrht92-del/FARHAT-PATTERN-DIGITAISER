@@ -70,23 +70,23 @@ function cadPanel(){
   `<button type="button" data-cad-action="${key}" onclick="modifyConstruction('${key}')">${L(en,ar)}</button>`).join('')
  return `<details id="cad-panel" ${scratch?'open':''}>
  <summary>${scratch?L('Draw manual cutting outline','ارسم حد القص اليدوي'):L('Construction drawing','الرسم الإنشائي')}</summary>
- <p>${scratch?L('Finish one closed shape to create the pattern. It has no camera calibration.',
- 'أكمل شكلاً مغلقاً لإنشاء الباترون. لا توجد معايرة كاميرا.'):L('Draws reference geometry. It does not alter the cutting boundary.',
+ <p>${scratch?L('Finish one closed shape to create the pattern. Then edit edges and allowances.',
+ 'أكمل شكلاً مغلقاً لإنشاء الباترون. ثم عدّل الأضلاع وبدل الخياطة.'):L('Draws reference geometry. It does not alter the cutting boundary.',
  'يرسم عناصر مرجعية ولا يغيّر حدود القص.')}</p>
  <label>${L('Shape','الشكل')}<select id="cad-kind">${Object.entries(drawingModes)
   .filter(([key])=>!scratch||['rectangle','polygon','circle'].includes(key)).map(option).join('')}</select></label>
  <button id="cad-start" data-tool="draft" title="${L('Construction drawing','الرسم الإنشائي')}" aria-pressed="false" onclick="tool('draft')">${L('Start drawing','ابدأ الرسم')}</button>
  <form id="cad-input">
-  <label>X (${documentUnit()})<input id="cad-x" type="number" step="any" required></label>
-  <label>Y (${documentUnit()})<input id="cad-y" type="number" step="any" required></label>
+  <label>X (${unitLabel()})<input id="cad-x" type="number" step="any" required></label>
+  <label>Y (${unitLabel()})<input id="cad-y" type="number" step="any" required></label>
   <button>${L('Place point','حدّد النقطة')}</button>
  </form>
  <button id="cad-finish" onclick="finishConstruction()">${L('Finish drawing','إنهاء الرسم')}</button>
  ${scratch?'':`<label><input type="checkbox" id="cad-visible" checked>${L('Show construction','إظهار الرسم الإنشائي')}</label>
  <p id="cad-selection"></p>
  <details id="cad-modify"><summary>${L('Modify construction','تعديل الرسم الإنشائي')}</summary>
- <label>ΔX (${documentUnit()})<input id="cad-dx" type="number" step="any" value="0"></label>
- <label>ΔY (${documentUnit()})<input id="cad-dy" type="number" step="any" value="0"></label>
+ <label>ΔX (${unitLabel()})<input id="cad-dx" type="number" step="any" value="0"></label>
+ <label>ΔY (${unitLabel()})<input id="cad-dy" type="number" step="any" value="0"></label>
  <label>${L('Rotation (°)','الدوران (°)')}<input id="cad-angle" type="number" step="any" value="90"></label>
  <label>${L('Trim/extend end','طرف القص أو المد')}<select id="cad-end">
  <option value="1">${L('Last endpoint','نقطة النهاية')}</option>
@@ -98,7 +98,7 @@ function bindCadPanel(){
  $('cad-input').onsubmit=event=>{
   event.preventDefault()
   if(mode!=='draft')return feedback(L('Start drawing first.','ابدأ الرسم أولاً.'))
-  addConstructionPoint([$('cad-x').valueAsNumber,$('cad-y').valueAsNumber])
+  addConstructionPoint([inputLength('cad-x'),inputLength('cad-y')])
  }
  $('cad-kind').onchange=()=>{if(mode==='draft')tool('draft')}
  if($('cad-visible'))$('cad-visible').onchange=()=>{
@@ -218,7 +218,7 @@ function modifyConstruction(action){
   cadSelected=null
   return change(()=>part.construction=part.construction.filter(e=>e.id!==entity.id))
  }
- const dx=$('cad-dx').valueAsNumber,dy=$('cad-dy').valueAsNumber,angle=$('cad-angle').valueAsNumber*Math.PI/180
+ const dx=inputLength('cad-dx'),dy=inputLength('cad-dy'),angle=$('cad-angle').valueAsNumber*Math.PI/180
  if((['move','duplicate'].includes(action)&&![dx,dy].every(Number.isFinite))||
     (action==='rotate'&&!Number.isFinite(angle)))return feedback(L('Enter finite numeric values.','أدخل قيماً رقمية صالحة.'))
  cancelDrawing()

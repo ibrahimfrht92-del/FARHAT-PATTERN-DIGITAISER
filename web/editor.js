@@ -25,7 +25,18 @@ const cadIcons={
  GRAIN:'M4 19L20 5m-9 0h9v9'
 }
 const cadIcon=key=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${cadIcons[key]}"/></svg>`
+// Session-only visual reference. Never submit it as calibration evidence.
+let drawingReference
+function setDrawingReference(file){
+ if(drawingReference)URL.revokeObjectURL(drawingReference)
+ drawingReference=file?URL.createObjectURL(file):null
+ paint()
+}
 function openPart(a){
+ if(drawingReference&&!(part?.scratch&&a.origin==='manual')){
+  URL.revokeObjectURL(drawingReference)
+  drawingReference=null
+ }
  cancelDrawing()
  temporaryPan=false;lastViewPoint=undefined;alignmentGuides=[]
  a.paths??=a.rings.map(linesFor);a.offset??=0;a.construction??=[];a.edge_allowances??=[];part=a;cadSelected=null;undo=[];redo=[];selection.clear();allConstruction=false;mode='move';page='editor';editor()
@@ -45,16 +56,20 @@ function editor(){
  <output id="coords"></output></section>
  <aside>${a.practice?`<div class="practice-banner"><strong>${L('Practice · temporary','تدريب مؤقت')}</strong> <button onclick="startPractice()">${L('Reset','إعادة الضبط')}</button></div>`:''}
  <input id="name" aria-label="${L('Pattern name','اسم الباترون')}" value="${esc(a.name)}">
+ ${unitPicker()}
+ ${a.origin==='manual'?`<details><summary>${L('Visual reference (temporary)','مرجع بصري مؤقت')}</summary>
+ <input type="file" accept="image/png,image/jpeg" onchange="setDrawingReference(this.files[0])">
+ <button onclick="setDrawingReference(null)">${L('Remove image','إزالة الصورة')}</button></details>`:''}
  <div id="metrics"></div><p id="hint" role="status"></p>
  <details id="editor-help"><summary>${L('Active tool help','مساعدة الأداة النشطة')}</summary><p id="active-tool-help"></p><button onclick="shortcutDialog()">${L('Keyboard shortcuts','اختصارات لوحة المفاتيح')}</button>${editorKeys()}</details>
  ${cadPanel()}${precisionPanel()}${viewportTools()}<div id="existing-options">
  ${upholsteryPanel()}
  <button id="close-hole" onclick="finishHole()" hidden>${L('Close cutout','إغلاق الفتحة')}</button>
  <div class="row"><button onclick="rotate()">↻ 90°</button><button onclick="mirror()">⇆ ${L('Mirror','عكس')}</button></div>
- <div id="raw-controls"><label>${L('Refit raw','إعادة التقريب')+' · '+documentUnit()}<input type="number" id="tol" value="${a.tolerance}" min="0" max="5" step=".1"></label>
+ <div id="raw-controls"><label>${L('Refit raw','إعادة التقريب')+' · '+unitLabel()}<input type="number" id="tol" value="${a.tolerance}" min="0" max="5" step=".1"></label>
  <button onclick="refit()" ${a.origin==='manual'?'disabled':''}>${L('Replace boundary from raw','استعادة الحدود الأصلية وتقريبها')}</button></div>
- <label>${documentUnit()==='px'?L('Seam allowance requires calibration','بدل الخياطة يتطلب المعايرة'):L('Seam • mm','بدل الخياطة • مم')}<input id="seam-width" ${documentUnit()==='px'?'disabled':''} type="number" min="0" max="100" value="${a.offset||0}"></label>
- <label>${L('Notch width','عرض الشق')+' · '+documentUnit()}<input id="notchWidth" value="5" type="number" min=".1"></label>
+ <label>${documentUnit()==='px'?L('Seam allowance requires calibration','بدل الخياطة يتطلب المعايرة'):L('Seam','بدل الخياطة')+' · '+unitLabel()}<input id="seam-width" ${documentUnit()==='px'?'disabled':''} type="number" min="0" max="100" value="${a.offset||0}"></label>
+ <label>${L('Notch width','عرض الشق')+' · '+unitLabel()}<input id="notchWidth" value="5" type="number" min=".1"></label>
  <h4>${L('LAYERS','الطبقات')}</h4>
  ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['ALIGN','Alignment marks','علامات المحاذاة'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق'],['nodeSnap','Snap to nodes','محاذاة نقاط'],['snap','Snap to grid','الالتقاط للشبكة']].map(([k,e,r])=>`<label class="${['extracted','raw'].includes(k)?'photo-layer':''}"><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
  <label class="photo-layer">${L('Image','الصورة')}<input type="range" id="alpha" oninput="paint()" value="68"></label>
@@ -65,16 +80,16 @@ function editor(){
   else change(()=>part.name=name)
  })
  $('seam-width').addEventListener('change',event=>{
-  const width=event.target.valueAsNumber
+  const width=inputLength('seam-width')
   if(documentUnit()==='px')return feedback(L('Calibrate before adding a seam allowance.','عاير المسودة قبل إضافة بدل الخياطة.'))
   if(!Number.isFinite(width)||width<0||width>100){
-   event.target.value=part.offset||0
+   event.target.value=(part.offset||0)/factor()
    feedback(L('Enter a seam width from 0 to 100 mm.', 'أدخل عرض بدل الخياطة من ٠ إلى ١٠٠ مم.'))
    return
   }
   change(()=>part.offset=width)
  })
- svg=$('cad');bind();bindCadPanel();bindPrecision();bindAlignmentGuides();fitView();tool(mode)
+ svg=$('cad');bindUnits();bind();bindCadPanel();bindPrecision();bindAlignmentGuides();fitView();tool(mode)
 }
 function box(){
  if(!part.rings.length)return [0,0,160,120]
@@ -99,6 +114,9 @@ function paint(redrawPreview=true){
  const a=part,m=a.metrics,b=a.calibration?.board,z=updateViewport()
  const line=(p,c,closed=true,props='')=>`<${closed?'polygon':'polyline'} points="${p.join(' ')}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke" ${props}/>`
  let html=b?`<image href="/image/${a.job}" width="${b.width}" height="${b.height}" preserveAspectRatio="none" opacity="${$('alpha').value/100}"/>`:''
+ if(a.origin==='manual'&&drawingReference){
+  html=`<image href="${drawingReference}" x="0" y="0" width="160" height="120" opacity=".45" pointer-events="none"/>`
+ }
  if($('extracted').checked)for(let p of a.extracted||a.raw||[])html+=line(p,'#fceb63')
  if($('raw').checked)for(let p of a.raw||[])html+=line(p,'#ffac57')
  if($('seam').checked){
@@ -149,7 +167,7 @@ function updateHint(){
 function refreshCoordinates(point){
  updateRulerPointer(point)
  const unit=documentUnit()
- $('coords').textContent=(point?point.map(v=>v.toFixed(2)).join(' , ')+' '+unit+'  •  ':unit+'  •  ')+
+ $('coords').textContent=(point?point.map(v=>displayLength(v)).join(' , ')+' '+unit+'  •  ':unit+'  •  ')+
   (150000/view[2]).toFixed(0)+'%  •  '+($('snap').checked?L('Grid snap','محاذاة الشبكة'):'')+
   (cursorSnap?.kind?'  '+L(...snapLabels[cursorSnap.kind]):'')
 }
@@ -210,7 +228,7 @@ function rotate(){let [x,y,u,v]=box();transform(([a,b])=>[(x+u+y+v)/2-b,(y+v-x-u
 function mirror(){let [x,,u]=box();transform(([a,b])=>[x+u-a,b],true)}
 async function refit(){
  if(!canEdit())return
- const a=part,current=revision,t=+$('tol').value
+ const a=part,current=revision,t=inputLength('tol')
  cancelDrawing()
  const interaction=interactionSequence
  const result=await api('reconstruct',{id:a.id,t})
@@ -227,8 +245,8 @@ function canEdit(){
 function refreshInspector(){
  if(!$('cad'))return
  $('name').value=part.name
- $('tol').value=part.tolerance
- $('seam-width').value=part.offset||0
+ $('tol').value=part.tolerance/factor()
+ $('seam-width').value=(part.offset||0)/factor()
  paint()
  updateHint()
 }
@@ -299,7 +317,7 @@ function editPoint(p){
  if(!pointTools.includes(mode))return
  if(mode==='measure'&&pending.length===2||mode==='ANGLE'&&pending.length===3)pending=[]
  if(mode==='ALIGN'){
-  const size=$('align-size').valueAsNumber
+  const size=inputLength('align-size')
   if(!Number.isFinite(size)||size<.1||size>100)return feedback(L('Enter a mark size between 0.1 and 100','أدخل حجمًا بين ٠٫١ و١٠٠')+' '+documentUnit())
   const [x,y]=p,h=size/2
   return change(()=>part.lines.push(['ALIGN',[[x-h,y],[x+h,y]]],['ALIGN',[[x,y-h],[x,y+h]]]))
@@ -324,7 +342,7 @@ function editPoint(p){
   const [a,b]=pending
   if(mode==='measure'){
    const x=b[0]-a[0],y=b[1]-a[1]
-   editorMessage=`${Math.hypot(x,y).toFixed(2)} ${documentUnit()} • ΔX ${x.toFixed(2)} • ΔY ${y.toFixed(2)} • ${(Math.atan2(y,x)*180/Math.PI).toFixed(2)}°`
+   editorMessage=`${displayLength(Math.hypot(x,y))} ${documentUnit()} • ΔX ${displayLength(x)} • ΔY ${displayLength(y)} • ${(Math.atan2(y,x)*180/Math.PI).toFixed(2)}°`
   }else{
    const layer=mode
    pending=[]

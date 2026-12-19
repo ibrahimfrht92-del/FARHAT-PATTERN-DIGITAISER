@@ -81,7 +81,7 @@ function edgeCandidate(point){
   }
   return {nodes:[{p:a,k:'A',b:bulge},{p:b,k:'L'}]}
  }
- const width=+$('notchWidth').value
+ const width=inputLength('notchWidth')
  const t=((point[0]-a[0])*dx+(point[1]-a[1])*dy)/(length*length)
  if(!(width>0&&width/2<length*Math.min(t,1-t))){
   return {error:L('Notch exceeds segment','الشق خارج الضلع')}
@@ -124,7 +124,7 @@ function segmentClick(hit,p){
  if(mode==='length'){
   const m=part.metrics.segments?.[i]?.[k]
   if(!m&&n.k!=='L')return feedback(L('Curve length is unavailable until the boundary is saved.', 'طول المنحنى غير متاح حتى حفظ الحدود.'))
-  feedback(n.k+' • '+(m?.length??dist(n.p,q)).toFixed(4)+' '+documentUnit()+(m?.radius?' • R '+m.radius.toFixed(4)+' '+documentUnit()+' • Ø '+(2*m.radius).toFixed(4)+' '+documentUnit():''))
+  feedback(n.k+' • '+displayLength((m?.length??dist(n.p,q)),4)+' '+documentUnit()+(m?.radius?' • R '+displayLength(m.radius,4)+' '+documentUnit()+' • Ø '+displayLength((2*m.radius),4)+' '+documentUnit():''))
  }
  if(mode==='split')change(()=>splitSegment(r,k))
  if(mode==='add'){

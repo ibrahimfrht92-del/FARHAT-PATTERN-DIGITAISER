@@ -36,7 +36,9 @@ async function switchAppLanguage(){
  language()
 }
 function theme(){document.body.className=localStorage.theme=document.body.className?'':'light'}
-function stats(m,unit='mm'){return `<h3 dir="ltr">${m.width.toFixed(2)} × ${m.height.toFixed(2)} ${unit}</h3><div dir="ltr" class="mono">${m.area.toFixed(1)} ${unit}² &nbsp; P ${m.perimeter.toFixed(2)} ${unit}<br>${L('Trace fit','انحراف التقريب')} ${m.hausdorff==null?L('unavailable','غير متاح'):'≈ '+m.hausdorff.toFixed(3)+' '+unit}</div>`}
+function stats(m,unit=preferredUnit()){
+ const scale=unitFactors[unit]
+ return `<h3 dir="ltr">${(m.width/scale).toFixed(2)} × ${(m.height/scale).toFixed(2)} ${unit}</h3><div dir="ltr" class="mono">${(m.area/scale**2).toFixed(1)} ${unit}² &nbsp; P ${(m.perimeter/scale).toFixed(2)} ${unit}<br>${L('Trace fit','انحراف التقريب')} ${m.hausdorff==null?L('unavailable','غير متاح'):'≈ '+(m.hausdorff/scale).toFixed(3)+' '+unit}</div>`}
 function thumb(a){
  let [x,y,u,v]=a.bounds
  return `<svg class="thumb" viewBox="${x-8} ${y-8} ${u-x+16} ${v-y+16}"><path d="${a.preview.map(p=>'M'+p.join(' ')+'Z').join(' ')}" fill-rule="evenodd" vector-effect="non-scaling-stroke"/></svg>`
@@ -53,7 +55,7 @@ function cards(items,catalog=false){
   const hint=catalog&&catalogDuplicates.has(a.id)?`<small class="duplicate-hint">${L('Possible duplicate','تكرار محتمل')}</small>`:''
   const checkbox=catalog||page!=='export'?`<input type="checkbox" aria-label="${L('Select','تحديد')}" value="${a.id}" class="pick" ${catalog&&catalogSelection.has(a.id)?'checked':''}>`:''
   return `<article><button class="tile" onclick="loadPart('${a.id}')">${thumb(a)}<strong>${esc(a.name)}</strong>
-  <small>${a.width.toFixed(1)} × ${a.height.toFixed(1)} ${a.units||'mm'} • v${a.version}</small>
+  <small>${(a.width/(a.units==='px'?1:unitFactors[preferredUnit()])).toFixed(2)} × ${(a.height/(a.units==='px'?1:unitFactors[preferredUnit()])).toFixed(2)} ${a.units==='px'?'px':preferredUnit()} • v${a.version}</small>
   ${vehicle?`<small>${esc(vehicle)}</small>`:''}${code?`<small dir="auto">${esc(code)}</small>`:''}</button>
   <div class="row"><small>${state(a.status)}</small>${hint}<span class="grow"></span>${checkbox}</div></article>`
  }).join('')

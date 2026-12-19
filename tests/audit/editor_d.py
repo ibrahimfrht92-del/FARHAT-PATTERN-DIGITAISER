@@ -57,6 +57,7 @@ class Workspace:
 def create_manual(work):
     p = work.page
     p.goto('http://127.0.0.1:18731')
+    p.evaluate("localStorage.cadUnit = 'mm'")
     p.locator('nav').get_by_role('button',name='Pattern library').click()
     p.get_by_role('button', name='New manual pattern').click()
     p.locator('#name').fill('Manual test outline')
