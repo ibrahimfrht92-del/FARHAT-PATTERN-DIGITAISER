@@ -2,11 +2,12 @@ Task queue depth is 1
 Task queue depth is 2
 Task queue depth is 1
 Task queue depth is 2
+Task queue depth is 3
 PASS markerless photo, manual homography, independent residuals, automatic outline and review gate
 PASS pixel draft in px, reject/restore, export gate and recalibration from original
 Task queue depth is 1
 Task queue depth is 2
-Task queue depth is 1
-Task queue depth is 2
-Task queue depth is 2
+Task queue depth is 3
+Task queue depth is 4
+Task queue depth is 3
 PASS manual silhouette traced with clicks, saved from original and reopened in Arabic

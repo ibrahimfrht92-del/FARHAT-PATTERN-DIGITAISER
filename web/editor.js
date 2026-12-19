@@ -51,12 +51,12 @@ function editor(){
  ${upholsteryPanel()}
  <button id="close-hole" onclick="finishHole()" hidden>${L('Close cutout','إغلاق الفتحة')}</button>
  <div class="row"><button onclick="rotate()">↻ 90°</button><button onclick="mirror()">⇆ ${L('Mirror','عكس')}</button></div>
- <div id="raw-controls"><label>${L('Refit raw • mm','إعادة التقريب • مم')}<input type="number" id="tol" value="${a.tolerance}" min="0" max="5" step=".1"></label>
+ <div id="raw-controls"><label>${L('Refit raw','إعادة التقريب')+' · '+documentUnit()}<input type="number" id="tol" value="${a.tolerance}" min="0" max="5" step=".1"></label>
  <button onclick="refit()" ${a.origin==='manual'?'disabled':''}>${L('Replace boundary from raw','استعادة الحدود الأصلية وتقريبها')}</button></div>
- <label>${L('Seam • mm','بدل الخياطة • مم')}<input id="seam-width" ${documentUnit()==='px'?'disabled':''} type="number" min="0" max="100" value="${a.offset||0}"></label>
+ <label>${documentUnit()==='px'?L('Seam allowance requires calibration','بدل الخياطة يتطلب المعايرة'):L('Seam • mm','بدل الخياطة • مم')}<input id="seam-width" ${documentUnit()==='px'?'disabled':''} type="number" min="0" max="100" value="${a.offset||0}"></label>
  <label>${L('Notch width','عرض الشق')+' · '+documentUnit()}<input id="notchWidth" value="5" type="number" min=".1"></label>
  <h4>${L('LAYERS','الطبقات')}</h4>
- ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['ALIGN','Alignment marks','علامات المحاذاة'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق'],['nodeSnap','Snap to nodes','محاذاة نقاط'],['snap','Snap 1 mm','محاذاة ١ مم']].map(([k,e,r])=>`<label class="${['extracted','raw'].includes(k)?'photo-layer':''}"><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
+ ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['ALIGN','Alignment marks','علامات المحاذاة'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق'],['nodeSnap','Snap to nodes','محاذاة نقاط'],['snap','Snap to grid','الالتقاط للشبكة']].map(([k,e,r])=>`<label class="${['extracted','raw'].includes(k)?'photo-layer':''}"><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
  <label class="photo-layer">${L('Image','الصورة')}<input type="range" id="alpha" oninput="paint()" value="68"></label>
  ${a.practice?'':`<button class="primary" onclick="go('quality')">${L('Inspect geometry','فحص الشكل')} →</button>`}</div><small id="saved" role="status"></small><small id="editor-review" role="status"></small></aside></div>`)
  $('name').addEventListener('change',event=>{
@@ -300,7 +300,7 @@ function editPoint(p){
  if(mode==='measure'&&pending.length===2||mode==='ANGLE'&&pending.length===3)pending=[]
  if(mode==='ALIGN'){
   const size=$('align-size').valueAsNumber
-  if(!Number.isFinite(size)||size<.1||size>100)return feedback(L('Enter a mark size of 0.1–100 mm.','أدخل حجماً بين ٠٫١ و١٠٠ مم.'))
+  if(!Number.isFinite(size)||size<.1||size>100)return feedback(L('Enter a mark size between 0.1 and 100','أدخل حجمًا بين ٠٫١ و١٠٠')+' '+documentUnit())
   const [x,y]=p,h=size/2
   return change(()=>part.lines.push(['ALIGN',[[x-h,y],[x+h,y]]],['ALIGN',[[x,y-h],[x,y+h]]]))
  }

@@ -1,11 +1,11 @@
 function upholsteryPanel(){
  return `<details id="upholstery-panel"><summary>${L('Upholstery tools','أدوات التنجيد')}</summary>
- <label>${L('Edge allowance (mm)','بدل الضلع (مم)')}<input id="edge-width" type="number" min="0" max="100" step="any" value="10"></label>
+ ${documentUnit()==='px'?`<p>${L('Calibrate the draft to enable edge allowances.','عاير المسودة لإتاحة بدل الأضلاع.')}</p>`: `<label>${L('Edge allowance (mm)','بدل الضلع (مم)')}<input id="edge-width" type="number" min="0" max="100" step="any" value="10"></label>
  <p>${L('Use Move nodes to select a straight outside edge. Zero removes its guide.',
  'استخدم تحريك النقاط لتحديد ضلع خارجي مستقيم. الصفر يزيل خط البدل.')}</p>
  <button id="apply-edge-seam" onclick="applyEdgeSeam()">${L('Apply to selected edges','طبّق على الأضلاع المحددة')}</button>
- <button id="clear-edge-seams" onclick="clearEdgeSeams()">${L('Remove all edge guides','احذف كل بدلات الأضلاع')}</button>
- <label>${L('Alignment mark size (mm)','حجم علامة المحاذاة (مم)')}<input id="align-size" type="number" min=".1" max="100" step="any" value="6"></label>
+ <button id="clear-edge-seams" onclick="clearEdgeSeams()">${L('Remove all edge guides','احذف كل بدلات الأضلاع')}</button>`}
+ <label>${L('Alignment mark size','حجم علامة المحاذاة')+' ('+documentUnit()+')'}<input id="align-size" type="number" min=".1" max="100" step="any" value="6"></label>
  </details>`
 }
 const samePoint=(a,b)=>a[0]===b[0]&&a[1]===b[1]

@@ -122,8 +122,7 @@ function drawingHint(){
 function addConstructionPoint(p){
  if(!canEdit())return
  if(!p.every(v=>Number.isFinite(v)&&Math.abs(v)<10000)){
-  return feedback(L('Coordinates must be between −10,000 and 10,000 mm.',
-   'يجب أن تكون الإحداثيات بين −١٠٠٠٠ و١٠٠٠٠ مم.'))
+  return feedback(L('Coordinates must be between −10,000 and 10,000','يجب أن تكون الإحداثيات بين −١٠٠٠٠ و١٠٠٠٠')+' '+documentUnit())
  }
  if(pending.length&&dist(p,pending.at(-1))<1e-8){
   return feedback(L('Choose a different point.','اختر نقطة مختلفة.'))
