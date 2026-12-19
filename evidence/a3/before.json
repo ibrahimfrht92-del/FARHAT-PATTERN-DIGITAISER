@@ -1,0 +1,41 @@
+{
+  "dark": {
+    "count": 1,
+    "holes": 1,
+    "max_px": 0.471,
+    "ms": 388.8,
+    "peak_KiB": 63824
+  },
+  "grid": {
+    "error": "Paper or bright object at board edge. Reposition and retake.",
+    "ms": 17.6,
+    "peak_KiB": 71048
+  },
+  "plain": {
+    "error": "Focus or contrast",
+    "ms": 3.1,
+    "peak_KiB": 71048
+  },
+  "shadow": {
+    "error": "Shadow or low paper contrast",
+    "ms": 2.7,
+    "peak_KiB": 71208
+  },
+  "multiple": {
+    "count": 2,
+    "holes": 1,
+    "max_px": 0.595,
+    "ms": 326.4,
+    "peak_KiB": 71208
+  },
+  "near": {
+    "error": "Paper or bright object at board edge. Reposition and retake.",
+    "ms": 1.8,
+    "peak_KiB": 71612
+  },
+  "clipped": {
+    "error": "Paper or bright object at board edge. Reposition and retake.",
+    "ms": 1.7,
+    "peak_KiB": 71612
+  }
+}
