@@ -120,7 +120,7 @@ def scenario(page):
         page.locator('nav').get_by_role('button',name='مكتبة الباترونات').click()
         page.get_by_role('button',name=traced['name'],exact=False).click()
         assert page.locator('html').get_attribute('dir')=='rtl'
-        page.locator('#editor-review').filter(has_text='مسودة بالبكسل').wait_for()
+        page.locator('#editor-review').filter(has_text='اسطمبة لم تُحدد مقاساتها بعد').wait_for()
         save_screen(page,'E-pixel-review-ar.png')
         print('PASS manual silhouette traced with clicks, saved from original and reopened in Arabic')
 

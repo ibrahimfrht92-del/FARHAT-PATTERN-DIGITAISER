@@ -16,8 +16,8 @@ const pages={
  library:[L('Pattern library','مكتبة الباترونات'),'M2 6h8l2 2h10v12H2zM2 11h20'],
  export:[L('Export center','مركز التصدير'),'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5'],
  help:[L('Editor help','دليل المحرر'),'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9 9a3 3 0 1 1 4 3l-1 1v1m0 3h.1'],
- board:[L('Calibration board','لوحة المعايرة'),'M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18'],
- camera:[L('Camera calibration','معايرة الكاميرا'),'M2 7h5l2-3h6l2 3h5v13H2zM12 9a4 4 0 1 0 .01 0'],
+ board:[L('Calibration board','لوح التصوير'),'M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18'],
+ camera:[L('Camera calibration','ضبط الكاميرا'),'M2 7h5l2-3h6l2 3h5v13H2zM12 9a4 4 0 1 0 .01 0'],
  settings:[L('Settings','الإعدادات'),'M12 3v3m0 12v3M3 12h3m12 0h3M12 6a6 6 0 1 0 .01 0M12 10a2 2 0 1 0 .01 0']
 }
 function icon(k){return `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="${pages[k][1]}"/></svg>`}
@@ -77,7 +77,7 @@ function firstRunGuide(){
   L('Your photographs and library are saved on this computer.','تُحفظ الصور والمكتبة على هذا الجهاز.'),
   L('Run the synthetic sample to practice editing and exporting.','شغّل العينة الاصطناعية للتدرّب على التحرير والتصدير.'),
   L('Download and measure the 1500 × 1500 mm board before use.','نزّل لوحة ١٥٠٠ × ١٥٠٠ مم وقِسها قبل الاستخدام.'),
-  L('Calibrate your phone camera in its usual capture mode.','عاير كاميرا الهاتف في وضع التصوير المعتاد.'),
+  L('Calibrate your phone camera in its usual capture mode.','اضبط كاميرا الهاتف في وضع التصوير المعتاد.'),
   L('For phone upload, join the same trusted Wi-Fi and scan the temporary QR code.','لرفع الصور من الهاتف اتصل بنفس شبكة Wi-Fi الموثوقة وامسح رمز QR المؤقت.'),
   L('Import an original photo, check the geometry and save your first pattern.','استورد الصورة الأصلية وراجع الحدود واحفظ أول اسطمبة.'),
   L('Download a library backup from Settings. Close the app and use Restore Library to recover or migrate it.','نزّل نسخة المكتبة من الإعدادات. أغلق التطبيق واختر استعادة المكتبة لاسترجاعها أو ترحيلها.')
@@ -99,8 +99,8 @@ async function importFiles(files){
  go('process')
 }
 function acquire(){
- shell(`<div class="cols"><section id="drop"><h2>${L('Original photographs','الصور الأصلية')}</h2><p>JPEG • PNG • TIFF &nbsp; / &nbsp; 40 MiB • 50 MP</p><label>${L('Calibration method','طريقة المعايرة')}<select id="import-method">${methodOptions()}</select></label>
- <label>${L('Digitization','الرقمنة')}<select id="import-trace"><option value="automatic">${L('Automatic extraction','استخراج تلقائي')}</option><option value="manual" disabled>${L('Manual pixel outline','رسم يدوي بالبكسل')}</option></select></label>
+ shell(`<div class="cols"><section id="drop"><h2>${L('Original photographs','الصور الأصلية')}</h2><p>JPEG • PNG • TIFF &nbsp; / &nbsp; 40 MiB • 50 MP</p><label>${L('Calibration method','طريقة ضبط المقاسات')}<select id="import-method">${methodOptions(['aruco','free'])}<optgroup label="${L('Advanced sizing','ضبط المقاسات المتقدم')}">${methodOptions(['grid','manual','scale'])}</optgroup></select></label>
+ <label>${L('Digitization','الرقمنة')}<select id="import-trace"><option value="automatic">${L('Automatic extraction','استخراج تلقائي')}</option><option value="manual" disabled>${L('Manual pixel outline','رسم فوق الصورة')}</option></select></label>
  <input id="files" type="file" accept="image/*" multiple onchange="importFiles(this.files)"><p>${L('Drop files here or select a folder','اسحب الصور هنا أو اختر مجلداً')}</p><input type="file" webkitdirectory multiple onchange="importFiles([...this.files].filter(f=>/image/.test(f.type)))"><progress id="progress" max="1"></progress><button onclick="stop=true;transfer?.abort()">${L('Cancel transfer','إلغاء النقل')}</button></section>
  <section><h2>${L('Phone upload','رفع من الهاتف')}</h2><p>${L('Trusted local Wi-Fi only • HTTP • 10 min. Enter laptop IPv4.','شبكة محلية موثوقة فقط • اتصال غير مشفر لعشر دقائق. أدخل عنوان الحاسوب.')}</p><input id="ip" placeholder="192.168.1.20"><button onclick="phone($('ip').value)">QR</button><button onclick="phone('')">${L('Revoke','إلغاء الرابط')}</button><div id="qr"></div></section></div><section><h3>${L('Capture guide','إرشادات التصوير')}</h3><p>${guide}</p>${btn('process')}</section>`)
  $('import-method').onchange=()=>{
@@ -136,14 +136,22 @@ function board(){
 }
 async function saveSettings(d){settings=await api('settings',Object.assign({},settings,d));toast(L('Saved','تم الحفظ'))}
 function camera(){
- shell(`<section><h2>${L('Lens profiles','ملفات العدسات')}</h2><p>${L('8–25 views of the empty board at different tilts about both axes. Match lens, crop, resolution and mode.','٨ إلى ٢٥ صورة للوحة فارغة بميل مختلف حول المحورين. طابق العدسة والقص والدقة والوضع.')}</p><select id="profiles" onchange="saveSettings({profile:settings.profiles[this.value]||null})"><option value="">—</option>${settings.profiles.map((p,i)=>`<option value="${i}" ${p.name===settings.profile?.name?'selected':''}>${esc(p.name)} • RMS ${p.rms_px.toFixed(3)} px</option>`).join('')}</select><input id="lens" placeholder="Camera / lens / mode"><input type="file" multiple id="views"><progress max="1" id="progress"></progress><button class="primary" onclick="calibrate()">${L('Calibrate','معايرة')}</button></section>`)
+ shell(`<section><h2>${L('Lens profiles','ملفات العدسات')}</h2><p>${L('8–25 views of the empty board at different tilts about both axes. Keep camera, lens, crop, resolution and mode fixed. Retake rejected views with at least seven clear markers.','٨ إلى ٢٥ صورة للوحة فارغة بميل مختلف حول المحورين. استخدم نفس الكاميرا والعدسة والقص والدقة والوضع. أعد تصوير اللقطات المرفوضة مع ظهور ٧ علامات واضحة على الأقل.')}</p><select id="profiles" onchange="saveSettings({profile:settings.profiles[this.value]||null})"><option value="">—</option>${settings.profiles.map((p,i)=>`<option value="${i}" ${p.name===settings.profile?.name?'selected':''}>${esc(p.name)} • RMS ${p.rms_px.toFixed(3)} px</option>`).join('')}</select><input id="lens" placeholder="Camera / lens / mode"><input type="file" multiple id="views"><progress max="1" id="progress"></progress><button class="primary" onclick="calibrate()">${L('Calibrate','ضبط الكاميرا')}</button></section>`)
 }
 async function calibrate(){
  stop=false
  let files=[],name=$('lens').value
  if(!name||settings.profiles.some(p=>p.name===name))throw Error(L('Unique name required','اختر اسماً فريداً'))
  for(let f of $('views').files)files.push((await send(f,'/upload?camera=1')).source)
- let profile=await api('camera',{files,name})
+ let profile
+ try{profile=await api('camera',{files,name})}
+ catch(error){
+  const reason=error.message
+  if(reason.includes('tilt'))return toast(L('Retake sharper views with more tilt in both directions.','أعد التصوير بوضوح وميل أكبر في الاتجاهين.'))
+  if(reason.includes('7 markers'))return toast(L('Retake at least 8 views with 7 visible markers each.','أعد التقاط ٨ صور على الأقل تظهر في كل منها ٧ علامات واضحة.'))
+  if(/resolution|Mixed camera/.test(reason))return toast(L('Use the same lens, resolution and camera settings.','أعد التصوير بنفس العدسة والدقة وإعدادات الكاميرا.'))
+  throw error
+ }
  await saveSettings({profile,profiles:[...settings.profiles,profile]});camera()
 }
 function interfaceScale(){return [85,100,115,130].find(value=>value===Number(localStorage.getItem('interfaceScale')))||100}
@@ -158,14 +166,14 @@ async function quality(){
  if(part.origin==='manual')return manualQuality()
  if(part.calibration?.units==='px')return pixelQuality()
  let a=part,m=a.metrics,c=a.calibration,v=await api('versions',{id:a.id})
- shell(`${countPanel(a)}<div class="cols"><section><h2>${esc(a.name)}</h2>${stats(m)}<p>${methodName(c.method)} · ${state(m.status)} • ${L('Check flat, axis-aligned extents independently. Perimeter includes holes.','تحقق مستقلاً من الامتداد على المحورين. يشمل المحيط الفتحات.')}</p>
+ shell(`${countPanel(a)}<div class="cols"><section><h2>${esc(a.name)}</h2>${stats(m)}${sizeButton(a)}<p>${methodName(c.method)} · ${state(m.status)} • ${L('Check flat, axis-aligned extents independently. Perimeter includes holes.','تحقق مستقلاً من الامتداد على المحورين. يشمل المحيط الفتحات.')}</p>
  ${['width','height','limit'].map((k,i)=>`<label>${L(['Width','Height','Allowed error'][i],['العرض','الارتفاع','الخطأ المسموح'][i])} mm<input type="number" id="${k}" value="${esc(a.physical?.[k])}"></label>`).join('')}
  <label><input type="checkbox" id="review" ${a.reviewed?'checked':''}>${L('I reviewed all edges and separation','راجعت الحدود وانفصال القطع')}</label>
  ${m.delta?`<p>Δ ${m.delta.map(x=>x.toFixed(3))} mm • MAE ${m.mae.toFixed(3)} • RMS ${m.rms.toFixed(3)}</p>`:''}
  ${featureReview(a)}
  ${evidenceForm(a)}${pieceDisposition(a)}
- <h3>${L('Capture','التصوير')}</h3><p>${esc(c.profile?.name||L('No lens correction','دون تصحيح العدسة'))} • ${c.px_mm.toFixed(2)} px/mm<br>${L('Held-out RMS / max','جذر متوسط المربعات / الأقصى لنقاط الفحص')} ${c.check_rms.toFixed(3)} / ${c.check_max.toFixed(3)} mm</p>
- <details><summary>${L('Calibration data','بيانات المعايرة')}</summary><pre>${esc(JSON.stringify(c,null,2))}</pre></details>
+ ${c.method==='dimensions'?L('Manual sizes. Independent verification pending.','مقاسات يدوية بانتظار التحقق المستقل.'):`<h3>${L('Capture','التصوير')}</h3><p>${esc(c.profile?.name||L('No lens correction','دون تصحيح العدسة'))} • ${c.px_mm.toFixed(2)} px/mm<br>${L('Held-out RMS / max','جذر متوسط المربعات / الأقصى لنقاط الفحص')} ${c.check_rms.toFixed(3)} / ${c.check_max.toFixed(3)} mm</p>`}
+ <details><summary>${L('Calibration data','بيانات ضبط المقاسات')}</summary><pre>${esc(JSON.stringify(c,null,2))}</pre></details>
  <button onclick="duplicatePattern()">${L('Duplicate','تكرار')}</button> <a href="/original/${a.id}">${L('Download original','تنزيل الأصل')}</a>
  <p>${L('Version history','سجل النسخ')}</p><select id="version">${v.map(n=>`<option>${n}</option>`).join('')}</select><button onclick="restoreVersion()">${L('Restore as new version','استعادة كنسخة جديدة')}</button>
  </section><section>${catalogMetadata(a)}
@@ -185,10 +193,10 @@ async function setPieceDisposition(reject){
 }
 function pixelQuality(){
  const a=part
- shell(`<section><h2>${esc(a.name)}</h2>${stats(a.metrics,'px')}
- <p>${L('Uncalibrated pixel draft. Production export requires calibration and review.','مسودة غير معايرة بالبكسل. يلزم المعايرة والمراجعة قبل تصدير القص.')}</p>
- <label>${L('Calibrate original image','عاير الصورة الأصلية')}<select id="draft-method">${methodOptions(['grid','manual','scale'])}</select></label>
- <button onclick="recalibrateDraft('${a.id}',$('draft-method').value)">${L('Start calibration','ابدأ المعايرة')}</button>
+ shell(`<section><h2>${esc(a.name)}</h2>${stats(a.metrics,'px')}${sizeButton(a)}
+ <p>${L('Uncalibrated pixel draft. Production export requires calibration and review.','اسطمبة لم تُحدد مقاساتها بعد. يلزم ضبط المقاسات والمراجعة قبل تصدير القص.')}</p>
+ <label>${L('Calibrate original image','خيارات متقدمة لضبط الصورة')}<select id="draft-method">${methodOptions(['grid','manual','scale'])}</select></label>
+ <button onclick="recalibrateDraft('${a.id}',$('draft-method').value)">${L('Start calibration','ابدأ ضبط المقاسات')}</button>
  <a href="/original/${a.id}">${L('Download original','تنزيل الأصل')}</a>${pieceDisposition(a)}</section>`)
 }
 async function manualQuality(){
@@ -215,6 +223,9 @@ async function duplicatePattern(){
  await loadPart(duplicate.id)
 }
 async function restoreVersion(){
+ if(part.source){
+  return openPart(await api('restore-drawing',{id:part.id,version:+$('version').value,expected_version:part.version}))
+ }
  let a=await api('get',{id:part.id,version:+$('version').value})
  a.paths??=a.rings.map(linesFor);a.physical??={};a.reviewed??=false;a.offset??=0
  a.expected_version=part.version
@@ -293,6 +304,7 @@ function componentText(c){
 }
 function countPanel(a){
  const c=a.calibration.components
+ if(!c&&a.transformed)return ''
  if(!c)return `<p>${L('Legacy trace • count unknown. Reprocess to check exclusions.','تتبع سابق. أعد المعالجة للتحقق من العدد.')}</p>`
  return `<section>${componentText(c)}<details><summary>${L('Inspect full board and marked regions','فحص اللوحة كاملة والمناطق المحددة')}</summary>
  <svg style="width:100%" viewBox="0 0 ${a.calibration.board.width} ${a.calibration.board.height}"><image width="100%" height="100%" preserveAspectRatio="none" href="/image/${a.job}"/>
@@ -323,7 +335,7 @@ function featureReview(a){
 function evidenceForm(a){
  const c=a.calibration,m=a.physical||{},v=a.metrics.validation||{}
  return `<h3>${L('Evidence for this version','أدلة هذه النسخة')}</h3>
- ${[['calibration','Calibration checks','فحوص المعايرة'],['dimensions','Bounding dimensions','الأبعاد الخارجية'],['contour','Contour review','مراجعة الحدود'],['shape','Independent distances','قياسات مستقلة']].map(([k,en,ar])=>`<div>${v[k]?'✓':'—'} ${L(en,ar)}</div>`).join('')}
+ ${[['calibration','Calibration checks','فحوص ضبط المقاسات'],['dimensions','Bounding dimensions','الأبعاد الخارجية'],['contour','Contour review','مراجعة الحدود'],['shape','Independent distances','قياسات مستقلة']].map(([k,en,ar])=>`<div>${v[k]?'✓':'—'} ${L(en,ar)}</div>`).join('')}
  <b>${L('Full physical validation','التحقق الميداني الكامل')} • ${v.full==='operator_passed'?L('Signed by operator','اعتماد المشغل'):v.failed?L('Failed','فشل'):L('Pending','قيد الانتظار')}</b>
  <p>${esc(c.warnings?.join(' • '))} ${c.sampling?L('Minimum sampling','أقل دقة')+' '+c.sampling.minimum.toFixed(2)+' px/mm':''}</p>
  ${c.sampling?samplingTable(c.sampling):''}

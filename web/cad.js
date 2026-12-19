@@ -149,7 +149,10 @@ async function finishConstruction(){
    try{
     const saved=draft.pixelJob?await api('trace-pixel',{job:draft.pixelJob,nodes:shape.nodes}):
      await api('manual',{nodes:shape.nodes,name:$('name').value})
-    if(part===draft&&page==='editor')openPart(saved)
+    if(part===draft&&page==='editor'){
+     openPart(saved)
+     if(draft.plannedSize)sizeDialog(draft.plannedSize)
+    }
    }catch(error){
     feedback(error.message)
     if($('saved'))$('saved').textContent=L('Draft kept. Correct the outline.','حُفظت المسودة في المحرر. صحّح الحدود.')

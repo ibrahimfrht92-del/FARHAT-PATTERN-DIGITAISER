@@ -53,7 +53,7 @@ def transform(piece, matrix, report):
             raise ValueError(ERROR)
         return (result[:,:2]/result[:,2,None]).tolist()
 
-    def convert(path, closed=True):
+    def convert(path):
         converted = []
         for i,node in enumerate(path):
             kind = node['k']
@@ -80,14 +80,23 @@ def transform(piece, matrix, report):
     piece['paths'] = [convert(path) for path in paths]
     piece['rings'] = [flatten(path) for path in piece['paths']]
     for entity in piece.get('construction',[]):
-        entity['nodes'] = convert(entity['nodes'],entity['closed'])
+        entity['nodes'] = convert(entity['nodes'])
     for edge in piece.get('edge_allowances',[]):
         edge['a'],edge['b'] = points([edge['a'],edge['b']])
     piece['lines'] = [[layer,points(row)] for layer,row in piece['lines']]
     for key in ('raw','extracted'):
         if piece.get(key):
             piece[key] = [points(r) for r in piece[key]]
+    components = report.get('components')
+    if components:
+        boxes = []
+        for x,y,w,h in components['boxes_mm']:
+            corners = np.array(points([[x,y],[x+w,y],[x,y+h],[x+w,y+h]]))
+            boxes.append([*corners.min(axis=0),*np.ptp(corners,axis=0)])
+        components['boxes_mm'] = boxes
+        components['uncertain'] = [points([p[:2]])[0]+p[2:] for p in components['uncertain']]
     for feature in piece.get('fine_features',[]):
         if 'position' in feature:
             feature['position'] = points([feature['position']])[0]
+    report['source_revision'] = piece['version']
     piece.update(calibration=report, reviewed=False, physical={}, transformed=True)

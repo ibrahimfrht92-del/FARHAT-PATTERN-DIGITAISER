@@ -162,7 +162,7 @@ const shortcutCommands={
  }
 }
 window.addEventListener('keydown',e=>{
- if(page!=='editor'||!$('cad')||e.isComposing||e.repeat||$('shortcuts-dialog'))return
+ if(page!=='editor'||!$('cad')||e.isComposing||e.repeat||$('shortcuts-dialog')||$('size-dialog'))return
  const id=Object.keys(editorBindings).find(key=>keyBindings(key).includes(eventBinding(e)))
  if(!id)return
  if(e.target.closest('input, textarea, select, [contenteditable]')&&id!=='help'&&id!=='save')return

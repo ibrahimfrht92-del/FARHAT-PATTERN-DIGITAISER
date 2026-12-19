@@ -1,24 +1,25 @@
 const calibrationChoices={
- aruco:['ArUco board','لوحة أروكو'],grid:['Cutting-mat grid','شبكة لوح القص'],
+ dimensions:['Manual sizes','مقاسات يدوية'],
+ aruco:['ArUco board','لوح التصوير بعلامات أروكو'],grid:['Cutting-mat grid','شبكة لوح القص'],
  manual:['Measured points or rectangle','نقاط مقاسة أو مستطيل'],
  scale:['Scale only · already rectified','تغيير المقياس فقط · صورة مصححة'],
- free:['Free image · pixels','صورة حرة · بالبكسل']
+ free:['Free image · pixels','رسم فوق الصورة']
 }
 const methodName=id=>L(...(calibrationChoices[id]||calibrationChoices.aruco))
-const methodOptions=(items=Object.keys(calibrationChoices))=>items.map(id=>
+const methodOptions=(items=Object.keys(calibrationChoices).filter(k=>k!=='dimensions'))=>items.map(id=>
  `<option value="${id}">${methodName(id)}</option>`).join('')
 let importErrors=[]
 
 function jobAlternatives(id,job){
  const button=(text,call)=>`<button onclick="${call}">${text}</button>`
  if(job.state==='references'){
-  if(job.method==='free')return button(L('Trace outline in pixels','تتبّع الحد بالبكسل'),`tracePixel('${id}')`)
-  return button(L('Place calibration references','ضع نقاط المعايرة'),`imageCalibration('${id}')`)
+  if(job.method==='free')return button(L('Trace outline in pixels','رسم فوق الصورة'),`tracePixel('${id}')`)
+  return button(L('Place calibration references','ضع نقاط ضبط المقاسات'),`imageCalibration('${id}')`)
  }
  if(job.state!=='error')return ''
- return Object.keys(calibrationChoices).map(method=>
+ return Object.keys(calibrationChoices).filter(k=>k!=='dimensions').map(method=>
   button(methodName(method),`prepareReferences('${id}','${method}')`)).join('')+
-  button(L('Manual pixel tracing','تتبّع يدوي بالبكسل'),`prepareReferences('${id}','free',true)`)
+  button(L('Manual pixel tracing','رسم يدوي فوق الصورة'),`prepareReferences('${id}','free',true)`)
 }
 async function prepareReferences(job,method,manual=false){
  await api('prepare-references',{job,method,manual})
@@ -32,7 +33,7 @@ async function tracePixel(job){
  const j=(await (await fetch('/jobs')).json())[job]
  if(!j||j.state!=='references')return toast(L('Wait for the source image.','انتظر الصورة الأصلية.'))
  cancelDrawing()
- part={scratch:true,pixelJob:job,job,name:L('Pixel draft','مسودة بالبكسل'),rings:[],paths:[],lines:[],construction:[],
+ part={scratch:true,pixelJob:job,job,name:L('Pixel draft','اسطمبة لم تُحدد مقاساتها بعد'),rings:[],paths:[],lines:[],construction:[],
   edge_allowances:[],tolerance:1,offset:0,metrics:{width:j.width,height:j.height,area:0,perimeter:0,seams:[]},
   calibration:{board:{width:j.width,height:j.height},method:'free',units:'px'}}
  page='editor'
@@ -62,7 +63,7 @@ async function imageCalibration(job){
  ${scale?`<label><input id="ref-flat" type="checkbox"> ${L('The image is already rectified','الصورة مصححة مسبقًا')}</label>`:''}
  <label>${L('Measurement uncertainty (mm, optional)','عدم يقين القياس (مم، اختياري)')} <input id="ref-uncertainty" type="number" min="0" max="1" step="any"></label>
  <button id="ref-rectangle">${L('Assign ordered rectangle corners','عيّن زوايا المستطيل بالترتيب')}</button>
- <button id="ref-submit" class="primary">${L('Calibrate and extract','عاير واستخرج')}</button>
+ <button id="ref-submit" class="primary">${current.settings?.parent_draft?L('Apply to existing drawing','تطبيق على الرسم الحالي'):L('Calibrate and extract','اضبط واستخرج')}</button>
  </div>
  <p id="ref-message" role="status"></p>
  <svg id="calibration-image" aria-label="${L('Reference photograph','الصورة المرجعية')}" viewBox="0 0 ${width} ${height}">
@@ -158,7 +159,107 @@ async function imageCalibration(job){
   const refs={width:w,height:h,units:$('ref-units').value,uncertainty_mm:$('ref-uncertainty').valueAsNumber,
    spacing:$('ref-spacing')?.valueAsNumber,already_rectified:$('ref-flat')?.checked,
    fit:rows.filter(r=>!r[4]).map(r=>r.slice(0,4)),checks:rows.filter(r=>r[4]).map(r=>r.slice(0,4))}
-  try{await api('digitize-references',{job,method,references:refs});go('process')}
+  try{
+   const result=await api('digitize-references',{job,method,references:refs})
+   if(result.id){
+    openPart(result)
+    feedback(L('Review the transformed outline and holes before export.','راجع الحدود والفتحات بعد ضبط المقاسات وقبل التصدير.'))
+   }
+   else go('process')
+  }
   catch(error){$('ref-message').textContent=error.message}
  }
+}
+
+function sizeButton(a){
+ if(!a.pixelJob&&!a.source)return ''
+ return `<button id="set-size" onclick="sizeDialog()">${L('Set pattern dimensions','تحديد مقاسات الاسطمبة')}</button>`
+}
+
+async function sizeDialog(initial=part.plannedSize){
+ await chain
+ const drawing=part
+ const dialog=document.createElement('dialog')
+ const scratch=!!drawing.pixelJob
+ dialog.id='size-dialog'
+ dialog.style.cssText='max-width:min(440px,90vw);max-height:85vh;overflow:auto;background:#233038;color:white'
+ dialog.innerHTML=`<h3>${L('Set pattern dimensions','تحديد مقاسات الاسطمبة')}</h3>
+ <p>${L('Manual sizes only. Perspective and lens distortion may remain. Check before cutting.',
+ 'مقاسات يدوية. قد يبقى ميل الصورة أو تشوه العدسة. تحقّق قبل القص.')}</p>
+ <label>${L('Length direction','اتجاه الطول')}<select id="size-axis">
+ <option value="x">${L('Horizontal length, vertical width','الطول أفقي والعرض رأسي')}</option>
+ <option value="y">${L('Vertical length, horizontal width','الطول رأسي والعرض أفقي')}</option></select></label>
+ <select id="size-unit"><option>cm</option><option>mm</option><option>in</option></select>
+ <label>${L('Overall length','الطول الكلي الحقيقي')}<input id="size-length" type="number" step="any" min="0"></label>
+ <label>${L('Overall width','العرض الكلي الحقيقي')}<input id="size-width" type="number" step="any" min="0"></label>
+ <svg id="size-preview" style="width:100%;height:150px" ${scratch?'hidden':''}></svg>
+ <p id="size-result"></p>
+ <label id="size-warning"><input type="checkbox" id="stretch">${L('These sizes change the shape proportions. I approve this change.',
+ 'المقاسات دي هتغيّر نسب الشكل. أوافق على التغيير.')}</label>
+ <p id="size-error" role="alert"></p>
+ <button id="apply-size" class="primary">${scratch?L('Draw then preview','ارسم ثم راجع المقاسات'):L('Apply sizes','تطبيق المقاسات')}</button>
+ <button id="size-cancel">${L('Cancel','إلغاء')}</button>
+ <button id="size-back">${L('Back to editing','العودة إلى التعديل')}</button>`
+ document.body.append(dialog)
+ dialog.onclose=()=>dialog.remove()
+ dialog.oncancel=event=>{if(apply.disabled&&dialog.dataset.saving)event.preventDefault()}
+ dialog.showModal()
+ const axis=$('size-axis'),unit=$('size-unit'),length=$('size-length'),width=$('size-width')
+ const stretch=$('stretch'),apply=$('apply-size')
+ unit.value=initial?.unit||preferredUnit()
+ axis.value=initial?.axis||'x'
+ length.value=initial?.length??''
+ width.value=initial?.width??''
+ let previous=unit.value
+ function preview(){
+  const valid=length.valueAsNumber>0&&width.valueAsNumber>0
+  const [w,h]=axis.value==='x'?[length.valueAsNumber,width.valueAsNumber]:[width.valueAsNumber,length.valueAsNumber]
+  const m=drawing.metrics
+  const mismatch=!scratch&&valid&&Math.abs(w*m.height-h*m.width)>1e-10*Math.max(w*m.height,h*m.width)
+  $('size-warning').hidden=!mismatch
+  apply.disabled=!valid||mismatch&&!stretch.checked
+  $('size-result').textContent=valid?`X × Y   ${w} × ${h} ${unit.value}`:''
+  if(scratch)return
+  const [x,y,u,v]=box()
+  const ratio=valid?w/h:m.width/m.height
+  const svg=$('size-preview')
+  svg.setAttribute('viewBox',`-0.02 -0.02 ${ratio+.04} 1.04`)
+  svg.innerHTML=drawing.rings.map(r=>`<polygon fill="none" stroke="#69efce" stroke-width="2" vector-effect="non-scaling-stroke"
+    points="${r.map(([a,b])=>[(a-x)*ratio/(u-x),(b-y)/(v-y)]).join(' ')}"/>`).join('')
+ }
+ dialog.oninput=e=>{
+  if(e.target!==stretch)stretch.checked=false
+  if(previous!==unit.value){
+   for(const field of [length,width])if(field.value)field.value=Number((field.valueAsNumber*unitFactors[previous]/unitFactors[unit.value]).toPrecision(14))
+   previous=unit.value
+  }
+  preview()
+ }
+ $('size-cancel').onclick=()=>dialog.close()
+ $('size-back').onclick=()=>{
+  dialog.close()
+  if(page!=='editor')openPart(drawing)
+ }
+ apply.onclick=async()=>{
+  const data={length:length.valueAsNumber,width:width.valueAsNumber,unit:unit.value,axis:axis.value,stretch:stretch.checked}
+  if(scratch){
+   drawing.plannedSize=data
+   dialog.close()
+   return
+  }
+  dialog.dataset.saving='1'
+  for(const control of dialog.querySelectorAll('button,input,select'))control.disabled=true
+  try{
+   const saved=await api('set-size',{...data,id:drawing.id,expected_version:drawing.version})
+   dialog.close()
+   openPart(saved)
+   feedback(L('Manual sizes saved. Review the outline and holes.','حُفظت المقاسات اليدوية. راجع الحدود والفتحات.'))
+  }catch(error){
+   delete dialog.dataset.saving
+   for(const control of dialog.querySelectorAll('button,input,select'))control.disabled=false
+   $('size-error').textContent=error.message
+   preview()
+  }
+ }
+ preview()
 }

@@ -56,7 +56,7 @@ function editor(){
  <output id="coords"></output></section>
  <aside>${a.practice?`<div class="practice-banner"><strong>${L('Practice · temporary','تدريب مؤقت')}</strong> <button onclick="startPractice()">${L('Reset','إعادة الضبط')}</button></div>`:''}
  <input id="name" aria-label="${L('Pattern name','اسم الباترون')}" value="${esc(a.name)}">
- ${unitPicker()}
+ ${unitPicker()}${sizeButton(a)}
  ${a.origin==='manual'?`<details><summary>${L('Visual reference (temporary)','مرجع بصري مؤقت')}</summary>
  <input type="file" accept="image/png,image/jpeg" onchange="setDrawingReference(this.files[0])">
  <button onclick="setDrawingReference(null)">${L('Remove image','إزالة الصورة')}</button></details>`:''}
@@ -130,7 +130,8 @@ function paint(redrawPreview=true){
  $('cad-scene').innerHTML=html
  if(redrawPreview)paintPreview(previewPoint)
  $('metrics').innerHTML=stats(m,documentUnit())
- $('editor-review').textContent=documentUnit()==='px'?L('Pixel draft · production export blocked','مسودة بالبكسل · تصدير القص محجوب'):
+ $('editor-review').textContent=documentUnit()==='px'?L('Pixel draft · production export blocked','اسطمبة لم تُحدد مقاساتها بعد · تصدير القص محجوب'):
+  a.calibration?.method==='dimensions'?L('Manual sizes · verify independently','مقاسات يدوية · تحقق منها بشكل مستقل'):
   a.practice?L('Practice geometry','هندسة تدريبية'):
   a.reviewed?L('Contour reviewed','تمت مراجعة الحدود'):L('Contour review pending','مراجعة الحدود معلّقة')
  setConstructionStatus()
