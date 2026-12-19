@@ -4,6 +4,4 @@ C-rulers-en.png,C,en,1366x768,Engineering grid and rulers after pointer zoom and
 D-manual-reference-en.png,D,en,1366x768,Synthetic markerless photo and independent calibration points
 D-free-draft-en.png,D,en,1366x768,Automatically extracted pixel draft with source overlay
 E-pixel-review-ar.png,E,ar,1366x768,Reopened manually traced pixel draft with review status
-bc-editor-en.png,F,en,1366x768,Released editor interaction regression
-bc-editor-ar-compact.png,F,ar,1024x700,Compact Arabic editor regression
 F-grid-fallback-en.png,F,en,1366x768,Manual intersections after a conservative grid rejection

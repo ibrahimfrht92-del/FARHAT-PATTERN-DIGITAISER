@@ -50,6 +50,16 @@ jobs:
               -v "$PWD/.build/installed-ci/$layout-output:/output" \
               farahat-native-test sh /inputs/test-installed-linux.sh 2>&1 | tee "evidence/desktop-ci/ci-linux-$layout.log"
           done
+      - name: Capture bilingual installed-application catalog
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/playwright
+        run: |
+          set -o pipefail
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+          mkdir -p .build/catalog-installed
+          dpkg-deb -x "releases/farahat-pattern-digitizer_$(cat VERSION)_amd64.deb" .build/catalog-installed
+          python -u packaging/capture_catalog.py .build/catalog-installed/opt/farahat-pattern-digitizer/FarahatPatternDigitizer evidence/desktop-ci/catalog 2>&1 | tee evidence/desktop-ci/ci-catalog.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -58,6 +68,7 @@ jobs:
             releases/*.deb
             releases/SHA256SUMS
             evidence/desktop-ci/ci-*.log
+            evidence/desktop-ci/catalog/
   windows:
     if: github.event_name != 'workflow_dispatch' || inputs.platform != 'linux'
     runs-on: windows-2022

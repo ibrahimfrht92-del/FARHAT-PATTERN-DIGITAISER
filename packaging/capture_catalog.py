@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -18,6 +19,7 @@ SCREENS = {
     'help': ('Editor help','دليل المحرر'),
 }
 VIEWPORT = {'width':1440,'height':1000}
+VERSION = (Path(__file__).resolve().parents[1] / 'VERSION').read_text().strip()
 
 
 class Catalog:
@@ -34,7 +36,7 @@ class Catalog:
         expect(self.page.locator('main header b')).to_have_text(name)
 
     def capture(self, screen, action):
-        name=f'v1.3.0_{self.locale}_{screen}_{action}.png'
+        name=f'v{VERSION}_{self.locale}_{screen}_{action}.png'
         self.page.screenshot(path=self.output/name,animations='disabled')
         self.manifest.append(dict(file=name,locale=self.locale,screen=screen,operation=action,
                                   test='packaged-catalog',viewport=VIEWPORT,
@@ -58,7 +60,7 @@ class Catalog:
         assert download.value.path().read_bytes().startswith(b'PK')
         self.capture('settings','backup')
         self.go('home')
-        with p.expect_response(lambda response:response.url.endswith('/upload')) as upload:
+        with p.expect_response(lambda response:urlsplit(response.url).path=='/upload') as upload:
             p.locator('button[onclick="sample()"]').click()
         assert upload.value.ok,upload.value.text()
         try:
@@ -134,7 +136,7 @@ def main():
         try:
             url=server.stdout.readline().strip()
             assert url.startswith('http://127.0.0.1:'),url
-            browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'))
+            browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM') or (None if os.getenv('PLAYWRIGHT_BROWSERS_PATH') else '/usr/bin/chromium'))
             for locale in ('en','ar'):
                 context=browser.new_context(viewport=VIEWPORT)
                 page=context.new_page()
@@ -144,6 +146,7 @@ def main():
                 assert not errors,errors
                 if locale=='en':
                     entries=page.evaluate("""() => ({
+                        shortcuts:editorBindings,
                         toolbar:Object.entries(toolGuide).map(([id,[en,ar,steps,example]])=>
                             ({id,en,ar,steps,example,icon:cadIcons[id],cancel:'Escape'})),
                         drawing:Object.entries(drawingModes).map(([id,[en,ar,points]])=>
@@ -153,7 +156,7 @@ def main():
                     })""")
                     (output/'TOOL-REFERENCE.json').write_text(json.dumps(entries,ensure_ascii=False,indent=2),encoding='utf-8')
                 context.close()
-            info=dict(version='1.3.0',revision=revision,browser=browser.version,screens=manifest)
+            info=dict(version=VERSION,revision=revision,browser=browser.version,screens=manifest)
             (output/'manifest.json').write_text(json.dumps(info,indent=2),encoding='utf-8')
             print(f'Captured {len(manifest)} packaged application screenshots in English and Arabic.')
         finally:
