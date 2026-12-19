@@ -123,7 +123,7 @@ output{position:absolute;bottom:3px;left:5px;color:white;background:#111c;paddin
 #ruler-x path,#ruler-y path{stroke:var(--muted);fill:none}
 #ruler-x .ruler-pointer,#ruler-y .ruler-pointer{stroke:var(--accent);stroke-width:1.5}
 #ruler-x[hidden],#ruler-y[hidden]{display:none}
-#ruler-x,#ruler-y{pointer-events:auto;touch-action:none;cursor:crosshair}
+.edit-guides #ruler-x,.edit-guides #ruler-y{pointer-events:auto;touch-action:none;cursor:crosshair}
 #world-guides{stroke:var(--accent);stroke-opacity:.68;stroke-width:1;fill:none}
 #world-guides path{vector-effect:non-scaling-stroke}
 #calibration-image{display:block;width:100%;height:55vh;background:#0f1419;cursor:crosshair;touch-action:none}

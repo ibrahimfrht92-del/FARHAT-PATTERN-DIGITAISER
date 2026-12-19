@@ -8,6 +8,7 @@ function viewportTools(){
  return `<details><summary>${L('View and engineering grid','العرض والشبكة الهندسية')}</summary>
  <label><input id="visible-grid" type="checkbox" ${viewSettings.grid?'checked':''} onchange="setViewportOption('grid',this.checked)">${L('Show grid','إظهار الشبكة')}</label>
  <label><input id="visible-rulers" type="checkbox" ${viewSettings.rulers?'checked':''} onchange="setViewportOption('rulers',this.checked)">${L('Show rulers','إظهار المساطر')}</label>
+ <label><input id="guide-edit" type="checkbox" onchange="$('cad').parentElement.classList.toggle('edit-guides',this.checked)">${L('Drag guides from rulers','اسحب الأدلة من المساطر')}</label>
  <label><input id="guide-snap" type="checkbox">${L('Snap to guides','الالتقاط إلى الأدلة')}</label>
  <button onclick="alignmentGuides=[];scheduleViewport()">${L('Clear guides','مسح الأدلة')}</button>
  <button onclick="fitSelection()">${L('Fit selection','احتواء التحديد')}</button>

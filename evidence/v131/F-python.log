@@ -1,0 +1,86 @@
+test_area_sampled_capture (test_accuracy.Accuracy.test_area_sampled_capture) ... area-sampled 3600 {'width': 0.17323087617978672, 'height': 0.18975649618084844, 'area': 227.25220998431905, 'perimeter': 1.0796954454553997, 'area_fraction': 0.0014295688820258373, 'boundary': 0.600765931990572, 'fit': 0.6624041127677563, 'hole': 0.38986228150840957, 'corner': 0.44218008234366074, 'notch': 0.3468414632286116} {'A': 10, 'C': 2, 'B': 4, 'L': 18}
+area-sampled 4800 {'width': 0.23166055482249703, 'height': 0.18553941292179843, 'area': 224.8053211317747, 'perimeter': 0.7856059011455727, 'area_fraction': 0.0013617264664836804, 'boundary': 0.6532743074681473, 'fit': 0.6442186282502368, 'hole': 0.4156583331647866, 'corner': 0.5449085570204931, 'notch': 0.5449085570204931} {'B': 4, 'C': 2, 'A': 10, 'L': 18}
+ok
+test_native (test_accuracy.Accuracy.test_native) ... ok
+test_zero_and_fallback (test_accuracy.Accuracy.test_zero_and_fallback) ... ok
+test_camera (test_accuracy.Calibration.test_camera) ... ok
+test_map (test_accuracy.Calibration.test_map) ... ok
+test_deleted_hole (test_accuracy.Deviations.test_deleted_hole) ... ok
+test_arc_cubic_hole (test_accuracy.Exports.test_arc_cubic_hole) ... DXF arc and cubic readback sampled mm 0.014655904971359608
+ok
+test_evidence (test_accuracy.Gate.test_evidence) ... ok
+test_low_resolution_is_flagged (test_accuracy.Gate.test_low_resolution_is_flagged) ... low sampling out of budget ['boundary', 'notch', 'corner'] {'width': 0.6377806398809298, 'height': 0.49293342495903403, 'area': 649.5833508429932, 'perimeter': 1.434188374222913, 'area_fraction': 0.003262344727687921, 'boundary': 1.0417037837218734, 'fit': 0.8156738076939561, 'hole': 0.3997999948173212, 'corner': 1.0417037837218734, 'notch': 1.0417037837218734}
+ok
+test_original_3600 (test_accuracy.Gate.test_original_3600) ... ok
+test_free_retains_pixels (test_alternative_calibration.AlternativeCalibration.test_free_retains_pixels) ... ok
+test_grid_proposal_requires_regular_spacing_and_explicit_pitch (test_alternative_calibration.AlternativeCalibration.test_grid_proposal_requires_regular_spacing_and_explicit_pitch) ... ok
+test_manual_perspective_units_and_holdout (test_alternative_calibration.AlternativeCalibration.test_manual_perspective_units_and_holdout) ... ok
+test_scale_requires_explicit_confirmation (test_alternative_calibration.AlternativeCalibration.test_scale_requires_explicit_confirmation) ... ok
+test_clipped (test_candidates.Candidates.test_clipped) ... ok
+test_crossing_guard (test_candidates.Candidates.test_crossing_guard) ... ok
+test_inside_guard (test_candidates.Candidates.test_inside_guard) ... ok
+test_long_piece (test_candidates.Candidates.test_long_piece) ... ok
+test_marker (test_candidates.Candidates.test_marker) ... ok
+test_small (test_candidates.Candidates.test_small) ... ok
+test_touch_overlap (test_candidates.Candidates.test_touch_overlap) ... ok
+test_new_layout (test_candidates.Proposal.test_new_layout) ... proposal 2600 0 12 max 0.335000934688915
+proposal 2600 90 12 max 0.3347977230388223
+proposal 2600 180 12 max 0.3349960863115362
+proposal 2600 270 12 max 0.3350030925355945
+proposal 3600 0 12 max 0.18051263403562387
+proposal 3600 90 12 max 0.18115663219173583
+proposal 3600 180 12 max 0.1814266312230379
+proposal 3600 270 12 max 0.18108098280327797
+ok
+test_repair (test_candidates.Stability.test_repair) ... ok
+test_stress (test_candidates.Stability.test_stress) ... controlled repairs []
+controlled repairs []
+controlled repairs []
+ok
+test_bad (test_engine.Engine.test_bad) ... ok
+test_calibration (test_engine.Engine.test_calibration) ... held max mm 0.18679665856146904
+held max mm 0.31165578696130364
+camera RMS 0.3026693260926378 fx 2202.0630034965757
+corrected max 0.42562457773326967
+ok
+test_contours (test_engine.Engine.test_contours) ... 2600 truth errors W H area perimeter Hausdorff fit 0.638 0.493 649.583 1.195 1.042 0.54
+2600 truth errors W H area perimeter Hausdorff fit 0.515 0.38 116.776 1.434 0.838 0.816
+2600 truth errors W H area perimeter Hausdorff fit 0.174 0.432 255.882 0.375 0.793 0.633
+2600 truth errors W H area perimeter Hausdorff fit 0.384 0.464 101.004 0.883 0.83 0.359
+2600 truth errors W H area perimeter Hausdorff fit 0.296 0.206 121.127 0.73 0.726 0.365
+3600 truth errors W H area perimeter Hausdorff fit 0.415 0.44 608.2 1.592 0.629 0.274
+3600 truth errors W H area perimeter Hausdorff fit 0.641 0.527 173.695 1.963 0.78 0.702
+3600 truth errors W H area perimeter Hausdorff fit 0.472 0.292 218.352 1.592 0.657 0.407
+3600 truth errors W H area perimeter Hausdorff fit 0.316 0.467 120.246 0.951 0.561 0.369
+3600 truth errors W H area perimeter Hausdorff fit 0.449 0.432 184.196 0.78 0.619 0.358
+ok
+test_curves (test_engine.Engine.test_curves) ... ok
+test_displaced_control (test_engine.Engine.test_displaced_control) ... ok
+test_export (test_engine.Engine.test_export) ... ok
+test_known_lens (test_engine.Engine.test_known_lens) ... known distorted lens corrected max mm 0.28920927567107046
+ok
+test_acute_slot_hole_v (test_fine_features.FineFeatures.test_acute_slot_hole_v) ... ok
+test_direct_control (test_fine_features.FineFeatures.test_direct_control) ... native control 3600 {'extracted': 1.4881818453182136, 'raw': 0.830138260437213, 'rings': 0.464620883927582} {'depth': 9.572187610999315, 'depth_error': 0.4278123890006853, 'tip': 0.28803855945368245, 'opening': 1.9883160011596654, 'opening_error': 0.011683998840334553, 'boundary': 0.3517036437755024}
+native control 4800 {'extracted': 1.8236481103656972, 'raw': 0.7137564884847073, 'rings': 0.39208042901994106} {'depth': 9.678832658228007, 'depth_error': 0.3211673417719929, 'tip': 0.22961388204197644, 'opening': 2.0279447668643784, 'opening_error': 0.027944766864378412, 'boundary': 0.37856270586399643}
+native control 6200 {'extracted': 0.9194666263514061, 'raw': 0.6729347574579139, 'rings': 0.38702266308331956} {'depth': 9.806367237197279, 'depth_error': 0.19363276280272146, 'tip': 0.2689952331173888, 'opening': 1.9897035194865056, 'opening_error': 0.01029648051349441, 'boundary': 0.33669328911793134}
+ok
+test_fading_point_review (test_fine_features.FineFeatures.test_fading_point_review) ... ok
+test_faint_hole_not_invented (test_fine_features.FineFeatures.test_faint_hole_not_invented) ... ok
+test_geometry_on_fixed_four (test_fine_features.FineFeatures.test_geometry_on_fixed_four) ... ok
+test_lost_source_detail_and_refit (test_fine_features.FineFeatures.test_lost_source_detail_and_refit) ... ok
+test_no_bridging_disconnected_signal (test_fine_features.FineFeatures.test_no_bridging_disconnected_signal) ... ok
+test_operator_mask_untouched (test_fine_features.FineFeatures.test_operator_mask_untouched) ... ok
+test_review_gate_and_invalidation (test_fine_features.FineFeatures.test_review_gate_and_invalidation) ... ok
+test_tip_island_logged (test_fine_features.FineFeatures.test_tip_island_logged) ... ok
+test_unresolved_submillimetre_features (test_fine_features.FineFeatures.test_unresolved_submillimetre_features) ... ok
+test_physical_pages (test_print.Print.test_physical_pages) ... Full-size PDF rasterized ruler mm 100.0
+ok
+test_invalidating_native_edits (test_workflow.Workflow.test_invalidating_native_edits) ... ok
+test_legacy_and_invalidation (test_workflow.Workflow.test_legacy_and_invalidation) ... ok
+test_phone (test_workflow.Workflow.test_phone) ... ok
+test_security (test_workflow.Workflow.test_security) ... ok
+
+----------------------------------------------------------------------
+Ran 47 tests in 49.791s
+
+OK
