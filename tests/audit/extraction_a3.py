@@ -25,10 +25,15 @@ def fixture(case):
     if case in ('near','clipped'):
         paper = cv.warpAffine(paper,np.float32([[1,0,-148 if case=='near' else -190],[0,1,0]]),(1080,720))
     bg = np.full_like(paper,120 if case=='plain' else 36)
+    if case=='white-grid':
+        bg[::24,:]=224
     if case=='grid':
         bg[::24,:]=165
         bg[:,::24]=165
     image = np.where(paper,145 if case=='plain' else 224,bg).astype('uint8')
+    if case=='noise':
+        rng=np.random.default_rng(3)
+        image=np.clip(np.where(paper,145.,120.)+rng.normal(0,3,paper.shape),0,255).astype('uint8')
     if case=='shadow':
         image=(image*np.linspace(.45,1,1080)).astype('uint8')
     contours,h=cv.findContours(paper,cv.RETR_CCOMP,cv.CHAIN_APPROX_SIMPLE)
@@ -47,9 +52,13 @@ def run(case):
     result={}
     try:
         _,report=rectify_alternative(image,'free',{})
-        inspect(image,free=True)
+        if sys.argv[1]=='before':
+            inspect(image)
+        else:
+            inspect(image,free=True)
         pieces=segment(image,report)
         result['count']=len(pieces)
+        result['uncertain']=len(report['components']['uncertain'])
         shapes=[polygon(piece['rings']) for piece in pieces]
         result['holes']=sum(len(p.interiors) for p in shapes)
         result['max_px']=round(max(min(float(hausdorff_distance(a.boundary,b.boundary,densify=.25))
@@ -65,6 +74,15 @@ def run(case):
 
 
 if __name__=='__main__':
-    rows={case:run(case) for case in ['dark','grid','plain','shadow','multiple','near','clipped']}
+    cases=['dark','grid','plain','shadow','multiple','near','clipped','noise','white-grid']
+    rows={case:run(case) for case in cases}
+    if sys.argv[1]=='after':
+        for case,row in rows.items():
+            if case in ('clipped','white-grid'):
+                assert 'error' in row, row
+            else:
+                assert row['count']==(2 if case=='multiple' else 1), row
+                assert row['holes']==1 and row['max_px']<=1, row
+        assert rows['noise']['uncertain']>=9
     (OUT/(sys.argv[1]+'.json')).write_text(json.dumps(rows,indent=2,ensure_ascii=False))
     print(rows)

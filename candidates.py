@@ -109,7 +109,17 @@ def find(g,r,threshold,strokes):
     if not contours: raise ValueError('No bright components. Check paper contrast.')
     holes={}
     for i,parent in enumerate(h[0,:,3]):
-        if parent>=0: holes.setdefault(parent,[]).append(contours[i])
+        if parent<0:
+            continue
+        contour=contours[i]
+        # A lone near-threshold pixel cannot establish a cutting hole.
+        # Keep its location for review. Never smooth connected edges or brush edits.
+        if free and len(contour)==4:
+            x,y,w,hole_height=cv.boundingRect(contour)
+            if w==hole_height==3 and 0<=threshold-int(g[y+1,x+1])<=3:
+                info['uncertain'].append([x+1,y+1,1,1])
+                continue
+        holes.setdefault(parent,[]).append(contour)
     result=[]
     for i,c in enumerate(contours):
         if h[0,i,3]!=-1: continue

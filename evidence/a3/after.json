@@ -1,49 +1,68 @@
 {
   "dark": {
     "count": 1,
+    "uncertain": 0,
     "holes": 1,
     "max_px": 0.471,
-    "ms": 449.4,
-    "peak_KiB": 63300
+    "ms": 423.1,
+    "peak_KiB": 63596
   },
   "grid": {
     "count": 1,
+    "uncertain": 0,
     "holes": 1,
     "max_px": 0.471,
-    "ms": 346.0,
-    "peak_KiB": 70628
+    "ms": 366.9,
+    "peak_KiB": 70944
   },
   "plain": {
     "count": 1,
+    "uncertain": 0,
     "holes": 1,
     "max_px": 0.471,
-    "ms": 381.5,
-    "peak_KiB": 70656
+    "ms": 331.3,
+    "peak_KiB": 70992
   },
   "shadow": {
     "count": 1,
+    "uncertain": 0,
     "holes": 1,
     "max_px": 0.471,
-    "ms": 336.3,
-    "peak_KiB": 70908
+    "ms": 312.3,
+    "peak_KiB": 71224
   },
   "multiple": {
     "count": 2,
+    "uncertain": 0,
     "holes": 1,
     "max_px": 0.595,
-    "ms": 314.7,
-    "peak_KiB": 70908
+    "ms": 361.8,
+    "peak_KiB": 71224
   },
   "near": {
     "count": 1,
+    "uncertain": 0,
     "holes": 1,
     "max_px": 0.471,
-    "ms": 314.4,
-    "peak_KiB": 71524
+    "ms": 339.3,
+    "peak_KiB": 72064
   },
   "clipped": {
     "error": "Outline touches frame. Expand selection or retake / الحدود تلامس الحافة، وسّع التحديد أو أعد التصوير",
-    "ms": 5.9,
-    "peak_KiB": 71524
+    "ms": 5.8,
+    "peak_KiB": 72064
+  },
+  "noise": {
+    "count": 1,
+    "uncertain": 12,
+    "holes": 1,
+    "max_px": 0.471,
+    "ms": 305.0,
+    "peak_KiB": 77892
+  },
+  "white-grid": {
+    "error": "Outline touches frame. Expand selection or retake / الحدود تلامس الحافة، وسّع التحديد أو أعد التصوير",
+    "ms": 8.0,
+    "peak_KiB": 77892
   }
 }
