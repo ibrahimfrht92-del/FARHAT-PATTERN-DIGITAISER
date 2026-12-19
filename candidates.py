@@ -41,22 +41,69 @@ def exclude_markers(mask,r,ambiguous):
         ambiguous[y:Y,x:X]=0
     return regions
 
+def paper_threshold(gray, report):
+    """Estimate ink/background and paper levels without filtering boundary pixels."""
+    h,w=gray.shape
+    x,y,right,bottom=report.get('region') or (0,0,w,h)
+    if not (0<=x<right<=w and 0<=y<bottom<=h and right-x>=8 and bottom-y>=8):
+        raise ValueError('Expand selection / وسّع التحديد')
+    tile=gray[y:bottom,x:right]
+    if report.get('paper_level') is not None:
+        return report['paper_level']
+    # Bounded statistics only. Every pixel still participates in segmentation.
+    step=max(1,int(np.sqrt(tile.size/300000)))
+    sample=cv.resize(tile,(max(1,tile.shape[1]//step),max(1,tile.shape[0]//step)),interpolation=cv.INTER_AREA) if step>1 else tile
+    rim=np.concatenate([a.ravel() for a in (tile[:4],tile[-4:],tile[:,:4],tile[:,-4:])])
+    background=np.median(rim)
+    bright=np.percentile(sample,99.5)
+    if bright-background<12:
+        raise ValueError('Low contrast. Select the piece or adjust paper level / التباين ضعيف، حدّد القطعة أو اضبط تمييز الورق')
+    split=cv.threshold(sample,0,255,cv.THRESH_BINARY|cv.THRESH_OTSU)[0]
+    low=sample[sample<=split]
+    high=sample[sample>split]
+    if not low.size or not high.size:
+        raise ValueError('No distinct paper. Adjust paper level / اضبط تمييز الورق')
+    # Mid-gap keeps dim paper under a shadow. Repeated bright border lines
+    # below the paper peak indicate a possible printed grid.
+    level=(np.percentile(low,99)+np.percentile(high,1))/2
+    ink=np.percentile(rim,97)
+    if background+15<ink<bright-10 and ink>=level:
+        level=(ink+bright)/2
+        report['printed_background']=True
+    if low.max()<145<high.min() and ink<145:
+        level=145
+    report['paper_level']=int(level)
+    return int(level)
+
+
 def find(g,r,threshold,strokes):
     s=r['px_mm']
     mask=cv.threshold(g,threshold,255,cv.THRESH_BINARY)[1]
-    check_edge(mask,s)
-    ambiguous=cv.inRange(g,91,threshold+5)
+    free=r.get('method')=='free'
+    if not free:
+        check_edge(mask,s)
+    ambiguous=None if free else cv.inRange(g,91,threshold+5)
     board_workflow=r.get('method','aruco')=='aruco'
     regions=exclude_markers(mask,r,ambiguous) if board_workflow else []
-    if cv.countNonZero(ambiguous)>g.size*.012 and not strokes:
+    if not free and cv.countNonZero(ambiguous)>g.size*.012 and not strokes:
         raise ValueError('Shadow or low paper contrast')
     for points,diameter,foreground in strokes:
         cv.polylines(mask,[np.int32(np.array(points)*s)],False,255 if foreground else 0,max(1,int(diameter*s)))
-    check_edge(mask,s)
+    if free:
+        x,y,right,bottom=r.get('region') or (0,0,mask.shape[1],mask.shape[0])
+        roi=mask[y:bottom,x:right]
+        if any(cv.countNonZero(edge) for edge in (roi[0],roi[-1],roi[:,0],roi[:,-1])):
+            raise ValueError('Outline touches frame. Expand selection or retake / الحدود تلامس الحافة، وسّع التحديد أو أعد التصوير')
+        mask[:y]=mask[bottom:]=0
+        mask[:,:x]=mask[:,right:]=0
+    else:
+        check_edge(mask,s)
     if any(mask[y:Y,x:X].any() for x,y,X,Y in regions):
         raise ValueError('Brush crosses marker exclusion')
     info=r['components']=dict(confirmation_required=True,warnings=['verify_separation']+(['check_marker_zones'] if board_workflow else []),
         marker_masks_px=regions,uncertain=[],boxes_mm=[])
+    if r.get('printed_background'): info['warnings'].append('printed_background')
+    if r.get('region'): info['warnings'].append('selected_region')
     if strokes: info['warnings'].append('manual_mask')
     contours,h=cv.findContours(mask,cv.RETR_CCOMP,cv.CHAIN_APPROX_SIMPLE)
     if not contours: raise ValueError('No bright components. Check paper contrast.')

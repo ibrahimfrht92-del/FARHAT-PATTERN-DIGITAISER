@@ -47,7 +47,7 @@ def run(case):
     result={}
     try:
         _,report=rectify_alternative(image,'free',{})
-        inspect(image)
+        inspect(image,free=True)
         pieces=segment(image,report)
         result['count']=len(pieces)
         shapes=[polygon(piece['rings']) for piece in pieces]

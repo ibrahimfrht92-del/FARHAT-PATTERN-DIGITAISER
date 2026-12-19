@@ -82,6 +82,10 @@ def process(job,settings):
         data=(root/j['source']).read_bytes()
         g=decode(data)
         method=settings.get('method','aruco')
+        if method=='auto':
+            method='aruco' if detect(g) else 'free'
+            settings=dict(settings,method=method)
+            j['method']=method
         if method in METHODS and not settings.get('references') and not (method=='free' and settings.get('trace_mode')!='manual'):
             h,w=g.shape
             atomic(root/(job+'.png'),cv.imencode('.png',g)[1].tobytes())
@@ -90,7 +94,9 @@ def process(job,settings):
         if method in METHODS:
             im,r=rectify_alternative(g,method,settings.get('references',{}))
             corrected=None
-            info=inspect(g)
+            info=inspect(g,free=method=='free')
+            if method=='free':
+                r.update(region=settings.get('region'),paper_level=settings.get('paper_level'))
         else:
             info=inspect(g)
             stage('calibrate')
@@ -104,7 +110,11 @@ def process(job,settings):
         stage('trace')
         atomic(root/(job+'.png'),cv.imencode('.png',im)[1].tobytes())
         j.update(rectified=True,inspection=info,settings=dict(settings,board=r['board']))
-        parts=segment(im,r,settings['t'],settings['threshold'],settings.get('strokes',[]))
+        try:
+            parts=segment(im,r,settings['t'],settings['threshold'],settings.get('strokes',[]))
+        finally:
+            if method=='free':
+                j['paper_level']=r.get('paper_level')
         j['components']=r['components']
         stage('store')
         j['ids']=db.create(parts,r,j['source'],job,settings)
@@ -125,9 +135,9 @@ def upload(phone=False):
         source=sha+'.photo'
         if not (root/source).exists(): atomic(root/source,data)
         if not phone and request.args.get('camera'): return dict(source=source,sha=sha)
-        method='aruco' if phone else request.args.get('method','aruco')
+        method='auto' if phone else request.args.get('method','auto')
         trace_mode='automatic' if phone else request.args.get('trace','automatic')
-        if method not in METHODS|{'aruco'} or trace_mode not in {'automatic','manual'} or (trace_mode=='manual' and method!='free'):
+        if method not in METHODS|{'aruco','auto'} or trace_mode not in {'automatic','manual'} or (trace_mode=='manual' and method!='free'):
             raise ValueError('Invalid digitization mode / وضع رقمنة غير صالح')
         return enqueue(source,dict(db.settings(),method=method,trace_mode=trace_mode),sha)
 
@@ -226,12 +236,32 @@ def api(action):
     if action=='save': return db.save(d)
     if action=='list': return db.listing()
     if action=='versions': return db.versions(d['id'])
-    if action=='repair':
+    if action in ('repair','preview-mask'):
         j=jobs[d['job']]
         if not j.get('rectified'): raise ValueError('Calibration required')
         strokes=d['strokes']
-        if not strokes or len(strokes)>100 or any(not 1<=w<=50 or len(points)>10000 or not np.all((np.array(points)>=0)&(np.array(points)<=np.array([j['settings']['board']['width'],j['settings']['board']['height']]))) for points,w,_ in strokes): raise ValueError('Brush')
-        return enqueue(j['source'],dict(j['settings'],strokes=strokes))
+        if len(strokes)>100 or any(not 1<=w<=50 or len(points)>10000 or not np.all((np.array(points)>=0)&(np.array(points)<=np.array([j['settings']['board']['width'],j['settings']['board']['height']]))) for points,w,_ in strokes): raise ValueError('Brush')
+        settings=dict(j['settings'],strokes=strokes)
+        if j['method']=='free':
+            region=d.get('region')
+            level=d.get('paper_level')
+            if level is not None and (type(level)!=int or not 1<=level<=254):
+                raise ValueError('Invalid paper level / راجع تمييز الورق')
+            if region is not None and (not isinstance(region,list) or len(region)!=4 or
+                                       not all(type(n)==int for n in region)):
+                raise ValueError('Invalid selection / راجع التحديد')
+            settings.update(region=region,paper_level=level)
+            if action=='preview-mask':
+                def preview():
+                    image=cv.imread(str(root/(d['job']+'.png')),cv.IMREAD_GRAYSCALE)
+                    _,report=rectify_alternative(image,'free',{})
+                    report.update(region=region,paper_level=level)
+                    pieces=segment(image,report,settings['t'],settings['threshold'],strokes)
+                    return dict(rings=[r for a in pieces for r in a['rings']],count=len(pieces))
+                return pool.submit(preview).result()
+        elif not strokes or action=='preview-mask':
+            raise ValueError('Mark visible corrections / حدّد التصحيحات المرئية')
+        return enqueue(j['source'],settings)
     if action=='retry':
         a=db.get(d['id'])
         if (a.get('calibration') or {}).get('method') in METHODS:

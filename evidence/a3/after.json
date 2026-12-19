@@ -1,0 +1,49 @@
+{
+  "dark": {
+    "count": 1,
+    "holes": 1,
+    "max_px": 0.471,
+    "ms": 449.4,
+    "peak_KiB": 63300
+  },
+  "grid": {
+    "count": 1,
+    "holes": 1,
+    "max_px": 0.471,
+    "ms": 346.0,
+    "peak_KiB": 70628
+  },
+  "plain": {
+    "count": 1,
+    "holes": 1,
+    "max_px": 0.471,
+    "ms": 381.5,
+    "peak_KiB": 70656
+  },
+  "shadow": {
+    "count": 1,
+    "holes": 1,
+    "max_px": 0.471,
+    "ms": 336.3,
+    "peak_KiB": 70908
+  },
+  "multiple": {
+    "count": 2,
+    "holes": 1,
+    "max_px": 0.595,
+    "ms": 314.7,
+    "peak_KiB": 70908
+  },
+  "near": {
+    "count": 1,
+    "holes": 1,
+    "max_px": 0.471,
+    "ms": 314.4,
+    "peak_KiB": 71524
+  },
+  "clipped": {
+    "error": "Outline touches frame. Expand selection or retake / الحدود تلامس الحافة، وسّع التحديد أو أعد التصوير",
+    "ms": 5.9,
+    "peak_KiB": 71524
+  }
+}

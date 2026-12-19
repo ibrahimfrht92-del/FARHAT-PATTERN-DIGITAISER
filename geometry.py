@@ -54,19 +54,23 @@ def fit(raw,t):
         if len(rings)==len(raw) and hausdorff_distance(p.boundary,q.boundary,densify=.25)<=t: return rings
     return raw
 
-def inspect(g):
+def inspect(g, free=False):
     small=g[::4,::4]
     low,high=np.percentile(small,[2,98])
     focus=cv.Laplacian(g,cv.CV_32F).var()
     info=dict(shape=g.shape,focus=float(focus),dark=float((small<6).mean()),bright=float((small>249).mean()),contrast=float(high-low),warnings=[])
-    if focus<4 or high-low<35: raise ValueError('Focus or contrast')
+    if not free and (focus<4 or high-low<35): raise ValueError('Focus or contrast')
     for flag,bad in [('blur',focus<45),('exposure',info['dark']>.1 or info['bright']>.2)]:
         if bad: info['warnings'].append(flag)
     return info
 
 def segment(g,r,t=1,threshold=145,strokes=()):
     s=r['px_mm']
-    if not 110<=threshold<=245: raise ValueError('Threshold')
+    if r.get('method')=='free':
+        from candidates import paper_threshold
+        threshold=paper_threshold(g,r)
+    elif not 110<=threshold<=245:
+        raise ValueError('Threshold')
     from candidates import find
     from topology import clean
     output=[]

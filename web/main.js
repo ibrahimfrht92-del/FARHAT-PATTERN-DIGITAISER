@@ -90,7 +90,7 @@ async function sample(){await importFiles([await (await fetch('/sample')).blob()
 async function importFiles(files){
  stop=false
  importErrors=[]
- const method=$('import-method')?.value||'aruco',trace=$('import-trace')?.value||'automatic'
+ const method=$('import-method')?.value||'auto',trace=$('import-trace')?.value||'automatic'
  for(const f of files){
   try{await send(f,'/upload?method='+encodeURIComponent(method)+'&trace='+encodeURIComponent(trace))}
   catch(error){if(!stop)importErrors.push({name:f.name||L('Sample','عينة'),message:error.message})}
@@ -99,7 +99,7 @@ async function importFiles(files){
  go('process')
 }
 function acquire(){
- shell(`<div class="cols"><section id="drop"><h2>${L('Original photographs','الصور الأصلية')}</h2><p>JPEG • PNG • TIFF &nbsp; / &nbsp; 40 MiB • 50 MP</p><label>${L('Calibration method','طريقة ضبط المقاسات')}<select id="import-method">${methodOptions(['aruco','free'])}<optgroup label="${L('Advanced sizing','ضبط المقاسات المتقدم')}">${methodOptions(['grid','manual','scale'])}</optgroup></select></label>
+ shell(`<div class="cols"><section id="drop"><h2>${L('Original photographs','الصور الأصلية')}</h2><p>JPEG • PNG • TIFF &nbsp; / &nbsp; 40 MiB • 50 MP</p><label>${L('Calibration method','طريقة ضبط المقاسات')}<select id="import-method"><option value="auto">${L('Automatic · board or ordinary photo','تلقائي · لوح تصوير أو صورة عادية')}</option>${methodOptions(['aruco','free'])}<optgroup label="${L('Advanced sizing','ضبط المقاسات المتقدم')}">${methodOptions(['grid','manual','scale'])}</optgroup></select></label>
  <label>${L('Digitization','الرقمنة')}<select id="import-trace"><option value="automatic">${L('Automatic extraction','استخراج تلقائي')}</option><option value="manual" disabled>${L('Manual pixel outline','رسم فوق الصورة')}</option></select></label>
  <input id="files" type="file" accept="image/*" multiple onchange="importFiles(this.files)"><p>${L('Drop files here or select a folder','اسحب الصور هنا أو اختر مجلداً')}</p><input type="file" webkitdirectory multiple onchange="importFiles([...this.files].filter(f=>/image/.test(f.type)))"><progress id="progress" max="1"></progress><button onclick="stop=true;transfer?.abort()">${L('Cancel transfer','إلغاء النقل')}</button></section>
  <section><h2>${L('Phone upload','رفع من الهاتف')}</h2><p>${L('Trusted local Wi-Fi only • HTTP • 10 min. Enter laptop IPv4.','شبكة محلية موثوقة فقط • اتصال غير مشفر لعشر دقائق. أدخل عنوان الحاسوب.')}</p><input id="ip" placeholder="192.168.1.20"><button onclick="phone($('ip').value)">QR</button><button onclick="phone('')">${L('Revoke','إلغاء الرابط')}</button><div id="qr"></div></section></div><section><h3>${L('Capture guide','إرشادات التصوير')}</h3><p>${guide}</p>${btn('process')}</section>`)
@@ -269,29 +269,81 @@ fetch('/desktop-info').then(r=>r.ok?r.json():null).then(info=>{desktopInfo=info;
 async function repair(job){
  clearInterval(poll)
  const j=(await (await fetch('/jobs')).json())[job],b=j.settings.board
+ const free=j.method==='free'
+ let region=j.settings.region||null,start=null,selecting=false,revision=0
  let strokes=structuredClone(j.settings.strokes||[]),drawing=false
- shell(`<div class="row"><button id="fg" class="on">${L('Paper','ورق')}</button><button id="bg">${L('Board','لوحة')}</button><input id="size" type="range" min="1" max="50" value="6"> mm<button id="back">↶</button><button class="primary" id="apply">${L('Trace new copies','تتبّع نسخاً جديدة')}</button></div><small>${L('Paint only visible evidence. Manual masks override the shadow guard.','حدّد المناطق المرئية فقط. التعديل اليدوي يتجاوز فحص الظل.')}</small>
- <svg id="mask" style="width:100%;height:68vh;touch-action:none;cursor:crosshair" viewBox="0 0 ${b.width} ${b.height}"><image href="/image/${job}" width="${b.width}" height="${b.height}" preserveAspectRatio="none"/><g id="ink"></g></svg>`)
+ const controls=free?`<div class="row">
+ <button id="region">${L('Drag around piece','اسحب حول القطعة')}</button>
+ <button id="whole">${L('Whole photo','الصورة كاملة')}</button>
+ <label>${L('Paper level · blank for auto','تمييز الورق · اتركه فارغًا للتلقائي')}<input id="paper-level" type="number" min="1" max="254" placeholder="${j.paper_level??''}" value="${j.settings.paper_level??''}"></label>
+ <button id="preview-mask">${L('Preview outlines','معاينة الحدود')}</button>
+ <output id="mask-result"></output></div>`:''
+
+ shell(`${controls}<div class="row"><button id="fg" class="on">${L('Paper','ورق')}</button><button id="bg">${L('Board','لوحة')}</button><input id="size" type="range" min="1" max="50" value="6"> ${free?'px':'mm'}<button id="back">↶</button><button class="primary" id="apply">${L('Trace new copies','تتبّع نسخاً جديدة')}</button></div><small>${L('Paint only visible evidence. Manual masks override the shadow guard.','حدّد المناطق المرئية فقط. التعديل اليدوي يتجاوز فحص الظل.')}</small>
+ <svg id="mask" style="width:100%;height:68vh;touch-action:none;cursor:crosshair" viewBox="0 0 ${b.width} ${b.height}"><image href="/image/${job}" width="${b.width}" height="${b.height}" preserveAspectRatio="none"/><g id="outlines"></g><g id="selection-box"></g><g id="ink"></g></svg>`)
  let svg=$('mask')
  const paint=()=>$('ink').innerHTML=strokes.map(([points,d,f])=>`<polyline stroke="${f?'#3ecbaa':'#ff6744'}" opacity=".7" stroke-linecap="round" fill="none" points="${points.join(' ')}" stroke-width="${d}"/>`).join('')
  const point=e=>{let p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return [Math.max(0,Math.min(b.width,p.x)),Math.max(0,Math.min(b.height,p.y))]}
- $('fg').onclick=$('bg').onclick=e=>{for(let k of ['fg','bg'])$(k).classList.toggle('on',k===e.target.id)}
- svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);drawing=true;strokes.push([[point(e),point(e)],+$('size').value,$('fg').classList.contains('on')]);paint()}
- svg.onpointermove=e=>{if(drawing){strokes.at(-1)[0].push(point(e));paint()}}
- svg.onpointerup=svg.onpointercancel=()=>drawing=false
- $('back').onclick=()=>{strokes.pop();paint()}
- $('apply').onclick=async()=>{await api('repair',{job,strokes});go('process')}
+ const options=()=>({job,strokes,region,paper_level:$('paper-level')?.value?+$('paper-level').value:null})
+ function invalidate(){
+  revision++
+  $('outlines').innerHTML=''
+  if(free)$('mask-result').textContent=''
+  $('selection-box').innerHTML=region?`<rect x="${region[0]}" y="${region[1]}" width="${region[2]-region[0]}" height="${region[3]-region[1]}" fill="none" stroke="orange" stroke-width="2" vector-effect="non-scaling-stroke"/>`:''
+ }
+ if(free){
+  $('region').onclick=()=>{selecting=true;$('region').classList.add('on')}
+  $('whole').onclick=()=>{region=null;selecting=false;$('region').classList.remove('on');invalidate()}
+  $('paper-level').oninput=invalidate
+  $('preview-mask').onclick=async()=>{
+   invalidate()
+   const token=revision
+   const button=$('preview-mask')
+   button.disabled=true
+   try{
+    const result=await api('preview-mask',options())
+    if(token!==revision||!svg.isConnected)return
+    $('outlines').innerHTML=result.rings.map(r=>`<polygon points="${r.join(' ')}" fill="none" stroke="#00e89d" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')
+    $('mask-result').textContent=result.count+L(' · Check holes and notches, then trace copies',' · راجع الفتحات والشقوق ثم استخرج نسخًا')
+   }catch(error){
+    if(token===revision&&svg.isConnected)$('mask-result').textContent=error.message
+   }finally{button.disabled=false}
+  }
+  invalidate()
+ }
+ $('fg').onclick=$('bg').onclick=e=>{selecting=false;$('region')?.classList.remove('on');for(let k of ['fg','bg'])$(k).classList.toggle('on',k===e.target.id)}
+ svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);invalidate()
+  if(selecting){start=point(e);return}
+  drawing=true;strokes.push([[point(e),point(e)],+$('size').value,$('fg').classList.contains('on')]);paint()}
+ svg.onpointermove=e=>{
+  if(start){
+   const [x,y]=point(e)
+   region=[Math.min(x,start[0]),Math.min(y,start[1]),Math.max(x,start[0]),Math.max(y,start[1])].map(Math.round)
+   invalidate()
+  }
+  if(drawing){strokes.at(-1)[0].push(point(e));paint()}}
+ svg.onpointerup=svg.onpointercancel=()=>{
+  drawing=false
+  start=null
+  selecting=false
+  $('region')?.classList.remove('on')
+  invalidate()
+ }
+ $('back').onclick=()=>{strokes.pop();invalidate();paint()}
+ $('apply').onclick=async()=>{await api('repair',options());go('process')}
  paint()
 }
 function inspection(j){
  if(!j.rectified)return ''
  let i=j.inspection
- if(j.method&&j.method!=='aruco')return `${componentText(j.components)}<button onclick="repair('${j.job}')">${L('Assisted correction · mask brush','تصحيح مساعد · فرشاة القناع')}</button>`
+ if(j.method&&j.method!=='aruco')return `${j.method==='free'?L('Check boundaries, then set sizes. If incomplete, select a region or adjust paper level.','راجع الحدود ثم حدّد المقاسات. إذا نقصت الحدود، حدّد المنطقة أو اضبط تمييز الورق.'):''}${componentText(j.components)}<button onclick="repair('${j.job}')">${L('Assisted correction · mask brush','تصحيح مساعد · فرشاة القناع')}</button>`
  return `${componentText(j.components)}<small>${i.shape.join(' × ')} • ${L('Focus','التركيز')} ${i.focus.toFixed(1)} • ${L('Contrast','التباين')} ${i.contrast.toFixed(1)} • ${i.warnings.length?L('Warnings','تنبيهات')+' '+i.warnings.map(w=>ar?({lens:'غياب معايرة العدسة',markers:'علامات ناقصة',blur:'ضبابية',exposure:'تعريض',sampling:'دقة محلية منخفضة',identity:'هوية العدسة غير مؤكدة',residual:'خطأ إسقاط',profile_rms:'خطأ العدسة',holdout:'نقاط ناقصة'})[w]:w).join(', '):L('Inspection passed','تم الفحص')}</small> <button onclick="repair('${j.job}')">${L('Correct mask','تعديل القناع')}</button>`
 }
 function componentText(c){
  if(!c)return ''
  const flags=c.warnings.map(k=>({
+   printed_background:L('Printed lines detected. Check every edge','خطوط مطبوعة، راجع كل حد'),
+   selected_region:L('Selected region only','المنطقة المحددة فقط'),
    verify_separation:L('Check for touching or overlapping sheets','تحقق من التلامس والتراكب'),
    check_marker_zones:L('Inspect excluded marker zones for hidden pieces','راجع مناطق العلامات المستبعدة'),
    fine_review:L('Check flagged fine details in Quality inspection','راجع التفاصيل الدقيقة المحددة في فحص الجودة'),
