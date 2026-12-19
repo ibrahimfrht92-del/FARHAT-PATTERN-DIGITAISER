@@ -77,6 +77,10 @@ def record(c,a):
     summary.update(bounds=p.bounds,preview=[list(l.coords) for l in [q.exterior,*q.interiors]],**{k:m[k] for k in ('width','height','status')})
     if (a.get('calibration') or {}).get('units')=='px': summary['units']='px'
     data={k:a[k] for k in ('paths','construction','edge_allowances','fallback','rings','lines','name','meta','version','modified','metrics','tolerance','offset','archived','physical','reviewed') if k in a}
+    if a.get('transformed'):
+        for key in ('transformed','calibration','job','raw','extracted','fine_features'):
+            if key in a:
+                data[key]=a[key]
     c.execute('INSERT INTO history VALUES (?,?,?,?)',(a['id'],a['version'],pack(data),pack(summary)))
     return dict(version=a['version'],metrics=m,rings=a['rings'])
 
@@ -164,3 +168,13 @@ def duplicate(key):
         c.execute('INSERT INTO original VALUES (?,?)',(new,pack(original)))
         record(c,a)
     return dict(id=new)
+
+
+def commit_transform(piece, expected):
+    with transaction() as c:
+        current = get(piece['id'])
+        if current['version'] != expected:
+            raise ValueError('Reopen the latest revision / افتح آخر نسخة')
+        piece.update(version=expected, reviewed=False, physical={})
+        record(c,piece)
+    return get(piece['id'])

@@ -160,6 +160,14 @@ def original(key):
 @app.post('/api/<action>')
 def api(action):
     d=request.get_json()
+    if action in ('set-size','restore-drawing'):
+        from dimensions import size
+        piece=db.get(d['id'],d['version'] if action=='restore-drawing' else None)
+        if not piece.get('source'):
+            raise ValueError('Select an image pattern / اختر قطعة من صورة')
+        if action=='set-size':
+            size(piece,d)
+        return db.commit_transform(piece,d['expected_version'])
     if action=='practice':
         from cad_geometry import validate_entities, validate_path
         # The practice editor uses the real geometry engine without reading or writing a library record.
@@ -237,7 +245,7 @@ def alternative_job(action, data):
         method=data['method']
         if (draft.get('calibration') or {}).get('units')!='px' or method not in METHODS-{'free'}:
             raise ValueError('Select a pixel draft and a calibration method / اختر مسودة وطريقة معايرة')
-        return enqueue(draft['source'],dict(db.settings(),method=method,parent_draft=draft['id']))
+        return enqueue(draft['source'],dict(db.settings(),method=method,parent_draft=draft['id'],draft_version=draft['version']))
     job=jobs[data['job']]
     method=data.get('method',job.get('method'))
     if action=='prepare-references':
@@ -256,6 +264,23 @@ def alternative_job(action, data):
         if method not in METHODS-{'free'} or method!=job.get('method'):
             raise ValueError('Select a calibration method / اختر طريقة المعايرة')
         refs=dict(data['references'],parent_draft=job['settings'].get('parent_draft'))
+        if refs['parent_draft']:
+            from dimensions import transform
+            piece=db.get(refs['parent_draft'])
+            def project_drawing():
+                gray=decode((root/job['source']).read_bytes())
+                image,report=rectify_alternative(gray,method,refs)
+                report['components']=piece['calibration'].get('components')
+                transform(piece,np.array(report['H']),report)
+                piece['job']=uuid.uuid4().hex
+                target=root/(piece['job']+'.png')
+                atomic(target,cv.imencode('.png',image)[1].tobytes())
+                try:
+                    return db.commit_transform(piece,job['settings']['draft_version'])
+                except Exception:
+                    target.unlink(missing_ok=True)
+                    raise
+            return pool.submit(project_drawing).result()
         return enqueue(job['source'],dict(db.settings(),method=method,references=refs))
     if method!='free':
         raise ValueError('Pixel tracing requires a free image / تتطلب مسودة البكسل صورة حرة')
@@ -292,7 +317,7 @@ def download(fmt):
             if fmt!='json':
                 raise ValueError('Calibrate this pixel draft before production export / عاير المسودة قبل تصدير القص')
             return export(a,fmt),a['id']+'.json'
-        if calibration.get('method') in METHODS-{'free'} and not a['metrics']['validation']['contour']:
+        if calibration.get('method') in (METHODS-{'free'})|{'dimensions'} and not a['metrics']['validation']['contour']:
             raise ValueError('Review the calibrated contour before exporting / راجع الحدود المعايرة قبل التصدير')
         if a.get('origin')=='manual' and not a['metrics']['validation']['contour']:
             raise ValueError('Review the manual contour before export / راجع الحدود اليدوية قبل التصدير')
