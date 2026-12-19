@@ -141,11 +141,20 @@ def enqueue(source,s,sha=''):
 def receive(): return upload()
 @app.get('/jobs')
 def status(): return jobs
-@app.get('/image/<uuid:job>')
-def rectified(job): return send_from_directory(root,job.hex+'.png')
-@app.get('/original/<uuid:key>')
+def asset_id(value):
+    try:
+        key=uuid.UUID(value)
+    except ValueError:
+        abort(404)
+    if value.lower() not in (key.hex,str(key)):
+        abort(404)
+    return key.hex
+
+@app.get('/image/<string:job>')
+def rectified(job): return send_from_directory(root,asset_id(job)+'.png')
+@app.get('/original/<string:key>')
 def original(key):
-    source=db.get(key.hex)['source']
+    source=db.get(asset_id(key))['source']
     if not source: abort(404)
     return send_from_directory(root,source,as_attachment=True)
 @app.post('/api/<action>')

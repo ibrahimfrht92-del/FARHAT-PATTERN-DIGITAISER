@@ -47,6 +47,12 @@ def scenario(page):
         source(page,path)
         acquire(page,path,'manual')
         page.get_by_role('button',name='Place calibration references').first.click()
+        page.wait_for_function("""async () => {
+          const image = new Image()
+          image.src = document.querySelector('#calibration-image image').getAttribute('href')
+          await image.decode()
+          return image.naturalWidth === 800 && image.naturalHeight === 600
+        }""")
         page.locator('#ref-width').fill('390')
         page.locator('#ref-height').fill('290')
         points=[(10,10,0,0),(790,10,390,0),(790,590,390,290),(10,590,0,290),
@@ -66,6 +72,7 @@ def scenario(page):
             raise
         page.locator('#cad').wait_for()
         saved=page.evaluate('()=>part')
+        assert page.request.get('http://127.0.0.1:18731/original/'+saved['id']).body()==path.read_bytes()
         assert saved['calibration']['method']=='manual'
         assert saved['calibration']['units']=='mm'
         assert saved['calibration']['check_max']<1
