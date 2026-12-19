@@ -16,7 +16,7 @@ function unitPicker(){
 }
 function convertInputs(previous){
  for(const id of ['cad-x','cad-y','cad-dx','cad-dy','precision-first','precision-second',
-                  'precision-grid','align-size','notchWidth','edge-width','seam-width','tol']){
+                  'precision-grid','align-size','notchWidth','notchDepth','edge-width','seam-width','tol']){
   const field=$(id)
   if(!field||id==='precision-second'&&$('precision-system').value==='polar')continue
   field.step='any'

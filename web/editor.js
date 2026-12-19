@@ -70,6 +70,7 @@ function editor(){
  <button onclick="refit()" ${a.origin==='manual'?'disabled':''}>${L('Replace boundary from raw','استعادة الحدود الأصلية وتقريبها')}</button></div>
  <label>${documentUnit()==='px'?L('Seam allowance requires calibration','بدل الخياطة يتطلب المعايرة'):L('Seam','بدل الخياطة')+' · '+unitLabel()}<input id="seam-width" ${documentUnit()==='px'?'disabled':''} type="number" min="0" max="100" value="${a.offset||0}"></label>
  <label>${L('Notch width','عرض الشق')+' · '+unitLabel()}<input id="notchWidth" value="5" type="number" min=".1"></label>
+ <label>${L('Notch depth (blank uses pointer)','عمق الشق (اتركه فارغاً لاستخدام المؤشر)')+' · '+unitLabel()}<input id="notchDepth" type="number" min="0" step="any"></label>
  <h4>${L('LAYERS','الطبقات')}</h4>
  ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['ALIGN','Alignment marks','علامات المحاذاة'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق'],['nodeSnap','Snap to nodes','محاذاة نقاط'],['snap','Snap to grid','الالتقاط للشبكة']].map(([k,e,r])=>`<label class="${['extracted','raw'].includes(k)?'photo-layer':''}"><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
  <label class="photo-layer">${L('Image','الصورة')}<input type="range" id="alpha" oninput="paint()" value="68"></label>
@@ -318,7 +319,7 @@ function editPoint(p){
  if(mode==='measure'&&pending.length===2||mode==='ANGLE'&&pending.length===3)pending=[]
  if(mode==='ALIGN'){
   const size=inputLength('align-size')
-  if(!Number.isFinite(size)||size<.1||size>100)return feedback(L('Enter a mark size between 0.1 and 100','أدخل حجمًا بين ٠٫١ و١٠٠')+' '+documentUnit())
+  if(!Number.isFinite(size)||size<.1||size>100)return feedback(L('Mark size','حجم العلامة')+' '+displayLength(.1,4)+' – '+displayLength(100)+' '+documentUnit())
   const [x,y]=p,h=size/2
   return change(()=>part.lines.push(['ALIGN',[[x-h,y],[x+h,y]]],['ALIGN',[[x,y-h],[x,y+h]]]))
  }

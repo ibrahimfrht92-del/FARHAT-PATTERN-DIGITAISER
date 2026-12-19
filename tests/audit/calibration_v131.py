@@ -47,6 +47,7 @@ def scenario(page):
         source(page,path)
         acquire(page,path,'manual')
         page.get_by_role('button',name='Place calibration references').first.click()
+        page.locator("#calibration-image image").wait_for(state="attached")
         page.wait_for_function("""async () => {
           const image = new Image()
           image.src = document.querySelector('#calibration-image image').getAttribute('href')

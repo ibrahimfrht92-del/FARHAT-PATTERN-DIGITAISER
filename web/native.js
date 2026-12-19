@@ -86,6 +86,12 @@ function edgeCandidate(point){
  if(!(width>0&&width/2<length*Math.min(t,1-t))){
   return {error:L('Notch exceeds segment','الشق خارج الضلع')}
  }
+ if($('notchDepth').value!==''||$('notchDepth').validity.badInput){
+  const depth=inputLength('notchDepth')
+  const side=Math.sign(dx*(point[1]-a[1])-dy*(point[0]-a[0]))
+  if(!side||!(depth>0))return {error:L('Enter a positive depth and pick the notch side.','أدخل عمقاً موجباً وحدّد جهة الشق.')}
+  point=[a[0]+t*dx-side*dy*depth/length,a[1]+t*dy+side*dx*depth/length]
+ }
  if(mode==='ucut')return +i===0?uNotch(a,b,point,width,t):{error:L('Use the outside outline.','استخدم الحد الخارجي.')}
  const at=f=>[a[0]+dx*f,a[1]+dy*f]
  return {nodes:linesFor([a,at(t-width/(2*length)),point,at(t+width/(2*length)),b])

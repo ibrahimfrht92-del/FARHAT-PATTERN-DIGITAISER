@@ -1,6 +1,7 @@
 """Exercise free drawing in a fresh profile through the visible editor."""
 from math import isclose
 from editor_d import Workspace
+from editor_e import click_point, exact, tool
 from editor_v131 import main
 
 
@@ -18,9 +19,16 @@ def drawing(page):
     original = work.saved()
     assert original['calibration'] is None and original['source'] is None
     labels = {'cm':'125.00 × 50.00', 'mm':'1250.00 × 500.00', 'in':'49.21 × 19.69'}
+    page.get_by_text('Visual reference (temporary)').click()
+    page.locator('.manual input[type=file]').set_input_files('tests/sample.png')
+    page.locator('#cad-scene image').wait_for(state='attached')
+    page.get_by_role('button',name='Remove image').click()
+    assert page.locator('#cad-scene image').count() == 0
+    assert work.saved()['source'] is None
     previous = None
     for key in ['cm','mm','in'] * 3:
         unit.select_option(key)
+        assert isclose(page.evaluate('gridSpacing()'), 1)
         assert labels[key] in page.locator('#metrics').inner_text()
         ticks = [page.locator('#ruler-'+axis+' text').all_text_contents() for axis in 'xy']
         if previous:
@@ -46,6 +54,21 @@ def drawing(page):
     assert work.saved()['paths'] == original['paths']
     assert work.saved()['metrics']['seams'] == saved['metrics']['seams']
     print('PASS reopen and preference')
+    unit.select_option('cm')
+    assert '6250.0 cm²' in page.locator('#metrics').inner_text()
+    page.locator('#seam-width').fill('0')
+    page.locator('#seam-width').press('Tab')
+    work.saved()
+    page.locator('#notchWidth').fill('1')
+    page.locator('#notchDepth').fill('2')
+    unit.select_option('mm')
+    assert page.locator('#notchDepth').input_value() == '20'
+    tool(page, 'vcut')
+    click_point(page, [600,500])
+    exact(page,600,490)
+    points = [node['p'] for node in work.saved()['paths'][0]]
+    assert all(p in points for p in [[595,500],[600,480],[605,500]]), points
+    print('PASS square units and 10 x 20 mm V notch')
 
 
 if __name__ == '__main__':
