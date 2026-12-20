@@ -2,7 +2,7 @@
 const drawingModes={
  line:['Line','خط',2],polyline:['Polyline','خط متعدد',0],rectangle:['Rectangle','مستطيل',2],
  polygon:['Polygon','مضلع',0],circle:['Circle','دائرة',2],arc:['Three-point arc','قوس بثلاث نقاط',3],
- quadratic:['Quadratic Bézier','بيزيه تربيعي',3],cubic:['Cubic Bézier','بيزيه تكعيبي',4]
+ quadratic:['Quadratic Bézier','بيزيه تربيعي',3],cubic:['Cubic Bézier','منحنى حر (Bézier)',4]
 }
 const constructionActions={
  move:['Move entity','تحريك العنصر'],rotate:['Rotate entity','تدوير العنصر'],

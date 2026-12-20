@@ -58,3 +58,4 @@
 - V1.3.3 A7 · In Progress — Signed mitre offsets, limit 5, separate preview dialog. units_a1 and test_allowance133 passed. Check dialog and extreme corner clipping manually.
 - V1.3.3 B1 · In Progress — Header menus and navigation, direct new drawing. Chromium history133 passed. Full navigation review pending.
 - V1.3.3 B2 · In Progress — Parked tabs with isolated pending points/history, local zero and step. history133, viewport_v131 and integrity_a4 passed in Chromium. Side by side and native wheel checks pending.
+- V1.3.3 B3 · In Progress — Resizable grouped tool names, layers, photo visibility and opacity, snaps moved. history133 passed. Construction regrouping incomplete.

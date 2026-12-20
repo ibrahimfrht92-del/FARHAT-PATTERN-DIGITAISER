@@ -145,3 +145,11 @@ output{position:absolute;bottom:3px;left:5px;color:white;background:#111c;paddin
 #documents strong{padding:4px 10px;border-bottom:2px solid var(--accent)}
 #documents button{padding:4px 7px}
 #documents+.studio{height:calc(100vh - 102px)}
+@media(min-width:961px){.studio{grid-template-columns:var(--rail,166px) minmax(0,1fr) 280px}}
+#rail{width:100%}
+#tools button[data-tool]{display:flex;align-items:center;justify-content:start;text-align:start;gap:6px;font-size:13px;height:auto;min-height:36px}
+#tools button svg{flex-shrink:0}
+#tools.compact span,#tools.compact h4{display:none}
+@media(max-width:960px){#tools span,#tools h4,#rail{display:none}}
+.layers label{border-bottom:1px solid #87999944;padding:5px;margin:0}
+.layers label:has(:checked){border-inline-start:3px solid var(--accent)}

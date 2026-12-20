@@ -18,3 +18,7 @@ Commit c80049b
 ## B2 · In Progress
 Parked tabs with isolated pending points/history, local zero and step. history133, viewport_v131 and integrity_a4 passed in Chromium. Side by side and native wheel checks pending.
 Files: tests/audit/history133.py,web/editor.js,web/main.js,web/precision.js,web/style.css,web/viewport.js,web/workspace.js
+Commit c401484
+## B3 · In Progress
+Resizable grouped tool names, layers, photo visibility and opacity, snaps moved. history133 passed. Construction regrouping incomplete.
+Files: web/cad.js,web/editor.js,web/style.css,web/workspace.js

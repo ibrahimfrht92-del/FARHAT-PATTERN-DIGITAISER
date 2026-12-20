@@ -69,3 +69,7 @@ function showDocuments(){
  `<strong>${esc(part.name)}${unfinishedDrawing()||saving?' *':''}</strong><button onclick="closeDocument()">×</button><button onclick="addDocument()" title="${L('New drawing','رسم جديد')}">＋</button>`
  svg.closest('.studio').before(bar)
 }
+function toolHeading(key){
+ const h={move:['Navigate','تحريك وعرض'],curve:['Edit edges','تعديل الأضلاع'],vcut:['Cuts','القص'],ANGLE:['Measure & mark','قياس وعلامات'],STITCH:['Sewing','الخياطة']}
+ return h[key]?`<h4>${L(...h[key])}</h4>`:''
+}
