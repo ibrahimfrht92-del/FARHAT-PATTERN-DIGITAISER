@@ -68,3 +68,4 @@
 - A5 reopened: two owner JPEGs produced provisional exterior drafts in Chromium. See matrix; no physical accuracy claim.
 - A5 a7724f4. B7 animation and static icons wired. Chromium brand133, colour133, assisted_a3, integrity_a4 passed. Next: inspect edge-connected ink before signing off A5.
 - B7 checkpoint e691e7c.
+- B2/B4: saved-library tabs and independent undo/redo passed tests/audit/tabs133.py. Advanced extraction folded and shortcut settings exposed.

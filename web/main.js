@@ -47,9 +47,10 @@ async function loadPart(id){
  const existing=parked.findIndex(s=>s.part.id===id)
  if(existing>=0)return switchDocument(existing)
  if(id===part?.id&&suspendedEditor&&unfinishedDrawing())return go('editor')
- if(!allowReplacement())return
  await chain
- openPart(await api('get',{id}))
+ const next=await api('get',{id})
+ if(part&&part.id!==id&&!parkCurrent()&&!allowReplacement())return
+ openPart(next)
 }
 function cards(items,catalog=false){
  return items.map(a=>{
@@ -164,7 +165,10 @@ function setInterfaceScale(value){
  document.body.style.zoom=interfaceScale()/100
 }
 function preferences(){
- shell(`<section><label><input id="animate-brand" type="checkbox" ${localStorage.brandMotion!=='off'?'checked':''} onchange="localStorage.brandMotion=this.checked?'on':'off';syncBrand()">${L('Animate Farahat logo','تشغيل حركة شعار فرحات')}</label><h2>${L("Workspace","مساحة العمل")}</h2><label>${L("Interface font","خط الواجهة")}<select onchange="chooseTypeface(this.value)">${typefaces.map(f=>`<option ${document.body.style.fontFamily===f?"selected":""}>${f}</option>`).join("")}</select></label><label>${L('Interface size','حجم الواجهة')}<select id="interface-scale" onchange="setInterfaceScale(+this.value)">${[85,100,115,130].map(n=>`<option ${n===interfaceScale()?'selected':''} value="${n}">${n}%</option>`).join('')}</select></label></section><section><h2>${L('Tracing','التتبع')}</h2><label>${L('Paper brightness threshold','تمييز الورق عن الخلفية')}<input id="threshold" type="number" value="${settings.threshold}"></label><label>${L('Polyline tolerance • mm','دقة رسم الحدود • مم')}<input id="t" type="number" step=".1" value="${settings.t}"></label><button onclick="saveSettings({threshold:+$('threshold').value,t:+$('t').value})">${L('Save','حفظ')}</button></section><section><a href="/backup">${L('Download full backup','تنزيل نسخة احتياطية كاملة')} ZIP</a></section>`)
+ shell(`<section><label><input id="animate-brand" type="checkbox" ${localStorage.brandMotion!=='off'?'checked':''} onchange="localStorage.brandMotion=this.checked?'on':'off';syncBrand()">${L('Animate Farahat logo','تشغيل حركة شعار فرحات')}</label><h2>${L("Workspace","مساحة العمل")}</h2><label>${L("Interface font","خط الواجهة")}<select onchange="chooseTypeface(this.value)">${typefaces.map(f=>`<option ${document.body.style.fontFamily===f?"selected":""}>${f}</option>`).join("")}</select></label><label>${L('Interface size','حجم الواجهة')}<select id="interface-scale" onchange="setInterfaceScale(+this.value)">${[85,100,115,130].map(n=>`<option ${n===interfaceScale()?'selected':''} value="${n}">${n}%</option>`).join('')}</select></label></section><section><h2>${L('Drawing','الرسم والتعديل')}</h2><button onclick="shortcutDialog()">${L('Keyboard shortcuts','اختصارات لوحة المفاتيح')}</button>
+ <p>${L('Drawing units change the display only.','تغيير الوحدة لا يغيّر مقاسات الاسطمبة.')}</p>
+ <select id="preferred-unit" onchange="localStorage.cadUnit=this.value" ${part?'disabled':''}>${['cm','mm','in'].map(u=>`<option ${preferredUnit()===u?'selected':''}>${u}</option>`).join('')}</select></section>
+ <section><details><summary>${L('Advanced extraction','إعدادات استخراج الاسطمبة المتقدمة')}</summary><label>${L('Paper brightness threshold','تمييز الورق عن الخلفية')}<input id="threshold" type="number" value="${settings.threshold}"></label><label>${L('Polyline tolerance • mm','دقة رسم الحدود • مم')}<input id="t" type="number" step=".1" value="${settings.t}"></label><button onclick="saveSettings({threshold:+$('threshold').value,t:+$('t').value})">${L('Save','حفظ')}</button></details></section><section><h2>${L("Storage","التخزين")}</h2><a href="/backup">${L('Download full backup','تنزيل نسخة احتياطية كاملة')} ZIP</a></section>`)
 }
 async function quality(){
  if(part.origin==='manual')return manualQuality()

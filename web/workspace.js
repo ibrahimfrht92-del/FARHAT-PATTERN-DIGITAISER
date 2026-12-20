@@ -27,7 +27,7 @@ const parked=[]
 function parkCurrent(){
  checkpointAll();if(!part||part.practice||saving||drag||!svg?.closest('.studio'))return false
  if(page==="editor"){if(svg.closest(".studio").classList.contains("comparing"))compareDocument();suspendEditor()}
- if(!suspendedEditor)return false
+ if(!suspendedEditor||suspendedEditor.drawing!==part)return false
  parked.push({part,mode,view,svg,undo,redo,pending,pointRedo,curve,selection,cadSelected,cadAction,alignmentGuides,drawingReference,allConstruction,suspendedEditor,unit:factor(),editorMessage})
  selection=new Set()
  drawingReference=curve=cadSelected=cadAction=suspendedEditor=null
