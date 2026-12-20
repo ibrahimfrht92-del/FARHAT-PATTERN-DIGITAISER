@@ -32,6 +32,7 @@ function bindUnits(){
  picker.onchange=()=>{
   const previous=factor()
   localStorage.cadUnit=picker.value
+ $("tick-step").value=documentUnit()==="in"?1/16:1/factor()
   convertInputs(previous)
   document.querySelectorAll('.length-unit').forEach(label=>label.textContent=documentUnit())
   editorMessage=''
@@ -44,8 +45,10 @@ function bindUnits(){
 const gridSpacing=()=>Math.max(.01,Math.min(1000,$('precision-grid')?.valueAsNumber*factor()||1))
 const rulerText=(value,step)=>Number(value.toFixed(Math.max(0,Math.ceil(-Math.log10(step))))).toString()
 
+function rulerOrigin(i){return mode==="draft"&&pending.length?pending[0][i]:0}
 function viewportTools(){
  return `<details><summary>${L('View and engineering grid','العرض والشبكة الهندسية')}</summary>
+ ${documentUnit()==="px"?"":`<label>${L("Drawing step (0 disables)","خطوة الرسم (٠ للإيقاف)")}<input id="tick-step" type="number" min="0" step="any" value="${documentUnit()==="in"?1/16:1/factor()}"></label>`}
  <label><input id="visible-grid" type="checkbox" ${viewSettings.grid?'checked':''} onchange="setViewportOption('grid',this.checked)">${L('Show grid','إظهار الشبكة')}</label>
  <label><input id="visible-rulers" type="checkbox" ${viewSettings.rulers?'checked':''} onchange="setViewportOption('rulers',this.checked)">${L('Show rulers','إظهار المساطر')}</label>
  <label><input id="guide-edit" type="checkbox" onchange="$('cad').parentElement.classList.toggle('edit-guides',this.checked)">${L('Drag guides from rulers','اسحب الأدلة من المساطر')}</label>
@@ -85,8 +88,9 @@ function drawViewport(){
   const worldPixel=(end-start)/pixels
   axis.setAttribute('viewBox',horizontal?`0 0 ${w} 24`:`0 0 48 ${h}`)
   const pos=value=>(value-start)/worldPixel
-  axis.innerHTML=cadence(start,end,minor).map(value=>{
-   const at=pos(value),isMajor=Math.abs(value/major-Math.round(value/major))<1e-7
+  const origin=rulerOrigin(horizontal?0:1)
+  axis.innerHTML=cadence(start-origin,end-origin,minor).map(value=>{
+   const at=pos(value+origin),isMajor=Math.abs(value/major-Math.round(value/major))<1e-7
    if(at<(horizontal?50:24))return ''
    const tick=horizontal?`M${at},24v-${isMajor?9:5}`:`M48,${at}h-${isMajor?8:4}`
    const text=horizontal?`x="${at+2}" y="12"`:`x="3" y="${at-2}"`

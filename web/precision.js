@@ -2,7 +2,7 @@ const snapLabels={
  start:['Close at start','إغلاق عند البداية'],
  endpoint:['Open path endpoint','طرف مسار مفتوح'],vertex:['Vertex','رأس'],midpoint:['Midpoint','منتصف'],intersection:['Intersection','تقاطع'],
  center:['Arc/circle centre','مركز القوس أو الدائرة'],nearest:['Nearest point','أقرب نقطة'],
- guide:['Guide','دليل'],grid:['Grid','شبكة'],ortho:['Ortho','تعامد']
+ tick:['Step','تدريج'],guide:['Guide','دليل'],grid:['Grid','شبكة'],ortho:['Ortho','تعامد']
 }
 let cursorSnap=null
 function precisionPanel(){
@@ -186,5 +186,7 @@ function resolveSnap(raw){
   const step=gridSpacing()
   return {p:point.map((x,i)=>i===axis?x:Math.round(x/step)*step),kind:'grid'}
  }
+ const tick=$('tick-step')?.valueAsNumber*factor()
+ if(mode==='draft'&&pending.length&&tick>0)return {p:point.map((v,i)=>i===axis?v:rulerOrigin(i)+Math.round((v-rulerOrigin(i))/tick)*tick),kind:'tick'}
  return {p:point,kind:ortho?'ortho':null}
 }

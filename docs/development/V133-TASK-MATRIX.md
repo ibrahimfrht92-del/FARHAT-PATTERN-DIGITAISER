@@ -14,3 +14,7 @@ Commit 39040b2
 ## B1 · In Progress
 Header menus and navigation, direct new drawing. Chromium history133 passed. Full navigation review pending.
 Files: web/index.html,web/main.js,web/style.css,web/workspace.js
+Commit c80049b
+## B2 · In Progress
+Parked tabs with isolated pending points/history, local zero and step. history133, viewport_v131 and integrity_a4 passed in Chromium. Side by side and native wheel checks pending.
+Files: tests/audit/history133.py,web/editor.js,web/main.js,web/precision.js,web/style.css,web/viewport.js,web/workspace.js

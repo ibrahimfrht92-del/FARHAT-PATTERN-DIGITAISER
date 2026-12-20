@@ -21,3 +21,51 @@ function actionLink(k,label){return `<button onclick="go('${k}')">${label}</butt
 document.addEventListener('click',event=>{
  for(const d of document.querySelectorAll('.workmenus details[open]'))if(!d.contains(event.target))d.open=false
 })
+
+// Park the existing editor DOM, including its local controls and event listeners.
+const parked=[]
+function parkCurrent(){
+ if(!part||part.practice||saving||drag||!svg?.closest('.studio'))return false
+ if(page==='editor')suspendEditor()
+ if(!suspendedEditor)return false
+ parked.push({part,mode,view,svg,undo,redo,pending,pointRedo,curve,selection,cadSelected,cadAction,alignmentGuides,drawingReference,allConstruction,suspendedEditor,unit:factor(),editorMessage})
+ selection=new Set()
+ drawingReference=curve=cadSelected=cadAction=suspendedEditor=null
+ pending=[];pointRedo=[];part=null
+ return true
+}
+function addDocument(){
+ if(part&&!parkCurrent())return
+ newManualPattern()
+}
+function switchDocument(i,closing=false){
+ if(saving||drag||!parked[i])return
+ if(!closing&&part&&!parkCurrent())return
+ const state=parked.splice(i,1)[0]
+ ;({part,mode,view,svg,undo,redo,pending,pointRedo,curve,selection,cadSelected,cadAction,alignmentGuides,drawingReference,allConstruction,suspendedEditor,editorMessage}=state)
+ page='editor'
+ resumeEditor()
+ if($('drawing-unit')){
+  $('drawing-unit').value=documentUnit()
+  convertInputs(state.unit)
+  document.querySelectorAll('.length-unit').forEach(el=>el.textContent=documentUnit())
+ }
+ showDocuments()
+}
+function closeDocument(){
+ if(!part||saving||drag||!allowReplacement())return
+ if(drawingReference)URL.revokeObjectURL(drawingReference)
+ part=suspendedEditor=drawingReference=null
+ pending=[];curve=null
+ if(parked.length)switchDocument(parked.length-1,true)
+ else{page='home';go('home')}
+}
+function showDocuments(){
+ if(!part||part.practice||!$('cad'))return
+ $('documents')?.remove()
+ const bar=document.createElement('div')
+ bar.id='documents'
+ bar.innerHTML=parked.map((s,i)=>`<button onclick="switchDocument(${i})">${esc(s.part.name)}${s.pending.length||s.curve?' *':''}</button><button onclick="switchDocument(${i});closeDocument()">×</button>`).join('')+
+ `<strong>${esc(part.name)}${unfinishedDrawing()||saving?' *':''}</strong><button onclick="closeDocument()">×</button><button onclick="addDocument()" title="${L('New drawing','رسم جديد')}">＋</button>`
+ svg.closest('.studio').before(bar)
+}

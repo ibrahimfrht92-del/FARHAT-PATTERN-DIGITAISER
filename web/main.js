@@ -43,6 +43,8 @@ function thumb(a){
  return `<svg class="thumb" viewBox="${x-8} ${y-8} ${u-x+16} ${v-y+16}"><path d="${a.preview.map(p=>'M'+p.join(' ')+'Z').join(' ')}" fill-rule="evenodd" vector-effect="non-scaling-stroke"/></svg>`
 }
 async function loadPart(id){
+ const existing=parked.findIndex(s=>s.part.id===id)
+ if(existing>=0)return switchDocument(existing)
  if(id===part?.id&&suspendedEditor&&unfinishedDrawing())return go('editor')
  if(!allowReplacement())return
  await chain

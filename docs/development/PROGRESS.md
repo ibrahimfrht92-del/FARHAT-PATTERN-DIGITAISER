@@ -57,3 +57,4 @@
 - V1.3.3 A6 · In Progress — Point undo and redo before closure via buttons and keyboard. history133, editor_d and editor_e passed. Initial saved outline removal still pending.
 - V1.3.3 A7 · In Progress — Signed mitre offsets, limit 5, separate preview dialog. units_a1 and test_allowance133 passed. Check dialog and extreme corner clipping manually.
 - V1.3.3 B1 · In Progress — Header menus and navigation, direct new drawing. Chromium history133 passed. Full navigation review pending.
+- V1.3.3 B2 · In Progress — Parked tabs with isolated pending points/history, local zero and step. history133, viewport_v131 and integrity_a4 passed in Chromium. Side by side and native wheel checks pending.

@@ -174,11 +174,12 @@ function updateHint(){
  $('hint').textContent=editorMessage||[title,next].filter(Boolean).join(' · ')
  $('close-hole').hidden=mode!=='HOLE'
  renderToolHelp()
+ showDocuments()
 }
 function refreshCoordinates(point){
  updateRulerPointer(point)
  const unit=documentUnit()
- $('coords').textContent=(point?point.map(v=>displayLength(v)).join(' , ')+' '+unit+'  •  ':unit+'  •  ')+
+ $('coords').textContent=(point?point.map((v,i)=>displayLength(v-rulerOrigin(i))).join(' , ')+' '+unit+'  •  ':unit+'  •  ')+
   (150000/view[2]).toFixed(0)+'%  •  '+($('snap').checked?L('Grid snap','محاذاة الشبكة'):'')+
   (cursorSnap?.kind?'  '+L(...snapLabels[cursorSnap.kind]):'')
 }
@@ -530,7 +531,7 @@ function bind(){
    }else drag.next=undefined
   }
   if(drag?.type==='box')drag.next=raw
-  cursorSnap=pending.length&&closingPath()||$('precision-snap').value||$('nodeSnap').checked||$('snap').checked||$('precision-ortho').checked||$('guide-snap').checked
+  cursorSnap=pending.length&&mode==="draft"||pending.length&&closingPath()||$('precision-snap').value||$('nodeSnap').checked||$('snap').checked||$('precision-ortho').checked||$('guide-snap').checked
    ? resolveSnap(raw):null
   if(curve||pending.length)previewPoint=cursorSnap?.p||raw
   refreshCoordinates(raw)
@@ -575,6 +576,7 @@ function bind(){
 window.addEventListener('resize',()=>{
  if(page!=='editor'||!svg?.isConnected)return
  updateViewport()
+ showDocuments()
  paintPreview(previewPoint)
 })
 window.addEventListener('beforeunload',e=>{
@@ -600,6 +602,7 @@ function resumeEditor(){
  shell('')
  document.querySelector('main .content').append(state.node)
  updateViewport()
+ showDocuments()
  paint()
  updateHint()
  refreshCoordinates()

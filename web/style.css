@@ -141,3 +141,7 @@ output{position:absolute;bottom:3px;left:5px;color:white;background:#111c;paddin
 .workmenus section{position:absolute;inset-inline-start:0;top:100%;z-index:100;width:210px;box-shadow:0 4px 16px #0006;background:Canvas;color:CanvasText;padding:6px}
 .workmenus section button{width:100%;justify-content:start}
 @media(max-width:1200px){header .live{display:none}}
+#documents{display:flex;align-items:center;gap:3px;overflow:auto;white-space:nowrap;height:34px}
+#documents strong{padding:4px 10px;border-bottom:2px solid var(--accent)}
+#documents button{padding:4px 7px}
+#documents+.studio{height:calc(100vh - 102px)}
