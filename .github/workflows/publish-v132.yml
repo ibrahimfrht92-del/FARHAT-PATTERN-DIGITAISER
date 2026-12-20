@@ -43,11 +43,11 @@ jobs:
             printf '\x60\x60\x60text\n'
             for platform in Linux Windows; do
               printf '%s\n' "$platform"
-              rg 'Ran [0-9]+ tests|^OK|skipped=' "assembled-evidence/$platform/ci-tests.log"
+              grep -E 'Ran [0-9]+ tests|^OK|skipped=' "assembled-evidence/$platform/ci-tests.log"
             done
-            rg '^PASS|JS errors' assembled-evidence/Linux/ci-browser.log
-            rg 'Upgrade from|Reinstallation preserved|Dedicated Chromium|Closing the dedicated' assembled-evidence/Linux/ci-linux-upgrade.log
-            rg 'PASS' assembled-evidence/Windows/ci-windows-smoke.log
+            grep -E '^PASS|JS errors' assembled-evidence/Linux/ci-browser.log
+            grep -E 'Upgrade from|Reinstallation preserved|Dedicated Chromium|Closing the dedicated' assembled-evidence/Linux/ci-linux-upgrade.log
+            grep -E 'PASS' assembled-evidence/Windows/ci-windows-smoke.log
             cat assembled-evidence/recovery.log
             printf '\x60\x60\x60\n'
           } >> assembled-evidence/RELEASE-AR.md
