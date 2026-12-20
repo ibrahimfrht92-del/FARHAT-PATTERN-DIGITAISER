@@ -1,5 +1,6 @@
 """Browser workflow from the default upload to local correction and review."""
 from pathlib import Path
+import os
 import tempfile
 from calibration_v131 import source
 from editor_v131 import main
@@ -38,7 +39,8 @@ def scenario(page):
         page.locator('#preview-mask').click()
         page.locator('#outlines polygon').first.wait_for()
         assert len(page.evaluate("api('list')"))==1
-        page.screenshot(path='evidence/a3/assisted.png')
+        if screenshot_dir := os.getenv('FARAHAT_RELEASE_SCREENSHOTS'):
+            page.screenshot(path=Path(screenshot_dir)/'assisted-extraction.png')
         page.locator('#apply').click()
         page.wait_for_function("async()=> (await api('list')).length===2")
         queue.get_by_role('button',name='Edit piece',exact=False).first.click()

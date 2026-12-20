@@ -1,4 +1,5 @@
 """Screen-space closure and in-editor review with real Chromium pointer input."""
+import os
 from editor_v131 import main
 from editor_d import Workspace
 from calibration_v131 import source, acquire
@@ -46,6 +47,8 @@ def scenario(p):
         p.locator('#drawing-start[data-near=false]').wait_for()
         p.mouse.move(x+8,y)
         p.locator('#drawing-start[data-near=true]').wait_for()
+        if screenshot_dir := os.getenv("FARAHAT_RELEASE_SCREENSHOTS"):
+            p.screenshot(path=f"{screenshot_dir}/closure-preview.png")
         p.mouse.click(x+8,y)
         p.locator('#cad-visible').wait_for(state='attached')
         doc=work.saved()
@@ -54,6 +57,8 @@ def scenario(p):
         assert p.evaluate('pending.length===0 && mode==="move"')
         assert not p.locator('#cad-preview path,#drawing-start').count()
         review('Closed outline')
+        if screenshot_dir := os.getenv("FARAHAT_RELEASE_SCREENSHOTS"):
+            p.screenshot(path=f"{screenshot_dir}/review-in-editor.png")
         assert 'camera' not in p.locator('#review-text').inner_text().lower()
         p.get_by_role('button',name='Continue editing').click()
         assert work.saved()['paths']==doc['paths']

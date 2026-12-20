@@ -13,6 +13,8 @@ on:
     paths: ['.github/workflows/desktop.yml', 'packaging/**', 'desktop.py', 'requirements.txt']
 permissions:
   contents: read
+env:
+  BASELINE_VERSION: '1.3.1'
 jobs:
   linux:
     if: (github.event_name == 'workflow_dispatch' && inputs.platform != 'windows') || startsWith(github.ref, 'refs/tags/')
@@ -34,7 +36,7 @@ jobs:
           dpkg-deb --info "releases/farahat-pattern-digitizer_${version}_amd64.deb"
           cd releases
           sha256sum *.deb | tee SHA256SUMS
-      - name: Verify clean install and V1.2.0 upgrade offline
+      - name: Verify clean install and V1.3.1 upgrade offline
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -43,23 +45,28 @@ jobs:
           for layout in clean upgrade; do
             cp VERSION packaging/test-installed-linux.sh packaging/smoke.py releases/*.deb ".build/installed-ci/$layout/"
           done
-          gh release download v1.2.0 --pattern farahat-pattern-digitizer_1.2.0_amd64.deb --dir .build/installed-ci/upgrade
+          gh release download "v${BASELINE_VERSION}" --pattern "farahat-pattern-digitizer_${BASELINE_VERSION}_amd64.deb" --dir .build/installed-ci/upgrade
           docker build -t farahat-native-test -f packaging/test-debian.Dockerfile packaging/
           for layout in clean upgrade; do
-            docker run --rm --network none -v "$PWD/.build/installed-ci/$layout:/inputs:ro" \
+            docker run --rm --network none -e BASELINE_VERSION -v "$PWD/.build/installed-ci/$layout:/inputs:ro" \
               -v "$PWD/.build/installed-ci/$layout-output:/output" \
               farahat-native-test sh /inputs/test-installed-linux.sh 2>&1 | tee "evidence/desktop-ci/ci-linux-$layout.log"
           done
-      - name: Capture bilingual installed-application catalog
-        env:
-          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/playwright
+      - name: Run browser acceptance and capture changed functions
         run: |
           set -o pipefail
           python -m pip install playwright==1.62.0
           python -m playwright install --with-deps chromium
-          mkdir -p .build/catalog-installed
-          dpkg-deb -x "releases/farahat-pattern-digitizer_$(cat VERSION)_amd64.deb" .build/catalog-installed
-          python -u packaging/capture_catalog.py .build/catalog-installed/opt/farahat-pattern-digitizer/FarahatPatternDigitizer evidence/desktop-ci/catalog 2>&1 | tee evidence/desktop-ci/ci-catalog.log
+          export CHROMIUM=$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path)')
+          export FARAHAT_RELEASE_SCREENSHOTS="$PWD/evidence/desktop-ci/screens"
+          mkdir -p "$FARAHAT_RELEASE_SCREENSHOTS"
+          (
+            set -e
+            python -u tests/run_browser.py python
+            for test in units_a1 dimensions_a2 assisted_a3 integrity_a4 editor_bc editor_d editor_e editor_f editor_v131 viewport_v131 calibration_v131 grid_v131; do
+              python -u "tests/audit/$test.py" python
+            done
+          ) 2>&1 | tee evidence/desktop-ci/ci-browser.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -68,7 +75,7 @@ jobs:
             releases/*.deb
             releases/SHA256SUMS
             evidence/desktop-ci/ci-*.log
-            evidence/desktop-ci/catalog/
+            evidence/desktop-ci/screens/
   windows:
     if: github.event_name != 'workflow_dispatch' || inputs.platform != 'linux'
     runs-on: windows-2022
@@ -88,9 +95,9 @@ jobs:
           python -m unittest -v 2>&1 | Tee-Object evidence/desktop-ci/ci-tests.log
           if ($LASTEXITCODE) { throw "Test failure" }
           ./packaging/build-windows.ps1 2>&1 | Tee-Object evidence/desktop-ci/ci-build.log
-          gh release download v1.2.0 --pattern Farahat-Pattern-Digitizer-Setup-x64.exe --dir .build/baseline
+          gh release download "v$env:BASELINE_VERSION" --pattern Farahat-Pattern-Digitizer-Setup-x64.exe --dir .build/baseline
           if ($LASTEXITCODE) { throw "Could not download rollback installer for upgrade check" }
-          ./packaging/smoke-windows.ps1 -BaselineInstaller .build/baseline/Farahat-Pattern-Digitizer-Setup-x64.exe 2>&1 | Tee-Object evidence/desktop-ci/ci-windows-smoke.log
+          ./packaging/smoke-windows.ps1 -BaselineVersion $env:BASELINE_VERSION -BaselineInstaller .build/baseline/Farahat-Pattern-Digitizer-Setup-x64.exe 2>&1 | Tee-Object evidence/desktop-ci/ci-windows-smoke.log
           $file = Get-Item releases/Farahat-Pattern-Digitizer-Setup-x64.exe
           $hash = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLower()
           "$hash  $($file.Name)" | Out-File releases/SHA256SUMS -Encoding ascii

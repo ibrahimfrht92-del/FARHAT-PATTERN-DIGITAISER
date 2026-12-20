@@ -45,6 +45,10 @@ def main():
             duplicate = subprocess.run([args.binary, "--serve-only"], capture_output=True, text=True, timeout=15)
             assert duplicate.returncode == 1 and "existing application" in duplicate.stderr
             print("Duplicate launch blocked")
+            settings = api(url, "settings", {})
+            api(url, "settings", dict(settings, threshold=153))
+            assert api(url, "settings", {})["threshold"] == 153
+            api(url, "settings", settings)
             data = request(url + "/sample")
             digest = hashlib.sha256(data).hexdigest()
             job = json.loads(request(url + "/upload", "POST", data,
@@ -70,7 +74,8 @@ def main():
             board = request(url + "/board/json")
             assert json.loads(board)["width"] == json.loads(board)["height"] == 1500
             (args.evidence / "test-library.zip").write_bytes(request(url + "/backup"))
-            print("Downloaded backup and 1500 mm calibration board")
+            api(url, "settings", dict(settings, threshold=153))
+            print("Downloaded backup and 1500 mm calibration board. Saved a nondefault setting.")
             peak = next(s.strip() for s in Path(f"/proc/{server.pid}/status").read_text().splitlines()
                         if s.startswith("VmHWM:"))
             print("Server-only peak RSS", peak)

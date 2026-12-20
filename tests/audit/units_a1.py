@@ -1,4 +1,5 @@
 """Exercise free drawing in a fresh profile through the visible editor."""
+import os
 from math import isclose
 from editor_d import Workspace
 from editor_e import click_point, exact, tool
@@ -36,6 +37,8 @@ def drawing(page):
         previous = ticks
         assert work.saved()['paths'] == original['paths']
     print('PASS cm default, rectangle, repeated changes and both rulers')
+    if screenshot_dir := os.getenv("FARAHAT_RELEASE_SCREENSHOTS"):
+        page.screenshot(path=f"{screenshot_dir}/units-and-rulers.png")
     for key, value, mm in [('mm',5,5),('cm',0.5,5),('in',0.5,12.7),('in',0.75,19.05)]:
         unit.select_option(key)
         seam = page.locator('#seam-width')

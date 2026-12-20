@@ -1,4 +1,5 @@
 """A2 browser acceptance against the isolated application."""
+import os
 import tempfile
 from pathlib import Path
 from calibration_v131 import source, point
@@ -49,6 +50,8 @@ def scenario(p):
         p.locator('#size-length').fill('50')
         p.locator('#size-width').fill('20')
         assert p.locator('#apply-size').is_disabled()
+        if screenshot_dir := os.getenv("FARAHAT_RELEASE_SCREENSHOTS"):
+            p.screenshot(path=f"{screenshot_dir}/dimension-preview.png")
         p.locator('#size-back').click()
         assert work.saved()['paths']==edited['paths']
         p.locator('#set-size').click()
