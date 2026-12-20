@@ -73,7 +73,8 @@ function editor(){
  <div class="row"><button onclick="rotate()">↻ 90°</button><button onclick="mirror()">⇆ ${L('Mirror','عكس')}</button></div>
  <div id="raw-controls"><label>${L('Refit raw','إعادة التقريب')+' · '+unitLabel()}<input type="number" id="tol" value="${a.tolerance}" min="0" max="5" step=".1"></label>
  <button onclick="refit()" ${a.origin==='manual'?'disabled':''}>${L('Replace boundary from raw','استعادة الحدود الأصلية وتقريبها')}</button></div>
- <label>${documentUnit()==='px'?L('Set dimensions for seam allowance','حدّد المقاسات لإضافة بدل الخياطة'):L('Seam','بدل الخياطة')+' · '+unitLabel()}<input id="seam-width" ${documentUnit()==='px'?'disabled':''} type="number" min="0" max="100" value="${a.offset||0}"></label>
+ <label>${documentUnit()==='px'?L('Set dimensions for seam allowance','حدّد المقاسات لإضافة بدل الخياطة'):L('Seam','بدل الخياطة')+' · '+unitLabel()}<input id="seam-width" ${documentUnit()==='px'?'disabled':''} type="number" min="-100" max="100" value="${a.offset||0}"></label>
+ ${documentUnit()==="px"||a.scratch?"":`<button onclick="previewAllowance()">${L("Preview allowance ±","معاينة البدل للخارج أو الداخل")}</button>`}
  <label>${L('Notch width','عرض الشق')+' · '+unitLabel()}<input id="notchWidth" value="5" type="number" min=".1"></label>
  <label>${L('Notch depth (blank uses pointer)','عمق الشق (اتركه فارغاً لاستخدام المؤشر)')+' · '+unitLabel()}<input id="notchDepth" type="number" min="0" step="any"></label>
  <h4>${L('LAYERS','الطبقات')}</h4>
@@ -88,9 +89,9 @@ function editor(){
  $('seam-width').addEventListener('change',event=>{
   const width=inputLength('seam-width')
   if(documentUnit()==='px')return feedback(L('Calibrate before adding a seam allowance.','عاير المسودة قبل إضافة بدل الخياطة.'))
-  if(!Number.isFinite(width)||width<0||width>100){
+  if(!Number.isFinite(width)||Math.abs(width)>100){
    event.target.value=(part.offset||0)/factor()
-   feedback(L('Enter a seam width from 0 to 100 mm.', 'أدخل عرض بدل الخياطة من ٠ إلى ١٠٠ مم.'))
+   feedback(L('Enter a seam width from -100 to 100 mm.', 'أدخل عرض بدل الخياطة من سالب ١٠٠ إلى ١٠٠ مم.'))
    return
   }
   change(()=>part.offset=width)
@@ -644,4 +645,41 @@ async function reviewDrawing(){
    L('Digital export allowed. Check physical measurements separately.','التصدير الرقمي متاح. تحقّق من القياسات الفعلية بشكل مستقل.'))
   show(lines.join('\n'))
  }catch(error){show(error.message)}
+}
+
+async function previewAllowance(){
+ const drawing=part, dialog=document.createElement('dialog')
+ const scale=factor()
+ dialog.innerHTML=`<form method="dialog">
+ <label>${L('Allowance','بدل الخياطة')} · ${unitLabel()}<input type="number" min="0" step="any" value="${Math.abs(part.offset||0)/scale}"></label>
+ <select><option value="1">${L('Outside','للخارج')}</option><option value="-1" ${part.offset<0?'selected':''}>${L('Inside','للداخل')}</option></select>
+ <p>${L('Original in grey · offset in teal. Check acute corners for clipped tips.','الأصل رمادي والبدل أخضر. راجع الزوايا شديدة الحدة فقد تُقص أطرافها.')}</p>
+ <svg width="340" height="220"></svg><p role="alert"></p>
+ <button value="apply">${L('Apply','تطبيق')}</button><button value="remove" formnovalidate>${L('Remove','حذف البدل')}</button><button formnovalidate>${L('Cancel','إلغاء')}</button></form>`
+ document.body.append(dialog)
+ const find=s=>dialog.querySelector(s)
+ let ticket=0,width
+ async function preview(){
+  const request=++ticket
+  find('button').disabled=true
+  find('svg').replaceChildren()
+  try{
+   width=find('input').valueAsNumber*scale*Number(find('select').value)
+   if(!width||Math.abs(width)>100)throw Error(L('Choose up to 100 mm','اختر قيمة حتى ١٠٠ مم'))
+   const {rings,metrics}=await api('practice',{paths:drawing.paths,offset:width})
+   if(request!==ticket)return
+   find('svg').innerHTML=[rings,metrics.seams].map((group,i)=>group.map(r=>`<polygon points="${r.join(' ')}" fill="none" stroke="${i?'#009d91':'#888'}" vector-effect="non-scaling-stroke" stroke-width="2"/>`).join('')).join('')
+   const b=find('svg').getBBox()
+   find('svg').setAttribute('viewBox',[b.x-2,b.y-2,b.width+4,b.height+4].join(' '))
+   find('button').disabled=false
+   find('p[role]').textContent=''
+  }catch(e){if(request===ticket)find('p[role]').textContent=e.message}
+ }
+ dialog.oninput=preview
+ dialog.onclose=()=>{
+  dialog.remove()
+  if(part===drawing&&['apply','remove'].includes(dialog.returnValue))change(()=>part.offset=dialog.returnValue==='remove'?0:width)
+ }
+ dialog.showModal()
+ preview()
 }

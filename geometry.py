@@ -34,9 +34,9 @@ def evaluate(item):
         result['outside']=highlights
     offset=float(item.get('offset',0))
     if offset:
-        if not 0<offset<=100: raise ValueError('Offset')
-        s=p.buffer(offset,quad_segs=32)
-        if s.geom_type!='Polygon' or len(s.interiors)!=len(p.interiors): raise ValueError('Offset changes topology')
+        if not 0<abs(offset)<=100: raise ValueError('Offset')
+        s=p.buffer(offset,join_style="mitre",mitre_limit=5)
+        if s.is_empty or not s.is_valid or s.geom_type!='Polygon' or len(s.interiors)!=len(p.interiors): raise ValueError('Offset changes topology. Reduce width / قلل عرض البدل لتجنب فقدان فتحات أو انقسام القطعة')
         result['seams']=[list(l.coords)[:-1] for l in [s.exterior,*s.interiors]]
     if item.get("edge_allowances") or "edge_allowances" in item:
         from upholstery import edge_seams
