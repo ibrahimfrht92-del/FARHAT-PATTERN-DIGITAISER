@@ -25,10 +25,11 @@ const btn=(k,title=pages[k][0],cls='')=>`<button class="${cls}" onclick="go('${k
 function shell(html){
  document.body.className=localStorage.theme||''
  document.body.style.zoom=interfaceScale()/100
- $('app').innerHTML=`<nav><div class="brand" dir="ltr"><svg width="34" height="38" viewBox="0 0 34 38" fill="currentColor"><path d="M1 36V2H34L28 10H10V26ZM14 14H26L20 22H14Z"/></svg><div>FARAHAT<small>PATTERN DIGITIZER</small></div></div>
+ $('app').innerHTML=`<nav><div class="brand" dir="ltr"><video id="brand-motion" width="48" height="48" muted loop playsinline preload="none" poster="/web/farhat.png" src="/web/farhat.webm"></video><div>FARAHAT<small>PATTERN DIGITIZER</small></div></div>
  ${Object.keys(pages).map(k=>(k==='home'?`<h4>${L('WORKSPACE','مساحة العمل')}</h4>`:k==='board'?`<h4>${L('CONFIGURATION','التهيئة')}</h4>`:'')+btn(k,pages[k][0],k===page?'on':'').replace('<button ', '<button title="'+esc(pages[k][0])+'" ')).join('')}
  <footer>${desktopInfo?.version?'V'+esc(desktopInfo.version)+' • ':''}${L('Engineering preview','نسخة تجريبية')}</footer></nav>
  <main><header>${workMenus()}<span class="grow"></span><small class="live">● &nbsp;${L('Local workspace','مساحة محلية')}</small><button onclick="switchAppLanguage()">${L('العربية','English')}</button><button onclick="theme()" title="Theme">◐</button></header><div class="content ${page==='editor'?'full':''}">${html}</div></main>`
+ syncBrand()
 }
 async function switchAppLanguage(){
  await chain
@@ -163,7 +164,7 @@ function setInterfaceScale(value){
  document.body.style.zoom=interfaceScale()/100
 }
 function preferences(){
- shell(`<section><h2>${L("Workspace","مساحة العمل")}</h2><label>${L("Interface font","خط الواجهة")}<select onchange="chooseTypeface(this.value)">${typefaces.map(f=>`<option ${document.body.style.fontFamily===f?"selected":""}>${f}</option>`).join("")}</select></label><label>${L('Interface size','حجم الواجهة')}<select id="interface-scale" onchange="setInterfaceScale(+this.value)">${[85,100,115,130].map(n=>`<option ${n===interfaceScale()?'selected':''} value="${n}">${n}%</option>`).join('')}</select></label></section><section><h2>${L('Tracing','التتبع')}</h2><label>${L('Paper brightness threshold','تمييز الورق عن الخلفية')}<input id="threshold" type="number" value="${settings.threshold}"></label><label>${L('Polyline tolerance • mm','دقة رسم الحدود • مم')}<input id="t" type="number" step=".1" value="${settings.t}"></label><button onclick="saveSettings({threshold:+$('threshold').value,t:+$('t').value})">${L('Save','حفظ')}</button></section><section><a href="/backup">${L('Download full backup','تنزيل نسخة احتياطية كاملة')} ZIP</a></section>`)
+ shell(`<section><label><input id="animate-brand" type="checkbox" ${localStorage.brandMotion!=='off'?'checked':''} onchange="localStorage.brandMotion=this.checked?'on':'off';syncBrand()">${L('Animate Farahat logo','تشغيل حركة شعار فرحات')}</label><h2>${L("Workspace","مساحة العمل")}</h2><label>${L("Interface font","خط الواجهة")}<select onchange="chooseTypeface(this.value)">${typefaces.map(f=>`<option ${document.body.style.fontFamily===f?"selected":""}>${f}</option>`).join("")}</select></label><label>${L('Interface size','حجم الواجهة')}<select id="interface-scale" onchange="setInterfaceScale(+this.value)">${[85,100,115,130].map(n=>`<option ${n===interfaceScale()?'selected':''} value="${n}">${n}%</option>`).join('')}</select></label></section><section><h2>${L('Tracing','التتبع')}</h2><label>${L('Paper brightness threshold','تمييز الورق عن الخلفية')}<input id="threshold" type="number" value="${settings.threshold}"></label><label>${L('Polyline tolerance • mm','دقة رسم الحدود • مم')}<input id="t" type="number" step=".1" value="${settings.t}"></label><button onclick="saveSettings({threshold:+$('threshold').value,t:+$('t').value})">${L('Save','حفظ')}</button></section><section><a href="/backup">${L('Download full backup','تنزيل نسخة احتياطية كاملة')} ZIP</a></section>`)
 }
 async function quality(){
  if(part.origin==='manual')return manualQuality()

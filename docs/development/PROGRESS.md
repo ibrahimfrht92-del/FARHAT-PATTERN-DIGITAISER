@@ -66,3 +66,4 @@
 - V1.3.3 B8 · In Progress — Chromium EN/AR screenshots, second drawing comparison, step alignment and approval checks. 47 baseline tests passed. Wheel p50 12.4 to 17 ms. Native platform tests pending.
 - V1.3.3 checkpoint a8d4d55 — see V133-TASK-MATRIX.md and evidence/v133-workspace. No release. Resume A5 using private originals, then remaining gates.
 - A5 reopened: two owner JPEGs produced provisional exterior drafts in Chromium. See matrix; no physical accuracy claim.
+- A5 a7724f4. B7 animation and static icons wired. Chromium brand133, colour133, assisted_a3, integrity_a4 passed. Next: inspect edge-connected ink before signing off A5.

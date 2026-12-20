@@ -162,3 +162,16 @@ function compareDocument(i){
  }
  updateViewport()
 }
+
+function syncBrand(){
+ const video=$('brand-motion')
+ if(!video)return
+ if(document.hidden||localStorage.brandMotion==='off'){
+  video.pause()
+  if(localStorage.brandMotion==='off')video.load()
+ }else{
+  video.muted=true
+  video.play().catch(()=>{}) // Poster remains available on systems without VP9.
+ }
+}
+document.addEventListener('visibilitychange',syncBrand)
