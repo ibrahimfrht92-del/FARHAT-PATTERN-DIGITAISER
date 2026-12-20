@@ -34,3 +34,7 @@ Commit 97659ee
 ## B6 · In Progress
 Scratch autosnapshot and opt-in recovery, review approval, generated-file dialog. recover133 and integrity_a4 passed. Image drafts and OS folder access pending.
 Files: tests/audit/recover133.py,web/cad.js,web/editor.js,web/main.js,web/workspace.js
+Commit efc40bc
+## B7 · Blocked
+No Farhat-Carbon.mp4 in workspace. Existing identity retained. Await original file.
+Files: 
