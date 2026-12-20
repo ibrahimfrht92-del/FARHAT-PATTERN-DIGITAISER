@@ -129,6 +129,7 @@ function addConstructionPoint(p){
  }
  const kind=$('cad-kind').value,count=drawingModes[kind][2]
  if(count&&pending.length===count)pending.pop()
+ clearReview()
  pending.push(p)
  editorMessage=''
  if(count&&pending.length===count)finishConstruction()
@@ -156,6 +157,7 @@ async function finishConstruction(close=false){
     }
    }catch(error){
     feedback(error.message)
+    if(shape.closed&&closingPath())reviewDrawing()
     if($('saved'))$('saved').textContent=L('Draft kept. Correct the outline.','حُفظت المسودة في المحرر. صحّح الحدود.')
    }finally{saving=false}
   })()
@@ -293,6 +295,7 @@ function commitCadPair(first,second){
  change(()=>a.nodes[target].p=p.map((x,i)=>x+t*u[i]))
 }
 function newManualPattern(){
+ if(!allowReplacement())return
  openPart({scratch:true,origin:'manual',name:L('Manual pattern','باترون يدوي'),paths:[],rings:[],lines:[],
            version:0,tolerance:1,offset:0,metrics:{width:0,height:0,area:0,perimeter:0,hausdorff:null,seams:[]}})
  tool('draft')

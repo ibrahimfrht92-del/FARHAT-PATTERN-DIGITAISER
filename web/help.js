@@ -79,6 +79,7 @@ function renderToolHelp(){
 
 let practicePrevious=null
 async function startPractice(){
+ if(!allowReplacement())return
  await chain
  const previous=part,fromPage=page
  const path=[[10,10],[190,10],[190,130],[10,130]].map(lineNode)

@@ -31,7 +31,6 @@ function shell(html){
  <main><header><b>${pages[page][0]}</b><span class="grow"></span><small class="live">● &nbsp;${L('Local workspace','مساحة محلية')}</small><button onclick="switchAppLanguage()">${L('العربية','English')}</button><button onclick="theme()" title="Theme">◐</button></header><div class="content ${page==='editor'?'full':''}">${html}</div></main>`
 }
 async function switchAppLanguage(){
- if(page==='editor')cancelDrawing()
  await chain
  language()
 }
@@ -44,7 +43,8 @@ function thumb(a){
  return `<svg class="thumb" viewBox="${x-8} ${y-8} ${u-x+16} ${v-y+16}"><path d="${a.preview.map(p=>'M'+p.join(' ')+'Z').join(' ')}" fill-rule="evenodd" vector-effect="non-scaling-stroke"/></svg>`
 }
 async function loadPart(id){
- if(page==='editor')cancelDrawing()
+ if(id===part?.id&&suspendedEditor&&unfinishedDrawing())return go('editor')
+ if(!allowReplacement())return
  await chain
  openPart(await api('get',{id}))
 }
@@ -194,7 +194,7 @@ async function setPieceDisposition(reject){
 function pixelQuality(){
  const a=part
  shell(`<section><h2>${esc(a.name)}</h2>${stats(a.metrics,'px')}${sizeButton(a)}
- <p>${L('Uncalibrated pixel draft. Production export requires calibration and review.','اسطمبة لم تُحدد مقاساتها بعد. يلزم ضبط المقاسات والمراجعة قبل تصدير القص.')}</p>
+ <p>${L('Uncalibrated pixel draft. Production export requires calibration and review.','حدد مقاسات الاسطمبة قبل تصديرها للقص')}</p>
  <label>${L('Calibrate original image','خيارات متقدمة لضبط الصورة')}<select id="draft-method">${methodOptions(['grid','manual','scale'])}</select></label>
  <button onclick="recalibrateDraft('${a.id}',$('draft-method').value)">${L('Start calibration','ابدأ ضبط المقاسات')}</button>
  <a href="/original/${a.id}">${L('Download original','تنزيل الأصل')}</a>${pieceDisposition(a)}</section>`)
@@ -247,8 +247,15 @@ function exportsPage(){
 }
 async function go(k){
  clearInterval(poll)
- if(page==='editor')cancelDrawing()
  await chain
+ if(unfinishedDrawing()&&['quality','export'].includes(k)){
+  toast(L('Finish the open drawing first, or press Escape to cancel it.','أغلق الرسم أولاً أو اضغط Escape لإلغائه.'))
+  return
+ }
+ if(page==='editor'){
+  if(k==='editor')return
+  suspendEditor()
+ }
  if(part?.practice&&k!=='editor'){
   if(k==='quality'||k==='export'){
    toast(L('Practice has no saved pattern to review or export.','مساحة التدريب بلا باترون محفوظ للمراجعة أو التصدير.'))
@@ -263,7 +270,7 @@ async function go(k){
  settings=await api('settings')
  if(['home','library','export'].includes(k))list=await api('list')
  page=k
- return ({home,new:acquire,process:processing,editor,quality,library,export:exportsPage,help:()=>shell(helpMarkup()),board,camera,settings:preferences})[k]()
+ return ({home,new:acquire,process:processing,editor:resumeEditor,quality,library,export:exportsPage,help:()=>shell(helpMarkup()),board,camera,settings:preferences})[k]()
 }
 fetch('/desktop-info').then(r=>r.ok?r.json():null).then(info=>{desktopInfo=info;return go('home')},()=>go('home'))
 async function repair(job){

@@ -284,7 +284,8 @@ def geometry(e):
     p.get_by_role('textbox').first.press('Tab')
     pattern=e.saved()
     assert pattern['name']=='B/C saved specimen'
-    p.get_by_role('button',name='Inspect geometry').click()
+    p.get_by_role('button',name='Review pattern').click()
+    p.locator('#review-details').click()
     p.locator('#version').wait_for()
     p.get_by_role('button',name='Pattern editor').click()
     e.cad.wait_for()

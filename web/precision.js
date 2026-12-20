@@ -138,7 +138,7 @@ function screenUnit(){
  return 1/Math.hypot(m.a,m.b)
 }
 function resolveSnap(raw){
- if(pending.length&&closingPath()&&dist(raw,pending[0])<=10*screenUnit()){
+ if(pending.length>=3&&closingPath()&&dist(raw,pending[0])<=10*screenUnit()){
   return {p:pending[0],kind:'start'}
  }
  const start=unfinishedPoint()

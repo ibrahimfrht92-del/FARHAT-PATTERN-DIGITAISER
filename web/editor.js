@@ -33,6 +33,7 @@ function setDrawingReference(file){
  paint()
 }
 function openPart(a){
+ suspendedEditor=null
  if(drawingReference&&!(part?.scratch&&a.origin==='manual')){
   URL.revokeObjectURL(drawingReference)
   drawingReference=null
@@ -61,6 +62,10 @@ function editor(){
  <input type="file" accept="image/png,image/jpeg" onchange="setDrawingReference(this.files[0])">
  <button onclick="setDrawingReference(null)">${L('Remove image','إزالة الصورة')}</button></details>`:''}
  <div id="metrics"></div><p id="hint" role="status"></p>
+ ${a.practice?'':`<button id="review-drawing" onclick="reviewDrawing()">${L('Review pattern','مراجعة الاسطمبة')}</button>
+ <div id="drawing-review" hidden><p id="review-text" role="status" style="white-space:pre-line"></p>
+ ${a.scratch?'':`<button id="review-details" onclick="go('quality')">${L('Quality details and approval','تفاصيل الجودة والاعتماد')}</button>`}
+ <button onclick="clearReview();paintPreview();svg.focus()">${L('Continue editing','متابعة التعديل')}</button></div>`}
  <details id="editor-help"><summary>${L('Active tool help','مساعدة الأداة النشطة')}</summary><p id="active-tool-help"></p><button onclick="shortcutDialog()">${L('Keyboard shortcuts','اختصارات لوحة المفاتيح')}</button>${editorKeys()}</details>
  ${cadPanel()}${precisionPanel()}${viewportTools()}<div id="existing-options">
  ${upholsteryPanel()}
@@ -68,13 +73,13 @@ function editor(){
  <div class="row"><button onclick="rotate()">↻ 90°</button><button onclick="mirror()">⇆ ${L('Mirror','عكس')}</button></div>
  <div id="raw-controls"><label>${L('Refit raw','إعادة التقريب')+' · '+unitLabel()}<input type="number" id="tol" value="${a.tolerance}" min="0" max="5" step=".1"></label>
  <button onclick="refit()" ${a.origin==='manual'?'disabled':''}>${L('Replace boundary from raw','استعادة الحدود الأصلية وتقريبها')}</button></div>
- <label>${documentUnit()==='px'?L('Seam allowance requires calibration','بدل الخياطة يتطلب المعايرة'):L('Seam','بدل الخياطة')+' · '+unitLabel()}<input id="seam-width" ${documentUnit()==='px'?'disabled':''} type="number" min="0" max="100" value="${a.offset||0}"></label>
+ <label>${documentUnit()==='px'?L('Set dimensions for seam allowance','حدّد المقاسات لإضافة بدل الخياطة'):L('Seam','بدل الخياطة')+' · '+unitLabel()}<input id="seam-width" ${documentUnit()==='px'?'disabled':''} type="number" min="0" max="100" value="${a.offset||0}"></label>
  <label>${L('Notch width','عرض الشق')+' · '+unitLabel()}<input id="notchWidth" value="5" type="number" min=".1"></label>
  <label>${L('Notch depth (blank uses pointer)','عمق الشق (اتركه فارغاً لاستخدام المؤشر)')+' · '+unitLabel()}<input id="notchDepth" type="number" min="0" step="any"></label>
  <h4>${L('LAYERS','الطبقات')}</h4>
  ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['ALIGN','Alignment marks','علامات المحاذاة'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق'],['nodeSnap','Snap to nodes','محاذاة نقاط'],['snap','Snap to grid','الالتقاط للشبكة']].map(([k,e,r])=>`<label class="${['extracted','raw'].includes(k)?'photo-layer':''}"><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
  <label class="photo-layer">${L('Image','الصورة')}<input type="range" id="alpha" oninput="paint()" value="68"></label>
- ${a.practice?'':`<button class="primary" onclick="go('quality')">${L('Inspect geometry','فحص الشكل')} →</button>`}</div><small id="saved" role="status"></small><small id="editor-review" role="status"></small></aside></div>`)
+ </div><small id="saved" role="status"></small><small id="editor-review" role="status"></small></aside></div>`)
  $('name').addEventListener('change',event=>{
   const name=event.target.value
   if(part.scratch)part.name=name
@@ -130,7 +135,7 @@ function paint(redrawPreview=true){
  $('cad-scene').innerHTML=html
  if(redrawPreview)paintPreview(previewPoint)
  $('metrics').innerHTML=stats(m,documentUnit())
- $('editor-review').textContent=documentUnit()==='px'?L('Pixel draft · production export blocked','اسطمبة لم تُحدد مقاساتها بعد · تصدير القص محجوب'):
+ $('editor-review').textContent=documentUnit()==='px'?L('Pixel draft · production export blocked','اسطمبة لم تُحدد مقاساتها بعد · حدد مقاسات الاسطمبة قبل تصديرها للقص'):
   a.calibration?.method==='dimensions'?L('Manual sizes · verify independently','مقاسات يدوية · تحقق منها بشكل مستقل'):
   a.practice?L('Practice geometry','هندسة تدريبية'):
   a.reviewed?L('Contour reviewed','تمت مراجعة الحدود'):L('Contour review pending','مراجعة الحدود معلّقة')
@@ -152,6 +157,9 @@ function updateHint(){
    : pending.length===1 ? L('Place the second point.', 'حدّد النقطة الثانية.') : L('Place the first point.', 'حدّد النقطة الأولى.')
  }
  if(mode==='draft')next=drawingHint()
+ if(pending.length>=3&&closingPath()){
+  next+=' · '+L('Click the highlighted start to close.','اضغط نقطة البداية المضيئة للإغلاق.')
+ }
  if(mode==='ALIGN')next=L('Place the centre of the cross.','حدّد مركز علامة المحاذاة.')
  if(mode==='CIRCLE_HOLE')next=pending.length?L('Place a point on the circle.','حدّد نقطة على الدائرة.'):L('Place the centre.','حدّد المركز.')
  if(mode==='ANGLE')next=L(...([['Place first ray point.','حدّد نقطة الشعاع الأول.'],['Place the vertex.','حدّد الرأس.'],['Place second ray point.','حدّد نقطة الشعاع الآخر.']][pending.length]||['Start another angle.','ابدأ زاوية أخرى.']))
@@ -177,6 +185,7 @@ function unfinishedDrawing(){
  return !!(curve||pending.length&&!['measure','ANGLE'].includes(mode))
 }
 function cancelDrawing(notify=false){
+ clearReview()
  interactionSequence++
  const hadOperation=curve||pending.length||drag
  if(drag&&drag.type==='pan')view=drag.origin
@@ -208,11 +217,12 @@ function layerChanged(){
  paint()
  refreshCoordinates()
 }
-function finishHole(){
+function finishHole(atStart=false){
  if(mode!=='HOLE'||!canEdit())return
  if(pending.length<3)return feedback(L('A cutout needs at least three points.', 'تحتاج الفتحة إلى ثلاث نقاط على الأقل.'))
  const points=pending
- tool('move')
+ if(atStart)tool('move')
+ else cancelDrawing()
  change(()=>part.paths.push(linesFor(points)))
 }
 function transform(fn,flip=false){
@@ -273,6 +283,7 @@ function historyStep(from,to){
  })
 }
 function change(fn,before=copy(part)){
+ clearReview()
  if(!canEdit())return
  fn()
  const geometry=differs(part,before,editableGeometry)
@@ -331,6 +342,7 @@ function editPoint(p){
   feedback(L('Choose a different point.', 'اختر نقطة مختلفة.'))
   return
  }
+ clearReview()
  pending.push(p)
  editorMessage=''
  if(mode==='ANGLE'&&pending.length===3){
@@ -364,6 +376,7 @@ function paintPreview(point){
   ? `<path d="${d}" fill="none"/>`
   : `<polyline points="${p.join(' ')}" fill="none"/>`
  let html=outline(pending)
+ if(reviewLocation)html+=`<circle id="review-location" cx="${reviewLocation[0]}" cy="${reviewLocation[1]}" r="${11*screenUnit()}" style="fill:none;stroke:#ff524a;stroke-dasharray:none"/>`
  if(pending.length&&closingPath()){
   const [x,y]=pending[0],near=cursorSnap?.kind==='start'
   const color=near?'#52ffd4':'#ffbe49'
@@ -536,8 +549,7 @@ function bind(){
   if(gesture.type==='click'&&gesture.mode===mode&&dist(gesture.client,[e.clientX,e.clientY])<5){
    const snap=resolveSnap(rawPoint(e))
    if(snap.kind==='start'){
-    if(pending.length<3)return feedback(L('Place at least three distinct corners before closing.','حدّد ثلاث زوايا مختلفة على الأقل قبل الإغلاق.'))
-    if(mode==='HOLE')finishHole()
+    if(mode==='HOLE')finishHole(true)
     else finishConstruction(true)
     return
    }
@@ -558,5 +570,71 @@ window.addEventListener('resize',()=>{
  paintPreview(previewPoint)
 })
 window.addEventListener('beforeunload',e=>{
- if(saving||unfinishedDrawing()){e.preventDefault();e.returnValue=''}
+ if(saving||unfinishedDrawing()||part?.scratch&&part.plannedSize){e.preventDefault();e.returnValue=''}
 })
+
+let suspendedEditor,reviewLocation
+function allowReplacement(){
+ return !(unfinishedDrawing()||part?.scratch&&part.plannedSize)||confirm(L('Discard the unfinished drawing and open another pattern?',
+  'الرسم الحالي غير مكتمل. هل تريد تركه وفتح اسطمبة أخرى؟'))
+}
+function suspendEditor(){
+ if(!svg?.isConnected||part?.practice)return
+ suspendedEditor={drawing:part,node:svg.closest('.studio')}
+ temporaryPan=false
+ cursorSnap=null
+ previewPoint=undefined
+}
+function resumeEditor(){
+ const state=suspendedEditor
+ suspendedEditor=null
+ if(!state||state.drawing!==part)return editor()
+ shell('')
+ document.querySelector('main .content').append(state.node)
+ updateViewport()
+ paint()
+ updateHint()
+ refreshCoordinates()
+}
+function clearReview(){
+ reviewLocation=null
+ if($('drawing-review'))$('drawing-review').hidden=true
+}
+async function reviewDrawing(){
+ await chain
+ const panel=$('drawing-review')
+ if(!panel)return
+ const drawing=part,points=JSON.stringify(pending)
+ const show=text=>{
+  if(!panel.isConnected||drawing!==part||points!==JSON.stringify(pending))return
+  panel.hidden=false
+  $('review-text').textContent=text
+  panel.scrollIntoView({block:'nearest'})
+ }
+ clearReview()
+ try{
+  if(unfinishedDrawing()||part.scratch){
+   if(closingPath()&&pending.length>=3){
+    const check=await api('review-drawing',{points:pending})
+    if(!panel.isConnected||drawing!==part||points!==JSON.stringify(pending))return
+    if(check.invalid){
+     reviewLocation=check.location
+     paintPreview()
+     return show(L('Invalid geometry. Edges cross or overlap. Correct the marked area before closing.',
+      'الأضلاع تتقاطع أو تتداخل. راجع موضع التقاطع ورتّب النقاط قبل الإغلاق.'))
+    }
+   }
+   return show(L('Unfinished drawing. Complete the points and click the start or Finish drawing before saving.',
+    'الرسم مفتوح. أكمل النقاط ثم اضغط نقطة البداية أو «إنهاء الرسم» قبل الحفظ.'))
+  }
+  const result=await api('review-drawing',{id:part.id,version:part.version})
+  const lines=[L('Closed outline · no invalid intersections','حدود مغلقة · لا توجد تقاطعات خاطئة'),
+   L('Valid holes','فتحات سليمة')+' · '+(part.rings.length-1)]
+  if(part.offset||part.edge_allowances?.length)lines.push(L('Seam geometry valid','هندسة بدل الخياطة سليمة'))
+  lines.push(documentUnit()==='px'?L('Saved draft · sizes unknown','مسودة محفوظة · المقاسات غير محددة'):
+   L('Saved · dimensions set','محفوظة · المقاسات محددة'))
+  lines.push(result.blocked?result.blocked.split(' / ')[ar?1:0]||result.blocked:
+   L('Digital export allowed. Check physical measurements separately.','التصدير الرقمي متاح. تحقّق من القياسات الفعلية بشكل مستقل.'))
+  show(lines.join('\n'))
+ }catch(error){show(error.message)}
+}

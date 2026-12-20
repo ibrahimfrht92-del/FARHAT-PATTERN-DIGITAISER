@@ -164,7 +164,8 @@ def upholstery(work):
     key=marked['id']
     url=f'http://127.0.0.1:18731/export/dxf?id={key}'
     assert p.request.get(url).status==400
-    p.get_by_role('button',name='Inspect geometry').click()
+    p.get_by_role('button',name='Review pattern').click()
+    p.locator('#review-details').click()
     p.locator('#manual-reviewed').check()
     with p.expect_response(lambda r:r.url.endswith('/api/save')) as response:
         p.get_by_role('button',name='Save review').click()

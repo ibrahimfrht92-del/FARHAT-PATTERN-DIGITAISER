@@ -30,6 +30,7 @@ async function recalibrateDraft(id,method){
  go('process')
 }
 async function tracePixel(job){
+ if(!allowReplacement())return
  const j=(await (await fetch('/jobs')).json())[job]
  if(!j||j.state!=='references')return toast(L('Wait for the source image.','انتظر الصورة الأصلية.'))
  cancelDrawing()
@@ -178,6 +179,10 @@ function sizeButton(a){
 
 async function sizeDialog(initial=part.plannedSize){
  await chain
+ if(unfinishedDrawing()&&!part.scratch){
+  toast(L('Finish the current drawing before resizing.','أنه الرسم الحالي قبل تحديد المقاسات.'))
+  return
+ }
  const drawing=part
  const dialog=document.createElement('dialog')
  const scratch=!!drawing.pixelJob
@@ -238,7 +243,7 @@ async function sizeDialog(initial=part.plannedSize){
  $('size-cancel').onclick=()=>dialog.close()
  $('size-back').onclick=()=>{
   dialog.close()
-  if(page!=='editor')openPart(drawing)
+  if(page!=='editor')go('editor')
  }
  apply.onclick=async()=>{
   const data={length:length.valueAsNumber,width:width.valueAsNumber,unit:unit.value,axis:axis.value,stretch:stretch.checked}

@@ -212,7 +212,8 @@ def export_and_reopen(work, baseline):
     assert work.saved()['construction']==saved['construction']
     root=f'http://127.0.0.1:18731/export/'
     assert p.request.get(root+'json?id='+key).status==400
-    p.get_by_role('button',name='Inspect geometry').click()
+    p.get_by_role('button',name='Review pattern').click()
+    p.locator('#review-details').click()
     p.locator('#manual-reviewed').check()
     with p.expect_response(lambda r:r.url.endswith('/api/save')) as response:
         p.get_by_role('button',name='Save review').click()

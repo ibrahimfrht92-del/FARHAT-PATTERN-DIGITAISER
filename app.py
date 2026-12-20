@@ -178,6 +178,28 @@ def api(action):
         if action=='set-size':
             size(piece,d)
         return db.commit_transform(piece,d['expected_version'])
+    if action=='review-drawing':
+        if d.get('points'):
+            from shapely.geometry import Polygon
+            from shapely.validation import explain_validity
+            import re
+            coords=np.asarray(d['points'],float)
+            if coords.ndim!=2 or coords.shape[1]!=2 or not 3<=len(coords)<=5000 or not np.isfinite(coords).all():
+                raise ValueError('Check corner coordinates / راجع إحداثيات الزوايا')
+            outline=Polygon(coords)
+            if not outline.is_valid or outline.area<=0:
+                match=re.search(r'\[([^]]+)\]',explain_validity(outline))
+                return dict(invalid=True,location=list(map(float,match[1].split())) if match else None)
+            return dict(invalid=False)
+        piece=db.get(d['id'])
+        if piece['version']!=d['version']:
+            raise ValueError('Reopen the latest revision / افتح آخر نسخة')
+        piece['metrics']=evaluate(piece)
+        try:
+            check_export(piece,'dxf')
+        except ValueError as issue:
+            return dict(blocked=str(issue))
+        return dict(blocked=None)
     if action=='practice':
         from cad_geometry import validate_entities, validate_path
         # The practice editor uses the real geometry engine without reading or writing a library record.
@@ -328,6 +350,23 @@ def alternative_job(action, data):
     return db.get(key)
 
 
+def check_export(a,fmt):
+    calibration=a.get('calibration') or {}
+    if a.get('meta',{}).get('extraction_rejected'):
+        raise ValueError('Restore the rejected piece before export / استعد القطعة المرفوضة قبل التصدير')
+    if calibration.get('units')=='px':
+        if fmt!='json':
+            raise ValueError('Set pattern dimensions before cutting export / حدد مقاسات الاسطمبة قبل تصديرها للقص')
+        return
+    if calibration.get('method') in (METHODS-{'free'})|{'dimensions'} and not a['metrics']['validation']['contour']:
+        raise ValueError('Review the calibrated contour before exporting / راجع الحدود المعايرة قبل التصدير')
+    if a.get('origin')=='manual' and not a['metrics']['validation']['contour']:
+        raise ValueError('Review the manual contour before export / راجع الحدود اليدوية قبل التصدير')
+    if (a.get('calibration') or {}).get('components') and not a.get('count_check'):
+        raise ValueError('Confirm piece count in Quality inspection before export / أكّد عدد القطع في فحص الجودة')
+    if a.get('fine_features') and not a['metrics']['validation'].get('fine_review'):
+        raise ValueError('Review edges and fine features in Quality inspection before export / راجع الحدود والتفاصيل الدقيقة في فحص الجودة قبل التصدير')
+
 def attachment(data,name):
     return send_file(io.BytesIO(data),as_attachment=True,download_name=name)
 @app.get('/board/<fmt>')
@@ -340,21 +379,9 @@ def download(fmt):
     ids=request.args.getlist('id')
     def single(k):
         a=db.get(k)
-        calibration=a.get('calibration') or {}
-        if a.get('meta',{}).get('extraction_rejected'):
-            raise ValueError('Restore the rejected piece before export / استعد القطعة المرفوضة قبل التصدير')
-        if calibration.get('units')=='px':
-            if fmt!='json':
-                raise ValueError('Calibrate this pixel draft before production export / عاير المسودة قبل تصدير القص')
+        check_export(a,fmt)
+        if (a.get('calibration') or {}).get('units')=='px':
             return export(a,fmt),a['id']+'.json'
-        if calibration.get('method') in (METHODS-{'free'})|{'dimensions'} and not a['metrics']['validation']['contour']:
-            raise ValueError('Review the calibrated contour before exporting / راجع الحدود المعايرة قبل التصدير')
-        if a.get('origin')=='manual' and not a['metrics']['validation']['contour']:
-            raise ValueError('Review the manual contour before export / راجع الحدود اليدوية قبل التصدير')
-        if (a.get('calibration') or {}).get('components') and not a.get('count_check'):
-            raise ValueError('Confirm piece count in Quality inspection before export / أكّد عدد القطع في فحص الجودة')
-        if a.get('fine_features') and not a['metrics']['validation'].get('fine_review'):
-            raise ValueError('Review edges and fine features in Quality inspection before export / راجع الحدود والتفاصيل الدقيقة في فحص الجودة قبل التصدير')
         return export(a,fmt,int(request.args.get('dpi',96))),a['id']+'.'+('pdf' if fmt in ('a3','a4') else fmt)
     if len(ids)==1: return attachment(*single(ids[0]))
     if not 1<len(ids)<=50: abort(400)

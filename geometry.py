@@ -4,7 +4,7 @@ from shapely import hausdorff_distance
 
 def polygon(rings):
     p=Polygon(rings[0],rings[1:])
-    if not p.is_valid or p.is_empty or p.area<=0: raise ValueError('Invalid geometry')
+    if not p.is_valid or p.is_empty or p.area<=0: raise ValueError('Invalid geometry. Check crossing edges and keep holes inside the outline / راجع تقاطع الأضلاع وتأكد أن الفتحات داخل حدود القطعة')
     return p
 
 def metrics(p):
