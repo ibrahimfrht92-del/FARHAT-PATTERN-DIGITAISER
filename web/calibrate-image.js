@@ -34,7 +34,8 @@ async function tracePixel(job){
  const j=(await (await fetch('/jobs')).json())[job]
  if(!j||j.state!=='references')return toast(L('Wait for the source image.','انتظر الصورة الأصلية.'))
  cancelDrawing()
- part={scratch:true,pixelJob:job,job,name:L('Pixel draft','اسطمبة لم تُحدد مقاساتها بعد'),rings:[],paths:[],lines:[],construction:[],
+ undo=[];redo=[];selection.clear();cadSelected=null;suspendedEditor=null
+ part={scratch:true,pixelJob:job,draftSource:j.source,job,name:L('Pixel draft','اسطمبة لم تُحدد مقاساتها بعد'),rings:[],paths:[],lines:[],construction:[],
   edge_allowances:[],tolerance:1,offset:0,metrics:{width:j.width,height:j.height,area:0,perimeter:0,seams:[]},
   calibration:{board:{width:j.width,height:j.height},method:'free',units:'px'}}
  page='editor'

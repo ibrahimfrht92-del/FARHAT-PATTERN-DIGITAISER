@@ -248,6 +248,16 @@ def api(action):
         if sum(j['state'] not in ('error','done','references') for j in jobs.values())>=6:
             raise ValueError('Queue full / قائمة المعالجة ممتلئة')
         return alternative_job(action,d)
+    if action=='resume-photo':
+        import re
+        source=d.get('source','')
+        if not re.fullmatch(r'[a-f0-9]{64}\.photo',source) or not (root/source).is_file():
+            raise ValueError('Original photo missing / الصورة الأصلية غير موجودة')
+        if sum(j['state'] not in ('error','done','references') for j in jobs.values())>=6:
+            raise ValueError('Queue full / قائمة المعالجة ممتلئة')
+        if hashlib.sha256((root/source).read_bytes()).hexdigest()!=source[:-6]:
+            raise ValueError('Original photo changed / تغيرت الصورة الأصلية')
+        return enqueue(source,dict(db.settings(),method='free',trace_mode='manual'))
     if action=='manual': return db.get(db.create_manual(d['nodes'],d['name'])['id'])
     if action=='confirm': return db.confirm(d['id'],d['total'],d['separate'])
     if action=='cancel':

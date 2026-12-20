@@ -10,7 +10,7 @@ function workMenus(){
  return `<div class="workmenus">
  <button onclick="travel(true)" ${visits.length?'':'disabled'} title="${L('Back','رجوع')}">‹</button>
  <button onclick="travel(false)" ${futureVisits.length?'':'disabled'} title="${L('Forward','تقدم')}">›</button>
- ${menu('File','ملف',action('addDocument()','New drawing · '+keyBindings('fresh').map(shortcutLabel),'رسم جديد · '+keyBindings('fresh').map(shortcutLabel))+btn('new',L('Add pattern photo','إضافة صورة اسطمبة'))+btn('library',L('Open pattern','فتح اسطمبة'))+(editing?action('shortcutSave()','Save · '+keyBindings('save').map(shortcutLabel),'حفظ · '+keyBindings('save').map(shortcutLabel))+action("checkpointAll(true)","Save free drafts","حفظ مسودات الرسم الحر")+btn('export'):''))}
+ ${menu('File','ملف',action('addDocument()','New drawing · '+keyBindings('fresh').map(shortcutLabel),'رسم جديد · '+keyBindings('fresh').map(shortcutLabel))+btn('new',L('Add pattern photo','إضافة صورة اسطمبة'))+btn('library',L('Open pattern','فتح اسطمبة'))+(editing?action('shortcutSave()','Save · '+keyBindings('save').map(shortcutLabel),'حفظ · '+keyBindings('save').map(shortcutLabel))+action("checkpointAll(true)","Save all drafts","حفظ كل المسودات")+btn('export'):''))}
  ${editing?menu('Edit','تعديل',action('historyStep(undo,redo)','Undo','تراجع')+action('historyStep(redo,undo)','Redo','إعادة')):''}
  ${menu('Tools','أدوات',btn('board')+btn('camera')+(editing?action('reviewDrawing()','Review','مراجعة الاسطمبة'):''))}
  ${editing?menu('View','عرض',action('fitView()','Fit pattern','احتواء الاسطمبة')+action('fitView(true)','Fit page','احتواء الصفحة')):''}
@@ -82,17 +82,17 @@ chooseTypeface(localStorage['typeface'+ar])
 
 const draftPrefix='farahat.scratch.133.'
 function storeDraft(document,points,kind){
- if(!document?.scratch||document.practice||document.pixelJob||document.origin!=='manual')return
+ if(!document?.scratch||document.practice||(!document.draftSource&&document.origin!=='manual'))return
  if(!points.length)return
  document.recoveryKey??=draftPrefix+crypto.randomUUID()
- localStorage.setItem(document.recoveryKey,JSON.stringify({points,kind,name:document.name}))
+ localStorage.setItem(document.recoveryKey,JSON.stringify({points,kind,name:document.name,source:document.draftSource,planned:document.plannedSize}))
 }
 function checkpointAll(report=false){
  try{
   if(mode==='draft')storeDraft(part,pending,$('cad-kind')?.value||suspendedEditor?.node.querySelector('#cad-kind')?.value)
   if(report){
    for(const s of parked)if(s.mode==='draft')storeDraft(s.part,s.pending,s.svg.closest('.studio').querySelector('#cad-kind').value)
-   toast(L('Saved free drawing drafts. Finish any open image outlines separately.','حُفظت مسودات الرسم الحر. أكمل حدود الصور المفتوحة بشكل مستقل.'))
+   toast(L('Saved open drawing drafts locally.','حُفظت مسودات الرسم المفتوحة محليًا.'))
   }
  }catch{toast(L('Draft not saved. Check storage.','تعذر حفظ المسودة. راجع مساحة التخزين.'))}
 }
@@ -106,14 +106,27 @@ function recoveryButtons(){
   }catch{return ''}
  }).join('')
 }
-function recoverDraft(k){
+async function recoverDraft(k){
  if(part?.recoveryKey===k)return go('editor')
  const index=parked.findIndex(s=>s.part.recoveryKey===k)
  if(index>=0)return switchDocument(index)
  if(saving||drag)return
  const d=JSON.parse(localStorage[k])
- addDocument()
+ if(d.source){
+  const current=part
+  const {job}=await api('resume-photo',{source:d.source})
+  for(let n=0;n<100;n++){
+   const state=(await (await fetch('/jobs')).json())[job]
+   if(state?.state==='references')break
+   if(state?.state==='error'||n===99)return toast(state?.reason||L('Try recovery again','أعد محاولة الاسترجاع'))
+   await new Promise(resolve=>setTimeout(resolve,150))
+  }
+  if(page!=='home'||part!==current||part&&!parkCurrent())return
+  await tracePixel(job)
+  if(part?.pixelJob!==job)return
+ }else addDocument()
  if(!part?.scratch)return
+ part.plannedSize=d.planned
  part.recoveryKey=k
  $('name').value=part.name=d.name
  $('cad-kind').value=d.kind

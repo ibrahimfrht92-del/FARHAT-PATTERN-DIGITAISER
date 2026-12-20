@@ -8,7 +8,7 @@ def scenario(p):
         p.locator('#cad').click(position=dict(x=x,y=y))
     pts=p.evaluate('pending')
     p.locator('.workmenus summary').first.click()
-    p.get_by_text('Save free drafts').click()
+    p.get_by_text('Save all drafts').click()
     p.keyboard.press('Escape')
     p.reload()
     p.get_by_text('Recover drawing').click()
