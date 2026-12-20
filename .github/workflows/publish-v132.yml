@@ -1,0 +1,81 @@
+name: Publish V1.3.2 prerelease
+on:
+  push:
+    branches: [release/v1.3.2-publish]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      BUILD_RUN: '50567335169'
+      BUILD_SHA: c49567016ff328d1cfaec60220b2575257e35526
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm the exact build passed
+        run: |
+          test "$(gh run view "$BUILD_RUN" --json conclusion,headSha --jq '.conclusion + " " + .headSha')" = "success $BUILD_SHA"
+      - uses: actions/checkout@v4
+        with:
+          ref: c49567016ff328d1cfaec60220b2575257e35526
+          path: source
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50567335169
+          pattern: Farahat-*-x64
+          path: downloads
+      - name: Verify and assemble release files
+        run: |
+          mkdir -p assembled-evidence
+          for platform in Windows Linux; do
+            (cd "downloads/Farahat-$platform-x64" && zip -qr "../../$platform.zip" releases)
+            cp -r "downloads/Farahat-$platform-x64/evidence/desktop-ci" "assembled-evidence/$platform"
+          done
+          cp -r evidence/a3 assembled-evidence/extraction-comparison
+          cp evidence/release-v132/* assembled-evidence/
+          cp docs/desktop-v132-acceptance.md assembled-evidence/RELEASE-AR.md
+          {
+            printf '\n## نتائج التنفيذ\n\n'
+            printf 'سجل البناء %s/actions/runs/%s\n\n' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$BUILD_RUN"
+            printf '\x60\x60\x60text\n'
+            for platform in Linux Windows; do
+              printf '%s\n' "$platform"
+              rg 'Ran [0-9]+ tests|^OK|skipped=' "assembled-evidence/$platform/ci-tests.log"
+            done
+            rg '^PASS|JS errors' assembled-evidence/Linux/ci-browser.log
+            rg 'Upgrade from|Reinstallation preserved|Dedicated Chromium|Closing the dedicated' assembled-evidence/Linux/ci-linux-upgrade.log
+            rg 'PASS' assembled-evidence/Windows/ci-windows-smoke.log
+            cat assembled-evidence/recovery.log
+            printf '\x60\x60\x60\n'
+          } >> assembled-evidence/RELEASE-AR.md
+          python source/packaging/bundle-candidate.py Windows.zip Linux.zip assembled-evidence output
+          cd output
+          zip -q -d farahat-pattern-digitizer-v1.3.2-evidence.zip desktop-v130-acceptance.md
+          sha256sum -- *.exe *.deb *.zip > SHA256SUMS-v1.3.2.txt
+          sha256sum -c SHA256SUMS-v1.3.2.txt
+      - name: Publish and verify the prerelease
+        run: |
+          cp assembled-evidence/RELEASE-AR.md release-notes.md
+          gh release create v1.3.2 output/* --draft --prerelease --latest=false --target "$BUILD_SHA" \
+            --title "Farahat Pattern Digitizer V1.3.2 Preview" --notes-file release-notes.md
+          gh release edit v1.3.2 --draft=false --prerelease --latest=false
+          test "$(gh release view v1.3.2 --json isDraft,isPrerelease --jq '(.isPrerelease and (.isDraft|not))')" = true
+          test "$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" refs/tags/v1.3.2 | cut -f1)" = "$BUILD_SHA"
+          mkdir verified
+          cd verified
+          for file in ../output/*; do
+            name=${file##*/}
+            curl --fail --silent --show-error --location --retry 4 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v1.3.2/$name" -o "$name"
+          done
+          cmp SHA256SUMS-v1.3.2.txt ../output/SHA256SUMS-v1.3.2.txt
+          sha256sum -c SHA256SUMS-v1.3.2.txt
+          sha256sum SHA256SUMS-v1.3.2.txt
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V132-Release-Report
+          path: assembled-evidence/RELEASE-AR.md
