@@ -87,3 +87,4 @@ Commit a7724f4. Visual limitation: ink lines meeting the ends of the second stri
 
 ## B7 · In Progress · owner animation supplied
 web/farhat.webm (silent 192 square VP9 derivative), web/farhat.png (frame at 4 seconds), web/index.html, web/main.js, web/workspace.js, packaging/icon.png and icon.ico. tests/audit/brand133.py verified playback, mute, loop setting and persisted pause in Chromium. Native playback, transition between loops and resource use while hidden still need verification. No original MP4 or workshop photos published.
+Commit e691e7c
