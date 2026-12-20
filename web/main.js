@@ -68,6 +68,7 @@ function home(){
  shell(`<div class="hero"><div><div class="tag">01 &nbsp; / &nbsp; ${L('DIGITIZATION','الرقمنة')}</div><h1>${L('Digitize a pattern','رقمنة باترون')}</h1><p>${L('Import an overhead board photograph to extract editable contours in millimeters.','استورد صورة علوية للوحة لاستخراج حدود قابلة للتحرير بالمليمتر.')}</p><div class="row"><button onclick="newManualPattern()">${L("New drawing","رسم جديد")}</button>${btn('new',L('Import photos','استيراد صور'),'primary')}<button onclick="sample()">▷ &nbsp; ${L('Run synthetic sample','تجربة صورة اصطناعية')}</button></div></div>
  <svg class="figure" viewBox="0 0 380 240" fill="none" stroke="currentColor"><defs><pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 16V0H16" opacity=".22"/></pattern></defs><rect width="380" height="240" fill="url(#grid)"/>
  <g transform="translate(45 38) rotate(-8 150 80)"><path d="M15 22Q80 2 140 12L145 19L150 12Q250 14 275 36L290 128Q225 162 165 142Q104 123 26 148L0 96Z" fill="currentColor" fill-opacity=".12" stroke-width="2"/><path d="M22 30Q85 9 150 21Q245 24 267 42L280 123Q223 150 165 133Q100 114 31 136L10 95Z" stroke-dasharray="6 4"/><path d="M80 80H210l-10 -6m10 6-10 6M0 162v18m0-9h290m0-9v18M302 36h16m-8 0v92m-8 0h16"/>${[[15,22],[140,12],[145,19],[150,12],[275,36],[290,128],[165,142],[26,148],[0,96]].map(([x,y])=>`<rect x="${x-3}" y="${y-3}" width="6" height="6" fill="#16252b"/>`).join('')}</g></svg></div>
+ ${recoveryButtons()}
  ${desktopInfo?firstRunGuide():''}
  <div class="summary">${[[L('Active patterns','الباترونات'),live.length],[L('Board • mm','اللوحة • مم'),'1500 × 1500'],[L('Camera profile','ملف الكاميرا'),esc(settings.profile?.name||L('No profile','دون معايرة'))]].map(([k,v])=>`<section><small>${k}</small><h2>${v}</h2></section>`).join('')}</div>
  <div class="row"><h2>${L('Recent patterns','آخر الباترونات')}</h2><span class="grow"></span>${btn('library')}</div>
@@ -131,7 +132,7 @@ async function downloadFile(fmt,b){
  let url=b?'/board/'+fmt:'/export/'+fmt+'?dpi='+$('dpi').value+selected.map(id=>'&id='+id).join('')
  let r=await fetch(url)
  if(!r.ok)throw Error(await r.text())
- let a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=(b?'board':'pattern')+'.'+(!b&&selected.length>1?'zip':['a3','a4'].includes(fmt)?'pdf':fmt);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ let a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=(b?'board':'pattern')+'.'+(!b&&selected.length>1?'zip':['a3','a4'].includes(fmt)?'pdf':fmt);a.click();presentFile(a)
 }
 function board(){
  shell(`<section><h2>1500 × 1500 mm • ArUco 4×4</h2><p>${L('Preliminary only. Print at actual size. Measure before use. Edit size and centers in mm. Enter actual width, height, references, deviations and measured marker corners by ID, clockwise from top left.','تصميم أولي. اطبع بالحجم الفعلي وقس اللوحة. عدّل حجم العلامة ومراكز العلامات بالمليمتر. أدخل العرض والارتفاع الفعليين والمراجع والانحرافات وزوايا كل علامة مقاسة بترتيب عقارب الساعة من أعلى اليسار.')}</p><div class="row">${links(true)}</div><textarea id="config">${esc(JSON.stringify(settings.board,null,2))}</textarea><button class="primary" onclick="saveSettings({board:JSON.parse($('config').value),profile:null})">${L('Save and deselect lens','حفظ وإلغاء اختيار العدسة')}</button></section>`)

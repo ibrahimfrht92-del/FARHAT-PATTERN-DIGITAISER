@@ -10,7 +10,7 @@ function workMenus(){
  return `<div class="workmenus">
  <button onclick="travel(true)" ${visits.length?'':'disabled'} title="${L('Back','رجوع')}">‹</button>
  <button onclick="travel(false)" ${futureVisits.length?'':'disabled'} title="${L('Forward','تقدم')}">›</button>
- ${menu('File','ملف',action('addDocument()','New drawing · '+keyBindings('fresh').map(shortcutLabel),'رسم جديد · '+keyBindings('fresh').map(shortcutLabel))+btn('new',L('Add pattern photo','إضافة صورة اسطمبة'))+btn('library',L('Open pattern','فتح اسطمبة'))+(editing?action('shortcutSave()','Save · '+keyBindings('save').map(shortcutLabel),'حفظ · '+keyBindings('save').map(shortcutLabel))+btn('export'):''))}
+ ${menu('File','ملف',action('addDocument()','New drawing · '+keyBindings('fresh').map(shortcutLabel),'رسم جديد · '+keyBindings('fresh').map(shortcutLabel))+btn('new',L('Add pattern photo','إضافة صورة اسطمبة'))+btn('library',L('Open pattern','فتح اسطمبة'))+(editing?action('shortcutSave()','Save · '+keyBindings('save').map(shortcutLabel),'حفظ · '+keyBindings('save').map(shortcutLabel))+action("checkpointAll(true)","Save free drafts","حفظ مسودات الرسم الحر")+btn('export'):''))}
  ${editing?menu('Edit','تعديل',action('historyStep(undo,redo)','Undo','تراجع')+action('historyStep(redo,undo)','Redo','إعادة')):''}
  ${menu('Tools','أدوات',btn('board')+btn('camera')+(editing?action('reviewDrawing()','Review','مراجعة الاسطمبة'):''))}
  ${editing?menu('View','عرض',action('fitView()','Fit pattern','احتواء الاسطمبة')+action('fitView(true)','Fit page','احتواء الصفحة')):''}
@@ -25,7 +25,7 @@ document.addEventListener('click',event=>{
 // Park the existing editor DOM, including its local controls and event listeners.
 const parked=[]
 function parkCurrent(){
- if(!part||part.practice||saving||drag||!svg?.closest('.studio'))return false
+ checkpointAll();if(!part||part.practice||saving||drag||!svg?.closest('.studio'))return false
  if(page==='editor')suspendEditor()
  if(!suspendedEditor)return false
  parked.push({part,mode,view,svg,undo,redo,pending,pointRedo,curve,selection,cadSelected,cadAction,alignmentGuides,drawingReference,allConstruction,suspendedEditor,unit:factor(),editorMessage})
@@ -79,3 +79,65 @@ function chooseTypeface(value){
  if(value)localStorage['typeface'+ar]=document.body.style.fontFamily
 }
 chooseTypeface(localStorage['typeface'+ar])
+
+const draftPrefix='farahat.scratch.133.'
+function storeDraft(document,points,kind){
+ if(!document?.scratch||document.practice||document.pixelJob||document.origin!=='manual')return
+ if(!points.length)return
+ document.recoveryKey??=draftPrefix+crypto.randomUUID()
+ localStorage.setItem(document.recoveryKey,JSON.stringify({points,kind,name:document.name}))
+}
+function checkpointAll(report=false){
+ try{
+  if(mode==='draft')storeDraft(part,pending,$('cad-kind')?.value||suspendedEditor?.node.querySelector('#cad-kind')?.value)
+  if(report){
+   for(const s of parked)if(s.mode==='draft')storeDraft(s.part,s.pending,s.svg.closest('.studio').querySelector('#cad-kind').value)
+   toast(L('Saved free drawing drafts. Finish any open image outlines separately.','حُفظت مسودات الرسم الحر. أكمل حدود الصور المفتوحة بشكل مستقل.'))
+  }
+ }catch{toast(L('Draft not saved. Check storage.','تعذر حفظ المسودة. راجع مساحة التخزين.'))}
+}
+setInterval(()=>{if(part?.scratch&&pending.length)checkpointAll()},5000)
+window.addEventListener('pagehide',()=>checkpointAll())
+function recoveryButtons(){
+ return Object.keys(localStorage).filter(k=>/^farahat\.scratch\.133\.[a-f0-9-]+$/.test(k)).map(k=>{
+  try{
+   const d=JSON.parse(localStorage[k])
+   return `<button onclick="recoverDraft('${k}')">${L('Recover drawing','استرجاع رسم')} · ${esc(d.name)} (${d.points.length})</button>`
+  }catch{return ''}
+ }).join('')
+}
+function recoverDraft(k){
+ if(part?.recoveryKey===k)return go('editor')
+ const index=parked.findIndex(s=>s.part.recoveryKey===k)
+ if(index>=0)return switchDocument(index)
+ if(saving||drag)return
+ const d=JSON.parse(localStorage[k])
+ addDocument()
+ if(!part?.scratch)return
+ part.recoveryKey=k
+ $('name').value=part.name=d.name
+ $('cad-kind').value=d.kind
+ pending=d.points
+ paint();updateHint()
+}
+async function approveOutline(){
+ if(saving||unfinishedDrawing()||part.scratch||documentUnit()==='px')return
+ const target=part
+ if(!confirm(L('Have you checked all edges and holes?','هل راجعت جميع الحدود والفتحات؟')))return
+ saving=true
+ try{
+  const saved=await api('save',{id:target.id,expected_version:target.version,reviewed:true})
+  Object.assign(target,saved)
+  if(part===target&&page==='editor'){paint();await reviewDrawing()}
+ }finally{saving=false}
+}
+function presentFile(a){
+ const dialog=document.createElement('dialog')
+ const copyLink=a.cloneNode()
+ copyLink.textContent=L('Download again','تنزيل مرة أخرى')
+ dialog.innerHTML=`<h3>${L('File generated','تم إنشاء الملف')}</h3><p>${esc(a.download)}</p><p>${L('The browser chooses the download destination. Check downloads for the saved file.','مكان الحفظ يحدده المتصفح. راجع التنزيلات للتأكد من حفظ الملف.')}</p><form method="dialog"><button>${L('Continue','متابعة')}</button></form>`
+ dialog.prepend(copyLink)
+ document.body.append(dialog)
+ dialog.onclose=()=>{URL.revokeObjectURL(a.href);dialog.remove()}
+ dialog.showModal()
+}

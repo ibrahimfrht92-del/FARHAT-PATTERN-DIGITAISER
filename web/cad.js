@@ -153,6 +153,7 @@ async function finishConstruction(close=false){
     const saved=draft.pixelJob?await api('trace-pixel',{job:draft.pixelJob,nodes:shape.nodes}):
      await api('manual',{nodes:shape.nodes,name:$('name').value})
     if(part===draft&&page==='editor'){
+     if(draft.recoveryKey)localStorage.removeItem(draft.recoveryKey)
      openPart(saved)
      if(draft.plannedSize)sizeDialog(draft.plannedSize)
     }

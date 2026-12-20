@@ -30,3 +30,7 @@ Commit b215ffb
 ## B5 · In Progress
 Extended shortcut registry and Ctrl commands. history133 Ctrl+N and editor_v131 passed. Legacy tool keys retained. Native interception pending.
 Files: tests/audit/history133.py,web/shortcuts.js,web/workspace.js
+Commit 97659ee
+## B6 · In Progress
+Scratch autosnapshot and opt-in recovery, review approval, generated-file dialog. recover133 and integrity_a4 passed. Image drafts and OS folder access pending.
+Files: tests/audit/recover133.py,web/cad.js,web/editor.js,web/main.js,web/workspace.js

@@ -650,6 +650,12 @@ async function reviewDrawing(){
   lines.push(result.blocked?result.blocked.split(' / ')[ar?1:0]||result.blocked:
    L('Digital export allowed. Check physical measurements separately.','التصدير الرقمي متاح. تحقّق من القياسات الفعلية بشكل مستقل.'))
   show(lines.join('\n'))
+  if(panel.isConnected&&drawing===part&&documentUnit()!=="px"&&!part.reviewed){
+   const button=document.createElement("button")
+   button.textContent=L("Approve outline and check export eligibility","اعتماد الاسطمبة وتجهيزها للتصدير")
+   button.onclick=approveOutline
+   $("review-text").append(document.createElement("br"),button)
+  }
  }catch(error){show(error.message)}
 }
 

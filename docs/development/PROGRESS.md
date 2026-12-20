@@ -61,3 +61,4 @@
 - V1.3.3 B3 · In Progress — Resizable grouped tool names, layers, photo visibility and opacity, snaps moved. history133 passed. Construction regrouping incomplete.
 - V1.3.3 B4 · In Progress — Local OFL fonts, terms and settings. workspace133 passed two sizes and languages. Adjusted narrow layout after editor_bc failure. Further settings grouping pending.
 - V1.3.3 B5 · In Progress — Extended shortcut registry and Ctrl commands. history133 Ctrl+N and editor_v131 passed. Legacy tool keys retained. Native interception pending.
+- V1.3.3 B6 · In Progress — Scratch autosnapshot and opt-in recovery, review approval, generated-file dialog. recover133 and integrity_a4 passed. Image drafts and OS folder access pending.
