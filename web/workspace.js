@@ -10,7 +10,7 @@ function workMenus(){
  return `<div class="workmenus">
  <button onclick="travel(true)" ${visits.length?'':'disabled'} title="${L('Back','رجوع')}">‹</button>
  <button onclick="travel(false)" ${futureVisits.length?'':'disabled'} title="${L('Forward','تقدم')}">›</button>
- ${menu('File','ملف',action('newManualPattern()','New drawing','رسم جديد')+btn('new',L('Add pattern photo','إضافة صورة اسطمبة'))+btn('library',L('Open pattern','فتح اسطمبة'))+(editing?action('shortcutSave()','Save','حفظ')+btn('export'):''))}
+ ${menu('File','ملف',action('addDocument()','New drawing · '+keyBindings('fresh').map(shortcutLabel),'رسم جديد · '+keyBindings('fresh').map(shortcutLabel))+btn('new',L('Add pattern photo','إضافة صورة اسطمبة'))+btn('library',L('Open pattern','فتح اسطمبة'))+(editing?action('shortcutSave()','Save · '+keyBindings('save').map(shortcutLabel),'حفظ · '+keyBindings('save').map(shortcutLabel))+btn('export'):''))}
  ${editing?menu('Edit','تعديل',action('historyStep(undo,redo)','Undo','تراجع')+action('historyStep(redo,undo)','Redo','إعادة')):''}
  ${menu('Tools','أدوات',btn('board')+btn('camera')+(editing?action('reviewDrawing()','Review','مراجعة الاسطمبة'):''))}
  ${editing?menu('View','عرض',action('fitView()','Fit pattern','احتواء الاسطمبة')+action('fitView(true)','Fit page','احتواء الصفحة')):''}

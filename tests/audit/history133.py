@@ -16,7 +16,7 @@ def scenario(p):
         else:
             p.locator('#tools').get_by_role('button',name=key,exact=True).click()
         assert p.evaluate('pending')==points[:n]
-    p.locator("#documents button").last.click()
+    p.keyboard.press("Control+n")
     assert p.evaluate("pending")==[]
     p.locator("#documents button").first.click()
     assert p.evaluate("pending")==points

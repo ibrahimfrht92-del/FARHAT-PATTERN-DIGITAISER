@@ -1,6 +1,9 @@
 // One registry drives dispatch, tooltips and the in-editor shortcut reference.
 const editorBindings={
- undo:['Undo','تراجع',['Ctrl+KeyZ']],redo:['Redo','إعادة',['Ctrl+Shift+KeyZ','Ctrl+KeyY']],
+ fresh:['New drawing','رسم جديد',['Ctrl+KeyN']],open:['Open','فتح',['Ctrl+KeyO']],
+ print:['Prepare print','تجهيز الطباعة',['Ctrl+KeyP']],close:['Close document','إغلاق المستند',['Ctrl+KeyW']],
+ sheet:['Fit page','احتواء الصفحة',['Ctrl+KeyG']],cut:['Cut construction','قص عنصر إنشائي',['Ctrl+KeyX']],
+ undo:['Undo','تراجع',['Ctrl+KeyZ']],redo:['Redo','إعادة',['Ctrl+KeyY']],
  save:['Save','حفظ',['Ctrl+KeyS']],all:['Select all outlines and construction','تحديد الحدود والإنشاء',['Ctrl+KeyA']],
  copy:['Copy construction','نسخ العناصر الإنشائية',['Ctrl+KeyC']],
  paste:['Paste construction','لصق العناصر الإنشائية',['Ctrl+KeyV']],
@@ -8,7 +11,7 @@ const editorBindings={
  delete:['Delete selection','حذف التحديد',['Delete']],
  cancel:['Cancel operation','إلغاء العملية',['Escape']],
  confirm:['Confirm drawing or cutout','إنهاء الرسم أو الفتحة',['Enter']],
- fit:['Fit pattern','احتواء الباترون',['KeyF']],
+ fit:['Fit pattern','احتواء الاسطمبة',['Ctrl+KeyF']],
  move:['Select and move','تحديد وتحريك',['KeyV']],
  line:['Draw construction line','رسم خط إنشائي',['KeyL']],
  curve:['Draw construction Bézier','رسم بيزيه إنشائي',['KeyB']],
@@ -78,7 +81,7 @@ function shortcutDialog(){
    const id=button.dataset.tool
    button.title=toolTitle(id,...toolGuide[id])
   })
-  updateHint()
+  if($('cad'))updateHint()
   dlg.close()
  }
  dlg.onclose=()=>dlg.remove()
@@ -120,6 +123,11 @@ function constructionShortcut(kind){
  tool('draft')
 }
 const shortcutCommands={
+ fresh:addNewTab,open:()=>go('library'),print:()=>go('export'),close:()=>closeDocument(),sheet:()=>fitView(true),
+ cut:()=>{
+  if(!cadSelected||allConstruction)return feedback(L('Select one construction entity.','حدد عنصراً إنشائياً واحداً.'))
+  copyConstruction();modifyConstruction('delete')
+ },
  undo:()=>historyStep(undo,redo),redo:()=>historyStep(redo,undo),save:shortcutSave,
  all:()=>{
   tool('move')
@@ -162,12 +170,15 @@ const shortcutCommands={
  }
 }
 window.addEventListener('keydown',e=>{
- if(page!=='editor'||!$('cad')||e.isComposing||e.repeat||$('shortcuts-dialog')||$('size-dialog'))return
+ if(document.querySelector('dialog[open]')||e.isComposing||e.repeat||$('shortcuts-dialog')||$('size-dialog'))return
  const id=Object.keys(editorBindings).find(key=>keyBindings(key).includes(eventBinding(e)))
  if(!id)return
+ if((page!=='editor'||!$('cad'))&&!['fresh','open'].includes(id))return
  if(e.target.closest('input, textarea, select, [contenteditable]')&&id!=='help'&&id!=='save')return
  if(id==='confirm'&&(e.target.closest('button, summary')||!['draft','HOLE'].includes(mode)))return
  if(id==='cancel'&&e.target.closest('summary'))return
  e.preventDefault()
  shortcutCommands[id]()
 })
+
+function addNewTab(){if(!saving)addDocument()}

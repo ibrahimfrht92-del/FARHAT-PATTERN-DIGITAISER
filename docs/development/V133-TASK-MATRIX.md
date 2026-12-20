@@ -26,3 +26,7 @@ Commit 3c67c30
 ## B4 · In Progress
 Local OFL fonts, terms and settings. workspace133 passed two sizes and languages. Adjusted narrow layout after editor_bc failure. Further settings grouping pending.
 Files: tests/audit/calibration_v131.py,tests/audit/editor_bc.py,tests/audit/editor_d.py,tests/audit/editor_e.py,tests/audit/workspace133.py,web/Cairo-OFL.txt,web/Cairo.ttf,web/Inter-OFL.txt,web/Inter.ttf,web/Roboto-OFL.txt,web/Roboto.ttf,web/Tajawal-OFL.txt,web/Tajawal.ttf,web/editor.js,web/help.js,web/main.js,web/style.css,web/upholstery.js,web/workspace.js
+Commit b215ffb
+## B5 · In Progress
+Extended shortcut registry and Ctrl commands. history133 Ctrl+N and editor_v131 passed. Legacy tool keys retained. Native interception pending.
+Files: tests/audit/history133.py,web/shortcuts.js,web/workspace.js
