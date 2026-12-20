@@ -162,3 +162,4 @@ output{position:absolute;bottom:3px;left:5px;color:white;background:#111c;paddin
 .compare{border-inline-start:2px solid var(--accent);overflow:hidden}
 .compare>svg{display:block;width:100%;height:calc(100% - 42px);pointer-events:none}
 .scratch #tools h4{display:none}
+#cad.compare-photo .cad-native-handle{display:none}

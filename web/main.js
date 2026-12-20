@@ -356,8 +356,18 @@ function inspection(j){
  return `${componentText(j.components)}<small>${i.shape.join(' × ')} • ${L('Focus','التركيز')} ${i.focus.toFixed(1)} • ${L('Contrast','التباين')} ${i.contrast.toFixed(1)} • ${i.warnings.length?L('Warnings','تنبيهات')+' '+i.warnings.map(w=>ar?({lens:'غياب معايرة العدسة',markers:'علامات ناقصة',blur:'ضبابية',exposure:'تعريض',sampling:'دقة محلية منخفضة',identity:'هوية العدسة غير مؤكدة',residual:'خطأ إسقاط',profile_rms:'خطأ العدسة',holdout:'نقاط ناقصة'})[w]:w).join(', '):L('Inspection passed','تم الفحص')}</small> <button onclick="repair('${j.job}')">${L('Correct mask','تعديل القناع')}</button>`
 }
 function exteriorNotice(){
- return L('Provisional outer outline only. Check for missing pieces, holes and notches against the photo. Add any real holes before approval.',
- 'حد خارجي مبدئي فقط. قارن بالصورة وراجع القطع المفقودة والشقوق وأضف الفتحات الحقيقية قبل الاعتماد.')
+ return L('Draft: compare dark strokes at edges, openings and notches against the original. Correct any mismatch before approval.',
+ 'مسودة. راجع خطوط القلم عند الحواف والفتحات والشقوق على الصورة الأصلية وصحّح الحدود قبل الاعتماد.')
+}
+// Nearby marks share a review box. Keep every original location in the record.
+function reviewGroups(c){
+ const bins=new Map()
+ for(const [x,y,w,h] of c.uncertain){
+  const key=[Math.floor(x/96),Math.floor(y/96)].join('/')
+  const [l,t,r,b]=bins.get(key)||[x,y,x+w,y+h]
+  bins.set(key,[Math.min(x,l),Math.min(y,t),Math.max(r,x+w),Math.max(b,y+h)])
+ }
+ return [...bins.values()]
 }
 function componentText(c){
  if(!c)return ''
@@ -372,7 +382,7 @@ function componentText(c){
    manual_mask:L('Manual mask','قناع يدوي'),
    repaired:L('Pixel contour corrected. Review the repair log','تم تصحيح أثر بكسل. راجع السجل')
  })[k]||esc(k))
- if(c.exterior_only)flags.unshift(exteriorNotice())
+ if(c.exterior_only)flags.unshift(exteriorNotice(),L('Review groups','مجموعات المراجعة')+' '+reviewGroups(c).length)
  return `<p><b>${L('Traced pieces','القطع المستخرجة')} • ${c.count}</b> &nbsp; ${L('Unresolved marks','علامات غير محسومة')} • ${c.uncertain.length}<br>${flags.join(' • ')}</p>`
 }
 function countPanel(a){

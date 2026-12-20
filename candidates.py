@@ -104,7 +104,9 @@ def find(g,r,threshold,strokes):
         marker_masks_px=regions,uncertain=[],boxes_mm=[])
     if r.get('exterior_review'):
         info['exterior_only']=True
-        info['uncertain'].extend(r['exterior_review']['unresolved'])
+        review=r['exterior_review']
+        info['ink_regions']=review.get('ink',0)
+        info['uncertain'].extend(review['unresolved'])
     if r.get('printed_background'): info['warnings'].append('printed_background')
     if r.get('region'): info['warnings'].append('selected_region')
     if strokes: info['warnings'].append('manual_mask')
@@ -177,7 +179,7 @@ def colour_evidence(rgb, report, strokes):
 
 
 def warm_draft(rgb, report, strokes):
-    """Low-chroma cream paper on neutral metal. Propose exterior only, never infer holes."""
+    """Low-chroma cream paper on neutral metal. Keep neutral openings supported by board colour."""
     h,w=rgb.shape[:2]
     x,y,u,v=report.get('region') or (0,0,w,h)
     if not (0<=x<u<=w and 0<=y<v<=h and min(u-x,v-y)>=8):
@@ -188,7 +190,9 @@ def warm_draft(rgb, report, strokes):
     rim=np.r_[b[0],b[-1],b[:,0],b[:,-1]]
     if not (124<=np.median(rim)<=132 and 138<=np.percentile(b,90)<=155):
         return
-    channel=cv.cvtColor(tile,cv.COLOR_RGB2LAB)[:,:,2]
+    lab=cv.cvtColor(tile,cv.COLOR_RGB2LAB)
+    light,channel=lab[:,:,0],lab[:,:,2]
+    board_light=np.median(np.r_[light[0],light[-1],light[:,0],light[:,-1]])
     level=135
     samples=[[],[]]
     for points,_,fg in strokes:
@@ -196,12 +200,13 @@ def warm_draft(rgb, report, strokes):
             if x<=a<u and y<=c<v:
                 samples[int(bool(fg))].append(channel[int(c)-y,int(a)-x])
     if all(samples):
-        dark,light=map(np.median,samples)
-        if light-dark<5:
+        dark,paper=map(np.median,samples)
+        if paper-dark<5:
             return
-        level=max(135,round((dark+light)/2))
+        level=max(135,round((dark+paper)/2))
     mask=cv.threshold(cv.medianBlur(channel,5),level,255,cv.THRESH_BINARY)[1]
     mask=cv.medianBlur(mask,5)
+    ink=ink_proposals(mask,light,board_light)
     contours,tree=cv.findContours(mask,cv.RETR_CCOMP,cv.CHAIN_APPROX_SIMPLE)
     if not contours:
         return
@@ -210,17 +215,63 @@ def warm_draft(rgb, report, strokes):
     if largest<mask.size*.06:
         return
     result=np.zeros((h,w),np.uint8)
-    uncertain=[]
+    uncertain=[[x+a,y+d,b,c] for a,d,b,c in ink]
+    openings=[]
     for i,c in enumerate(contours):
         a,d,width,height=cv.boundingRect(c)
         border=a==0 or d==0 or a+width==u-x or d+height==v-y
-        if tree[0,i,3]>=0 or areas[i]<largest*(.1 if border else .01):
+        parent=tree[0,i,3]
+        if parent>=0 and areas[parent]>=largest*.01 and min(width,height)>=7:
+            # A neutral core matching the board is positive evidence of a hole.
+            roi=np.s_[d:d+height,a:a+width]
+            hole=np.zeros((height,width),np.uint8)
+            cv.drawContours(hole,[c],0,255,-1,offset=(-a,-d))
+            core=(mask[roi]==0)&(hole>0)
+            if core.sum()>=20:
+                matches=(np.abs(light[roi][core]-board_light)<25)&(channel[roi][core]<=132)
+                if matches.mean()>.85:
+                    openings.append((roi,core))
+        if parent>=0 or areas[i]<largest*(.1 if border else .01):
             uncertain.append([x+a,y+d,width,height])
             continue
         # Never trim a selected outline at a crop or image edge.
         if border:
             raise ValueError('Outline touches frame. Expand selection / وسّع التحديد حول القطعة')
         cv.drawContours(result,[c],0,255,-1,offset=(x,y))
-    report['exterior_review']=dict(level=level,unresolved=uncertain)
+    for roi,core in openings:
+        result[y:v,x:u][roi][core]=0
+    report['exterior_review']=dict(level=level,unresolved=uncertain,ink=len(ink),holes=len(openings))
     report['paper_level']=128
     return result
+
+
+def ink_proposals(mask,light,board_light):
+    """Only consider long dark marks bracketed by the same sheet across a short gap."""
+    if board_light<145:
+        return []
+    external=cv.findContours(mask,cv.RETR_EXTERNAL,cv.CHAIN_APPROX_SIMPLE)[0]
+    if not external:
+        return []
+    # An isolated paper speck on the table must not act as the opposite bank.
+    sheet=np.zeros_like(mask)
+    cv.drawContours(sheet,[max(external,key=cv.contourArea)],0,255,-1)
+    sheet &= mask
+    dark=cv.inRange(light,0,min(115,int(board_light)-42))
+    edits=[]
+    for axis in [(35,1),(1,35)]:
+        kernel=cv.getStructuringElement(cv.MORPH_RECT,axis)
+        gap=cv.morphologyEx(sheet,cv.MORPH_CLOSE,kernel,borderType=cv.BORDER_CONSTANT,borderValue=0)-sheet
+        support=cv.dilate(dark,cv.getStructuringElement(cv.MORPH_RECT,tuple(17 if d>1 else 1 for d in axis)))
+        bridges=gap&support
+        for c in cv.findContours(bridges,cv.RETR_EXTERNAL,cv.CHAIN_APPROX_SIMPLE)[0]:
+            x,y,w,h=cv.boundingRect(c)
+            if max(w,h)<=60 or min(w,h)>max(w,h)*.55:
+                continue
+            local=np.zeros((h,w),np.uint8)
+            cv.drawContours(local,[c],0,255,-1,offset=(-x,-y))
+            local &= bridges[y:y+h,x:x+w]
+            if cv.countNonZero(local&dark[y:y+h,x:x+w])<.10*cv.countNonZero(local):
+                continue
+            mask[y:y+h,x:x+w]|=local
+            edits.append([x,y,w,h])
+    return edits

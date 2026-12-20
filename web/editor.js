@@ -61,6 +61,7 @@ function editor(){
  ${a.origin==='manual'?`<details><summary>${L('Visual reference (temporary)','مرجع بصري مؤقت')}</summary>
  <input type="file" accept="image/png,image/jpeg" onchange="setDrawingReference(this.files[0])">
  <button onclick="setDrawingReference(null)">${L('Remove image','إزالة الصورة')}</button></details>`:''}
+ ${a.calibration?.method==='free'&&a.source?`<label><input id="compare-photo" type="checkbox" onchange="svg.classList.toggle('compare-photo',this.checked);paint()">${L('Outline over original · hide nodes','مقارنة الحد بالأصل وإخفاء النقاط')}</label>`:''}
  <div id="metrics"></div><p id="hint" role="status"></p>
  ${a.practice?'':`<button id="review-drawing" onclick="reviewDrawing()">${L('Review pattern','مراجعة الاسطمبة')}</button>
  <div id="drawing-review" hidden><p id="review-text" role="status" style="white-space:pre-line"></p>
@@ -77,6 +78,7 @@ function editor(){
  ${documentUnit()==="px"||a.scratch?"":`<button onclick="previewAllowance()">${L("Preview allowance ±","معاينة البدل للخارج أو الداخل")}</button>`}
  <label>${L('Notch width','عرض فتحة الشق عند الحافة')+' · '+unitLabel()}<input id="notchWidth" value="5" type="number" min=".1"></label>
  <label>${L('Notch depth (blank uses pointer)','عمق الشق (اتركه فارغاً لاستخدام المؤشر)')+' · '+unitLabel()}<input id="notchDepth" type="number" min="0" step="any"></label>
+ ${a.calibration?.components?.exterior_only&&documentUnit()==='px'?`<label><input id="mark-review" type="checkbox" onchange="paint()">${L('Highlight review areas','إظهار مناطق المراجعة')}</label>`:''}
  <div class="layers"><h4>${L('LAYERS','الطبقات')}</h4>
  ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['ALIGN','Alignment marks','علامات المحاذاة'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق']].map(([k,e,r])=>`<label class="${['extracted','raw'].includes(k)?'photo-layer':''}"><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
  <label class="photo-layer"><input type="checkbox" id="photo-on" checked onchange="paint()">${L('Original image opacity','شفافية الصورة الأصلية')} <output id="opacity">68%</output><input type="range" id="alpha" oninput="$('opacity').textContent=this.value+'%';paint()" value="68"></label></div>
@@ -109,7 +111,8 @@ function box(){
 function fitView(all=false){
  const [x,y,u,v]=box()
  closeCadContext()
- view=all?(part.calibration?.board?[0,0,part.calibration.board.width,part.calibration.board.height]:[0,0,1500,1500]):[x-40,y-40,u-x+80,v-y+80];paint()
+ const pad=part.calibration?.method==="free"?Math.max(40,(v-y)*.065,(u-x)*.08):40
+ view=all?(part.calibration?.board?[0,0,part.calibration.board.width,part.calibration.board.height]:[0,0,1500,1500]):[x-pad,y-pad,u-x+2*pad,v-y+2*pad];paint()
 }
 const svgScale=()=>Math.max(view[2]/svg.clientWidth,view[3]/svg.clientHeight)
 function updateViewport(){
@@ -123,9 +126,12 @@ function paint(redrawPreview=true){
  if(!$('cad'))return
  const a=part,m=a.metrics,b=a.calibration?.board,z=updateViewport()
  const line=(p,c,closed=true,props='')=>`<${closed?'polygon':'polyline'} points="${p.join(' ')}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke" ${props}/>`
- let html=b&&$('photo-on').checked?`<image href="/image/${a.job}" width="${b.width}" height="${b.height}" preserveAspectRatio="none" opacity="${$('alpha').value/100}"/>`:''
+ let html=b&&$('photo-on').checked?`<image href="${a.calibration?.method==='free'&&a.source?'/original/'+a.id+'?preview=1':'/image/'+a.job}" width="${b.width}" height="${b.height}" preserveAspectRatio="none" opacity="${$('compare-photo')?.checked?1:$('alpha').value/100}"/>`:''
  if(a.origin==='manual'&&drawingReference){
   html=`<image href="${drawingReference}" x="0" y="0" width="160" height="120" opacity=".45" pointer-events="none"/>`
+ }
+ if($('mark-review')?.checked){
+  for(const [x,y,r,b] of reviewGroups(a.calibration.components))html+=`<rect x="${x}" y="${y}" width="${r-x}" height="${b-y}" fill="#ffb04122" stroke="#ffad32" vector-effect="non-scaling-stroke" pointer-events="none"/>`
  }
  if($('extracted').checked)for(let p of a.extracted||a.raw||[])html+=line(p,'#fceb63')
  if($('raw').checked)for(let p of a.raw||[])html+=line(p,'#ffac57')

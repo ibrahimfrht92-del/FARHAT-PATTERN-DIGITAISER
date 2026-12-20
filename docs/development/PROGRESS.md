@@ -70,3 +70,4 @@
 - B7 checkpoint e691e7c.
 - B2/B4: saved-library tabs and independent undo/redo passed tests/audit/tabs133.py. Advanced extraction folded and shortcut settings exposed.
 - B6: photo_recovery133 restored a new job from hash-checked source and preserved draft points, unknown units. recover133 and brand133 passed.
+- A5: warm133 dark ink vs same-width neutral slot and round punch passed. Updated overlay of original JPEG and grouped review regions. Real-image edge-connected artefacts addressed provisionally; inspect dark slots and tight corners.

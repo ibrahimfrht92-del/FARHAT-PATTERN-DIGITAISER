@@ -197,6 +197,11 @@ def rectified(job):
 def original(key):
     source=db.get(asset_id(key))['source']
     if not source: abort(404)
+    if request.args.get("preview"):
+        with Image.open(root/source) as photo:
+            if photo.format in ("JPEG","PNG"):
+                return send_from_directory(root,source,mimetype=Image.MIME[photo.format])
+        return rectified(db.get(asset_id(key))["job"])
     return send_from_directory(root,source,as_attachment=True)
 @app.post('/api/<action>')
 def api(action):
