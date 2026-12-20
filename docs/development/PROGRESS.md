@@ -56,3 +56,4 @@
 - V1.3.3 A5 · Blocked — Synthetic colour and assisted UI passed after reproducing frame error. Original photo files unavailable for real acceptance.
 - V1.3.3 A6 · In Progress — Point undo and redo before closure via buttons and keyboard. history133, editor_d and editor_e passed. Initial saved outline removal still pending.
 - V1.3.3 A7 · In Progress — Signed mitre offsets, limit 5, separate preview dialog. units_a1 and test_allowance133 passed. Check dialog and extreme corner clipping manually.
+- V1.3.3 B1 · In Progress — Header menus and navigation, direct new drawing. Chromium history133 passed. Full navigation review pending.

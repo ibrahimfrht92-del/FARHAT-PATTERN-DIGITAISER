@@ -135,3 +135,9 @@ output{position:absolute;bottom:3px;left:5px;color:white;background:#111c;paddin
 #cad [data-seg]:hover,#cad [data-cad-segment]:not([data-cad-key]):hover{stroke:var(--accent);stroke-opacity:.45;cursor:crosshair}
 #cad-preview path,#cad-preview polyline{stroke-dasharray:5 4}
 #hint{min-height:2.2em}
+.workmenus{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.workmenus summary,.workmenus>button{cursor:pointer;padding:4px 7px;font-size:13px;list-style:none}
+.workmenus details{position:relative}
+.workmenus section{position:absolute;inset-inline-start:0;top:100%;z-index:100;width:210px;box-shadow:0 4px 16px #0006;background:Canvas;color:CanvasText;padding:6px}
+.workmenus section button{width:100%;justify-content:start}
+@media(max-width:1200px){header .live{display:none}}

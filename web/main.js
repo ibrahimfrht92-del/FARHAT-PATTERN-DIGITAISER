@@ -28,7 +28,7 @@ function shell(html){
  $('app').innerHTML=`<nav><div class="brand" dir="ltr"><svg width="34" height="38" viewBox="0 0 34 38" fill="currentColor"><path d="M1 36V2H34L28 10H10V26ZM14 14H26L20 22H14Z"/></svg><div>FARAHAT<small>PATTERN DIGITIZER</small></div></div>
  ${Object.keys(pages).map(k=>(k==='home'?`<h4>${L('WORKSPACE','مساحة العمل')}</h4>`:k==='board'?`<h4>${L('CONFIGURATION','التهيئة')}</h4>`:'')+btn(k,pages[k][0],k===page?'on':'').replace('<button ', '<button title="'+esc(pages[k][0])+'" ')).join('')}
  <footer>${desktopInfo?.version?'V'+esc(desktopInfo.version)+' • ':''}${L('Engineering preview','نسخة تجريبية')}</footer></nav>
- <main><header><b>${pages[page][0]}</b><span class="grow"></span><small class="live">● &nbsp;${L('Local workspace','مساحة محلية')}</small><button onclick="switchAppLanguage()">${L('العربية','English')}</button><button onclick="theme()" title="Theme">◐</button></header><div class="content ${page==='editor'?'full':''}">${html}</div></main>`
+ <main><header>${workMenus()}<span class="grow"></span><small class="live">● &nbsp;${L('Local workspace','مساحة محلية')}</small><button onclick="switchAppLanguage()">${L('العربية','English')}</button><button onclick="theme()" title="Theme">◐</button></header><div class="content ${page==='editor'?'full':''}">${html}</div></main>`
 }
 async function switchAppLanguage(){
  await chain
@@ -63,7 +63,7 @@ function cards(items,catalog=false){
 function state(s){return ({physical_passed:L('Operator physical sign-off','اعتماد المشغل الميداني'),reviewed:L('Reviewed','تمت المراجعة'),dimensions_passed:L('Two dimensions passed','نجح فحص بُعدين'),failed:L('Check failed','فشل الفحص'),unverified:L('Unverified','غير متحقق')})[s]}
 function home(){
  let live=list.filter(a=>!a.archived)
- shell(`<div class="hero"><div><div class="tag">01 &nbsp; / &nbsp; ${L('DIGITIZATION','الرقمنة')}</div><h1>${L('Digitize a pattern','رقمنة باترون')}</h1><p>${L('Import an overhead board photograph to extract editable contours in millimeters.','استورد صورة علوية للوحة لاستخراج حدود قابلة للتحرير بالمليمتر.')}</p><div class="row">${btn('new',L('Import photos','استيراد صور'),'primary')}<button onclick="sample()">▷ &nbsp; ${L('Run synthetic sample','تجربة صورة اصطناعية')}</button></div></div>
+ shell(`<div class="hero"><div><div class="tag">01 &nbsp; / &nbsp; ${L('DIGITIZATION','الرقمنة')}</div><h1>${L('Digitize a pattern','رقمنة باترون')}</h1><p>${L('Import an overhead board photograph to extract editable contours in millimeters.','استورد صورة علوية للوحة لاستخراج حدود قابلة للتحرير بالمليمتر.')}</p><div class="row"><button onclick="newManualPattern()">${L("New drawing","رسم جديد")}</button>${btn('new',L('Import photos','استيراد صور'),'primary')}<button onclick="sample()">▷ &nbsp; ${L('Run synthetic sample','تجربة صورة اصطناعية')}</button></div></div>
  <svg class="figure" viewBox="0 0 380 240" fill="none" stroke="currentColor"><defs><pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 16V0H16" opacity=".22"/></pattern></defs><rect width="380" height="240" fill="url(#grid)"/>
  <g transform="translate(45 38) rotate(-8 150 80)"><path d="M15 22Q80 2 140 12L145 19L150 12Q250 14 275 36L290 128Q225 162 165 142Q104 123 26 148L0 96Z" fill="currentColor" fill-opacity=".12" stroke-width="2"/><path d="M22 30Q85 9 150 21Q245 24 267 42L280 123Q223 150 165 133Q100 114 31 136L10 95Z" stroke-dasharray="6 4"/><path d="M80 80H210l-10 -6m10 6-10 6M0 162v18m0-9h290m0-9v18M302 36h16m-8 0v92m-8 0h16"/>${[[15,22],[140,12],[145,19],[150,12],[275,36],[290,128],[165,142],[26,148],[0,96]].map(([x,y])=>`<rect x="${x-3}" y="${y-3}" width="6" height="6" fill="#16252b"/>`).join('')}</g></svg></div>
  ${desktopInfo?firstRunGuide():''}
@@ -245,7 +245,7 @@ function exportsPage(){
  shell(`<section><h2>${selected.length} • ${L('Saved patterns','باترونات محفوظة')}</h2><p>${L('Check geometry before cutting. Print at 100% with fit disabled. Measure the 100 mm ruler. PNG is preview only.','راجع الحدود قبل القص. اطبع بنسبة ١٠٠٪ دون ملاءمة وقس مسطرة ١٠٠ مم. الصورة للمعاينة فقط.')}</p>
  <label>PNG DPI<input type="number" id="dpi" value="96"></label><div class="row">${links()}</div></section><div class="cards">${cards(list.filter(a=>selected.includes(a.id)))}</div>`)
 }
-async function go(k){
+async function go(k,direction){
  clearInterval(poll)
  await chain
  if(unfinishedDrawing()&&['quality','export'].includes(k)){
@@ -269,6 +269,7 @@ async function go(k){
  if((['quality','editor'].includes(k)&&!part)||(k==='quality'&&part?.scratch)||(k==='export'&&!selected.length)){toast(L('Open or select a pattern first','افتح أو اختر باترون أولاً'));k='library'}
  settings=await api('settings')
  if(['home','library','export'].includes(k))list=await api('list')
+ if(page&&page!==k){if(!direction)futureVisits.length=0;(direction==="back"?futureVisits:visits).push(page)}
  page=k
  return ({home,new:acquire,process:processing,editor:resumeEditor,quality,library,export:exportsPage,help:()=>shell(helpMarkup()),board,camera,settings:preferences})[k]()
 }

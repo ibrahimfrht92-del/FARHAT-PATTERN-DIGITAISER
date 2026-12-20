@@ -10,3 +10,7 @@ Commit 6e096a5
 ## A7 · In Progress
 Signed mitre offsets, limit 5, separate preview dialog. units_a1 and test_allowance133 passed. Check dialog and extreme corner clipping manually.
 Files: geometry.py,tests/test_allowance133.py,web/editor.js
+Commit 39040b2
+## B1 · In Progress
+Header menus and navigation, direct new drawing. Chromium history133 passed. Full navigation review pending.
+Files: web/index.html,web/main.js,web/style.css,web/workspace.js
