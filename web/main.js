@@ -291,7 +291,7 @@ async function repair(job){
  <output id="mask-result"></output></div>`:''
 
  shell(`${controls}<div class="row"><button id="fg" class="on">${L('Paper','ورق')}</button><button id="bg">${L('Board','لوحة')}</button><input id="size" type="range" min="1" max="50" value="6"> ${free?'px':'mm'}<button id="back">↶</button><button class="primary" id="apply">${L('Trace new copies','تتبّع نسخاً جديدة')}</button></div><small>${L('Paint only visible evidence. Manual masks override the shadow guard.','حدّد المناطق المرئية فقط. التعديل اليدوي يتجاوز فحص الظل.')}</small>
- <svg id="mask" style="width:100%;height:68vh;touch-action:none;cursor:crosshair" viewBox="0 0 ${b.width} ${b.height}"><image href="/image/${job}" width="${b.width}" height="${b.height}" preserveAspectRatio="none"/><g id="outlines"></g><g id="selection-box"></g><g id="ink"></g></svg>`)
+ <svg id="mask" style="width:100%;height:68vh;touch-action:none;cursor:crosshair" viewBox="0 0 ${b.width} ${b.height}"><image href="/image/${job}${free?'?original=1':''}" width="${b.width}" height="${b.height}" preserveAspectRatio="none"/><g id="outlines"></g><g id="selection-box"></g><g id="ink"></g></svg>`)
  let svg=$('mask')
  const paint=()=>$('ink').innerHTML=strokes.map(([points,d,f])=>`<polyline stroke="${f?'#3ecbaa':'#ff6744'}" opacity=".7" stroke-linecap="round" fill="none" points="${points.join(' ')}" stroke-width="${d}"/>`).join('')
  const point=e=>{let p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return [Math.max(0,Math.min(b.width,p.x)),Math.max(0,Math.min(b.height,p.y))]}
@@ -315,7 +315,7 @@ async function repair(job){
     const result=await api('preview-mask',options())
     if(token!==revision||!svg.isConnected)return
     $('outlines').innerHTML=result.rings.map(r=>`<polygon points="${r.join(' ')}" fill="#00e89d" fill-opacity=".16" stroke="#00e89d" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')
-    $('mask-result').textContent=result.count+L(' · Check holes and notches, then trace copies',' · راجع الفتحات والشقوق ثم استخرج نسخًا')
+    $('mask-result').textContent=result.exterior_only?exteriorNotice():result.count+L(' · Check holes and notches, then trace copies',' · راجع الفتحات والشقوق ثم استخرج نسخًا')
    }catch(error){
     if(token===revision&&svg.isConnected)$('mask-result').textContent=error.message
    }finally{button.disabled=false}
@@ -350,6 +350,10 @@ function inspection(j){
  if(j.method&&j.method!=='aruco')return `${j.method==='free'?L('Check boundaries, then set sizes. If incomplete, select a region or adjust paper level.','راجع الحدود ثم حدّد المقاسات. إذا نقصت الحدود، حدّد المنطقة أو اضبط تمييز الورق.'):''}${componentText(j.components)}<button onclick="repair('${j.job}')">${L('Assisted correction · mask brush','تصحيح مساعد · فرشاة القناع')}</button>`
  return `${componentText(j.components)}<small>${i.shape.join(' × ')} • ${L('Focus','التركيز')} ${i.focus.toFixed(1)} • ${L('Contrast','التباين')} ${i.contrast.toFixed(1)} • ${i.warnings.length?L('Warnings','تنبيهات')+' '+i.warnings.map(w=>ar?({lens:'غياب معايرة العدسة',markers:'علامات ناقصة',blur:'ضبابية',exposure:'تعريض',sampling:'دقة محلية منخفضة',identity:'هوية العدسة غير مؤكدة',residual:'خطأ إسقاط',profile_rms:'خطأ العدسة',holdout:'نقاط ناقصة'})[w]:w).join(', '):L('Inspection passed','تم الفحص')}</small> <button onclick="repair('${j.job}')">${L('Correct mask','تعديل القناع')}</button>`
 }
+function exteriorNotice(){
+ return L('Provisional outer outline only. Check for missing pieces, holes and notches against the photo. Add any real holes before approval.',
+ 'حد خارجي مبدئي فقط. قارن بالصورة وراجع القطع المفقودة والشقوق وأضف الفتحات الحقيقية قبل الاعتماد.')
+}
 function componentText(c){
  if(!c)return ''
  const flags=c.warnings.map(k=>({
@@ -363,6 +367,7 @@ function componentText(c){
    manual_mask:L('Manual mask','قناع يدوي'),
    repaired:L('Pixel contour corrected. Review the repair log','تم تصحيح أثر بكسل. راجع السجل')
  })[k]||esc(k))
+ if(c.exterior_only)flags.unshift(exteriorNotice())
  return `<p><b>${L('Traced pieces','القطع المستخرجة')} • ${c.count}</b> &nbsp; ${L('Unresolved marks','علامات غير محسومة')} • ${c.uncertain.length}<br>${flags.join(' • ')}</p>`
 }
 function countPanel(a){

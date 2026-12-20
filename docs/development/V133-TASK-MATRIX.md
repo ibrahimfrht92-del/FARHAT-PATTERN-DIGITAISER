@@ -76,3 +76,10 @@ Commit a8d4d55
 |48MP|5.805 s / 566.7 MiB|4.566 s / 566.4 MiB|
 |ذاكرة الخادم بعد التحميل|82.3–82.4 MiB|82.2–82.3 MiB|
 |عجلة وتخطيط 1000 مقطع، وسيط / مئين 95|12.4 / 14.9 ms|17.0 / 20.6 ms|
+
+## A5 · In Progress · private JPG follow-up
+
+app.py, candidates.py, web/main.js, web/editor.js, tests/audit/warm133.py.
+Before: Chromium default import rejected both real JPEGs (1278×3559, 673×4000) with Outline touches frame. Any thresholded pixel at the rim was sufficient. The metal background and reflections also passed the paper threshold.
+After: one exterior draft per file by automatic import, one outline each in ROI preview and separately after two sample strokes. The first image has 254 unresolved regions and the second 209 including ink, possible holes and other marks. No independent boundary or scale reference. No proof of cut accuracy. No customer files in Git.
+The bounded fallback tests the Lab yellow channel with a 5-pixel median window for low chroma paper. Components below 1% of the largest (10% at the frame) and interior candidates remain unresolved, with their locations recorded. Selected contours touching frame still fail. Inspect all narrow features, holes, extra pieces and reflective edges manually. Synthetic warm133 passed including clipped regions. Still need owner comparison and manual review of marks. Brush and ROI checked in preview only.

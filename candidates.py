@@ -102,6 +102,9 @@ def find(g,r,threshold,strokes):
         raise ValueError('Brush crosses marker exclusion')
     info=r['components']=dict(confirmation_required=True,warnings=['verify_separation']+(['check_marker_zones'] if board_workflow else []),
         marker_masks_px=regions,uncertain=[],boxes_mm=[])
+    if r.get('exterior_review'):
+        info['exterior_only']=True
+        info['uncertain'].extend(r['exterior_review']['unresolved'])
     if r.get('printed_background'): info['warnings'].append('printed_background')
     if r.get('region'): info['warnings'].append('selected_region')
     if strokes: info['warnings'].append('manual_mask')
@@ -171,3 +174,53 @@ def colour_evidence(rgb, report, strokes):
             return None
         report['paper_level']=int((peak+base)/2)
     return score
+
+
+def warm_draft(rgb, report, strokes):
+    """Low-chroma cream paper on neutral metal. Propose exterior only, never infer holes."""
+    h,w=rgb.shape[:2]
+    x,y,u,v=report.get('region') or (0,0,w,h)
+    if not (0<=x<u<=w and 0<=y<v<=h and min(u-x,v-y)>=8):
+        return
+    tile=rgb[y:v,x:u]
+    sample=tile[::4,::4]
+    b=cv.cvtColor(sample,cv.COLOR_RGB2LAB)[:,:,2]
+    rim=np.r_[b[0],b[-1],b[:,0],b[:,-1]]
+    if not (124<=np.median(rim)<=132 and 138<=np.percentile(b,90)<=155):
+        return
+    channel=cv.cvtColor(tile,cv.COLOR_RGB2LAB)[:,:,2]
+    level=135
+    samples=[[],[]]
+    for points,_,fg in strokes:
+        for a,c in points:
+            if x<=a<u and y<=c<v:
+                samples[int(bool(fg))].append(channel[int(c)-y,int(a)-x])
+    if all(samples):
+        dark,light=map(np.median,samples)
+        if light-dark<5:
+            return
+        level=max(135,round((dark+light)/2))
+    mask=cv.threshold(cv.medianBlur(channel,5),level,255,cv.THRESH_BINARY)[1]
+    mask=cv.medianBlur(mask,5)
+    contours,tree=cv.findContours(mask,cv.RETR_CCOMP,cv.CHAIN_APPROX_SIMPLE)
+    if not contours:
+        return
+    areas=[cv.contourArea(c) for c in contours]
+    largest=max(areas)
+    if largest<mask.size*.06:
+        return
+    result=np.zeros((h,w),np.uint8)
+    uncertain=[]
+    for i,c in enumerate(contours):
+        a,d,width,height=cv.boundingRect(c)
+        border=a==0 or d==0 or a+width==u-x or d+height==v-y
+        if tree[0,i,3]>=0 or areas[i]<largest*(.1 if border else .01):
+            uncertain.append([x+a,y+d,width,height])
+            continue
+        # Never trim a selected outline at a crop or image edge.
+        if border:
+            raise ValueError('Outline touches frame. Expand selection / وسّع التحديد حول القطعة')
+        cv.drawContours(result,[c],0,255,-1,offset=(x,y))
+    report['exterior_review']=dict(level=level,unresolved=uncertain)
+    report['paper_level']=128
+    return result

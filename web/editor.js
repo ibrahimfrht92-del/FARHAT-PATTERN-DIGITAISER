@@ -644,6 +644,7 @@ async function reviewDrawing(){
   const result=await api('review-drawing',{id:part.id,version:part.version})
   const lines=[L('Closed outline · no invalid intersections','حدود مغلقة · لا توجد تقاطعات خاطئة'),
    L('Valid holes','فتحات سليمة')+' · '+(part.rings.length-1)]
+  if(part.calibration?.components?.exterior_only)lines.unshift(exteriorNotice())
   if(part.offset||part.edge_allowances?.length)lines.push(L('Seam geometry valid','هندسة بدل الخياطة سليمة'))
   lines.push(documentUnit()==='px'?L('Saved draft · sizes unknown','مسودة محفوظة · المقاسات غير محددة'):
    L('Saved · dimensions set','محفوظة · المقاسات محددة'))

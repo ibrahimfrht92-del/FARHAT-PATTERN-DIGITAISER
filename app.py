@@ -81,10 +81,13 @@ def trace_image(image,report,settings,source):
     try:
         return trace(image)
     except ValueError as error:
-        from candidates import colour_evidence
+        from candidates import colour_evidence,warm_draft
         with Image.open(root/source) as photo:
             rgb=np.asarray(ImageOps.exif_transpose(photo).convert('RGB'))
         report['paper_level']=128
+        draft=warm_draft(rgb,report,strokes)
+        if draft is not None:
+            return trace(draft)
         score=colour_evidence(rgb,report,strokes)
         if score is None:
             report['paper_level']=None
@@ -182,7 +185,14 @@ def asset_id(value):
     return key.hex
 
 @app.get('/image/<string:job>')
-def rectified(job): return send_from_directory(root,asset_id(job)+'.png')
+def rectified(job):
+    key=asset_id(job)
+    entry=jobs.get(key,{})
+    if request.args.get('original') and entry.get('method')=='free':
+        with Image.open(root/entry['source']) as im:
+            if im.format=='JPEG':
+                return send_from_directory(root,entry['source'],mimetype='image/jpeg')
+    return send_from_directory(root,key+'.png')
 @app.get('/original/<string:key>')
 def original(key):
     source=db.get(asset_id(key))['source']
@@ -300,7 +310,7 @@ def api(action):
                     _,report=rectify_alternative(image,'free',{})
                     report.update(region=region,paper_level=level)
                     pieces=trace_image(image,report,settings,j['source'])
-                    return dict(rings=[r for a in pieces for r in a['rings']],count=len(pieces))
+                    return dict(exterior_only=bool(report.get('exterior_review')),rings=[r for a in pieces for r in a['rings']],count=len(pieces))
                 return pool.submit(preview).result()
         elif not strokes or action=='preview-mask':
             raise ValueError('Mark visible corrections / حدّد التصحيحات المرئية')
