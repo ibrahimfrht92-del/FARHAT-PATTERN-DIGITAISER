@@ -9,12 +9,12 @@ async function api(action,data={}){
 }
 const pages={
  home:[L('Dashboard','الرئيسية'),'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
- new:[L('New digitization','رقمنة جديدة'),'M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M7 12h10M12 7v10'],
- process:[L('Image processing','معالجة الصور'),'M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6M6 15v6'],
- editor:[L('Pattern editor','محرر الباترون'),'M5 5l14 3-4 12L5 5M3 3h4v4H3zm14 3h4v4h-4zm-4 12h4v4h-4z'],
+ new:[L('New digitization','إضافة اسطمبة'),'M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M7 12h10M12 7v10'],
+ process:[L('Image processing','استخراج الاسطمبة'),'M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6M6 15v6'],
+ editor:[L('Pattern editor','تعديل الاسطمبة'),'M5 5l14 3-4 12L5 5M3 3h4v4H3zm14 3h4v4h-4zm-4 12h4v4h-4z'],
  quality:[L('Quality inspection','فحص الجودة'),'M10 3a7 7 0 1 0 .01 0M15 15l6 6M7 10l2 2 4-4'],
- library:[L('Pattern library','مكتبة الباترونات'),'M2 6h8l2 2h10v12H2zM2 11h20'],
- export:[L('Export center','مركز التصدير'),'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5'],
+ library:[L('Pattern library','مكتبة الاسطمبات'),'M2 6h8l2 2h10v12H2zM2 11h20'],
+ export:[L('Export center','الطباعة والتصدير'),'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5'],
  help:[L('Editor help','دليل المحرر'),'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9 9a3 3 0 1 1 4 3l-1 1v1m0 3h.1'],
  board:[L('Calibration board','لوح التصوير'),'M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18'],
  camera:[L('Camera calibration','ضبط الكاميرا'),'M2 7h5l2-3h6l2 3h5v13H2zM12 9a4 4 0 1 0 .01 0'],
@@ -162,7 +162,7 @@ function setInterfaceScale(value){
  document.body.style.zoom=interfaceScale()/100
 }
 function preferences(){
- shell(`<section><label>${L('Interface size','حجم الواجهة')}<select id="interface-scale" onchange="setInterfaceScale(+this.value)">${[85,100,115,130].map(n=>`<option ${n===interfaceScale()?'selected':''} value="${n}">${n}%</option>`).join('')}</select></label></section><section><h2>${L('Tracing','التتبع')}</h2><label>${L('Paper brightness threshold','عتبة سطوع الورق')}<input id="threshold" type="number" value="${settings.threshold}"></label><label>${L('Polyline tolerance • mm','سماحية التقريب • مم')}<input id="t" type="number" step=".1" value="${settings.t}"></label><button onclick="saveSettings({threshold:+$('threshold').value,t:+$('t').value})">${L('Save','حفظ')}</button></section><section><a href="/backup">${L('Download full backup','تنزيل نسخة احتياطية كاملة')} ZIP</a></section>`)
+ shell(`<section><h2>${L("Workspace","مساحة العمل")}</h2><label>${L("Interface font","خط الواجهة")}<select onchange="chooseTypeface(this.value)">${typefaces.map(f=>`<option ${document.body.style.fontFamily===f?"selected":""}>${f}</option>`).join("")}</select></label><label>${L('Interface size','حجم الواجهة')}<select id="interface-scale" onchange="setInterfaceScale(+this.value)">${[85,100,115,130].map(n=>`<option ${n===interfaceScale()?'selected':''} value="${n}">${n}%</option>`).join('')}</select></label></section><section><h2>${L('Tracing','التتبع')}</h2><label>${L('Paper brightness threshold','تمييز الورق عن الخلفية')}<input id="threshold" type="number" value="${settings.threshold}"></label><label>${L('Polyline tolerance • mm','دقة رسم الحدود • مم')}<input id="t" type="number" step=".1" value="${settings.t}"></label><button onclick="saveSettings({threshold:+$('threshold').value,t:+$('t').value})">${L('Save','حفظ')}</button></section><section><a href="/backup">${L('Download full backup','تنزيل نسخة احتياطية كاملة')} ZIP</a></section>`)
 }
 async function quality(){
  if(part.origin==='manual')return manualQuality()

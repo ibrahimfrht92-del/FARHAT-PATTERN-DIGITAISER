@@ -231,7 +231,7 @@ def export_and_reopen(work, baseline):
         p.locator('#cad .cad-construction').first.wait_for()
         p.screenshot(path=Path(os.environ['FARAHAT_AUDIT_SCREENSHOTS'])/'phase-d-construction.png')
     p.get_by_role('button',name='العربية',exact=True).click()
-    p.locator('nav').get_by_role('button',name='مكتبة الباترونات').click()
+    p.locator('nav').get_by_role('button',name='مكتبة الاسطمبات').click()
     p.get_by_role('button',name='Manual test outline',exact=False).click()
     p.get_by_text('الرسم الإنشائي',exact=True).click()
     p.get_by_role('button',name='ابدأ الرسم').click()

@@ -117,7 +117,7 @@ def scenario(page):
         traced=page.evaluate('()=>part')
         assert traced['calibration']['units']=='px' and traced['source']==draft['source']
         page.get_by_role('button',name='العربية',exact=True).click()
-        page.locator('nav').get_by_role('button',name='مكتبة الباترونات').click()
+        page.locator('nav').get_by_role('button',name='مكتبة الاسطمبات').click()
         page.get_by_role('button',name=traced['name'],exact=False).click()
         assert page.locator('html').get_attribute('dir')=='rtl'
         page.locator('#editor-review').filter(has_text='اسطمبة لم تُحدد مقاساتها بعد').wait_for()

@@ -331,7 +331,7 @@ def run(page):
     page.get_by_role('button',name='العربية',exact=True).click()
     page.wait_for_selector('.hero')
     assert page.locator('html').get_attribute('dir')=='rtl'
-    page.locator('nav').get_by_role('button',name='مكتبة الباترونات').click()
+    page.locator('nav').get_by_role('button',name='مكتبة الاسطمبات').click()
     page.get_by_role('button',name='Saved in another tab',exact=False).click()
     editor.cad.wait_for()
     page.set_viewport_size({'width':1024,'height':700})

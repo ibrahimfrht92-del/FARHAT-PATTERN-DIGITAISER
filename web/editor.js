@@ -75,7 +75,7 @@ function editor(){
  <button onclick="refit()" ${a.origin==='manual'?'disabled':''}>${L('Replace boundary from raw','استعادة الحدود الأصلية وتقريبها')}</button></div>
  <label>${documentUnit()==='px'?L('Set dimensions for seam allowance','حدّد المقاسات لإضافة بدل الخياطة'):L('Seam','بدل الخياطة')+' · '+unitLabel()}<input id="seam-width" ${documentUnit()==='px'?'disabled':''} type="number" min="-100" max="100" value="${a.offset||0}"></label>
  ${documentUnit()==="px"||a.scratch?"":`<button onclick="previewAllowance()">${L("Preview allowance ±","معاينة البدل للخارج أو الداخل")}</button>`}
- <label>${L('Notch width','عرض الشق')+' · '+unitLabel()}<input id="notchWidth" value="5" type="number" min=".1"></label>
+ <label>${L('Notch width','عرض فتحة الشق عند الحافة')+' · '+unitLabel()}<input id="notchWidth" value="5" type="number" min=".1"></label>
  <label>${L('Notch depth (blank uses pointer)','عمق الشق (اتركه فارغاً لاستخدام المؤشر)')+' · '+unitLabel()}<input id="notchDepth" type="number" min="0" step="any"></label>
  <div class="layers"><h4>${L('LAYERS','الطبقات')}</h4>
  ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['ALIGN','Alignment marks','علامات المحاذاة'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق']].map(([k,e,r])=>`<label class="${['extracted','raw'].includes(k)?'photo-layer':''}"><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}

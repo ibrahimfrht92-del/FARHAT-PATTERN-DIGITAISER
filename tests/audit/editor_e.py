@@ -191,7 +191,7 @@ def upholstery(work):
     assert mirrored['metrics']['edge_seams'][1]==[[-7,5],[-7,125]]
     assert p.request.get(url).ok
     p.get_by_role('button',name='العربية',exact=True).click()
-    p.locator('nav').get_by_role('button',name='مكتبة الباترونات').click()
+    p.locator('nav').get_by_role('button',name='مكتبة الاسطمبات').click()
     p.get_by_role('button',name='Manual test outline • 2',exact=False).click()
     p.get_by_text('الدقة والمحاذاة',exact=True).click()
     p.get_by_text('أدوات التنجيد',exact=True).click()

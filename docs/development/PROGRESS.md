@@ -59,3 +59,4 @@
 - V1.3.3 B1 · In Progress — Header menus and navigation, direct new drawing. Chromium history133 passed. Full navigation review pending.
 - V1.3.3 B2 · In Progress — Parked tabs with isolated pending points/history, local zero and step. history133, viewport_v131 and integrity_a4 passed in Chromium. Side by side and native wheel checks pending.
 - V1.3.3 B3 · In Progress — Resizable grouped tool names, layers, photo visibility and opacity, snaps moved. history133 passed. Construction regrouping incomplete.
+- V1.3.3 B4 · In Progress — Local OFL fonts, terms and settings. workspace133 passed two sizes and languages. Adjusted narrow layout after editor_bc failure. Further settings grouping pending.

@@ -73,3 +73,9 @@ function toolHeading(key){
  const h={move:['Navigate','تحريك وعرض'],curve:['Edit edges','تعديل الأضلاع'],vcut:['Cuts','القص'],ANGLE:['Measure & mark','قياس وعلامات'],STITCH:['Sewing','الخياطة']}
  return h[key]?`<h4>${L(...h[key])}</h4>`:''
 }
+const typefaces=ar?['Cairo','Tajawal']:['Inter','Roboto']
+function chooseTypeface(value){
+ document.body.style.fontFamily=typefaces.includes(value)?value:typefaces[0]
+ if(value)localStorage['typeface'+ar]=document.body.style.fontFamily
+}
+chooseTypeface(localStorage['typeface'+ar])

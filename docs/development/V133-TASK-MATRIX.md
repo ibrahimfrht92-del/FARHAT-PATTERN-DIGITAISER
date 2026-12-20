@@ -22,3 +22,7 @@ Commit c401484
 ## B3 · In Progress
 Resizable grouped tool names, layers, photo visibility and opacity, snaps moved. history133 passed. Construction regrouping incomplete.
 Files: web/cad.js,web/editor.js,web/style.css,web/workspace.js
+Commit 3c67c30
+## B4 · In Progress
+Local OFL fonts, terms and settings. workspace133 passed two sizes and languages. Adjusted narrow layout after editor_bc failure. Further settings grouping pending.
+Files: tests/audit/calibration_v131.py,tests/audit/editor_bc.py,tests/audit/editor_d.py,tests/audit/editor_e.py,tests/audit/workspace133.py,web/Cairo-OFL.txt,web/Cairo.ttf,web/Inter-OFL.txt,web/Inter.ttf,web/Roboto-OFL.txt,web/Roboto.ttf,web/Tajawal-OFL.txt,web/Tajawal.ttf,web/editor.js,web/help.js,web/main.js,web/style.css,web/upholstery.js,web/workspace.js

@@ -43,7 +43,7 @@ function uNotch(a,b,point,width,t){
  const depth=inside.reduce((sum,x,i)=>sum+x*(point[i]-center[i]),0),radius=width/2
  if(!side||depth<radius-.000001){
   return {error:L('Place the deepest point inside the outline at least half a notch-width from the edge.',
-                 'ضع قاع الشق داخل الحد على مسافة لا تقل عن نصف عرض الشق.')}
+                 'ضع قاع الشق داخل الحد على مسافة لا تقل عن نصف عرض فتحة الشق عند الحافة.')}
  }
  const at=(dx,dy)=>center.map((x,i)=>x+dx*axis[i]+dy*inside[i])
  const wall=Math.max(0,depth-radius)

@@ -153,3 +153,8 @@ output{position:absolute;bottom:3px;left:5px;color:white;background:#111c;paddin
 @media(max-width:960px){#tools span,#tools h4,#rail{display:none}}
 .layers label{border-bottom:1px solid #87999944;padding:5px;margin:0}
 .layers label:has(:checked){border-inline-start:3px solid var(--accent)}
+@font-face{font-family:Cairo;src:url('Cairo.ttf') format('truetype');font-display:swap}
+@font-face{font-family:Tajawal;src:url('Tajawal.ttf') format('truetype');font-display:swap}
+@font-face{font-family:Inter;src:url('Inter.ttf') format('truetype');font-display:swap}
+@font-face{font-family:Roboto;src:url('Roboto.ttf') format('truetype');font-display:swap}
+@media(min-width:961px) and (max-width:1100px){.studio{grid-template-columns:var(--rail,116px) minmax(0,1fr) 260px}}
