@@ -310,7 +310,7 @@ async function repair(job){
    try{
     const result=await api('preview-mask',options())
     if(token!==revision||!svg.isConnected)return
-    $('outlines').innerHTML=result.rings.map(r=>`<polygon points="${r.join(' ')}" fill="none" stroke="#00e89d" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')
+    $('outlines').innerHTML=result.rings.map(r=>`<polygon points="${r.join(' ')}" fill="#00e89d" fill-opacity=".16" stroke="#00e89d" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')
     $('mask-result').textContent=result.count+L(' · Check holes and notches, then trace copies',' · راجع الفتحات والشقوق ثم استخرج نسخًا')
    }catch(error){
     if(token===revision&&svg.isConnected)$('mask-result').textContent=error.message

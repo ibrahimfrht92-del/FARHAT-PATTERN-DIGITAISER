@@ -40,7 +40,7 @@ def fingerprint(data):
 
 def decode(data):
     with Image.open(io.BytesIO(data),formats=['JPEG','PNG','TIFF']) as im:
-        if im.width*im.height>50000000 or max(im.size)>15000 or min(im.size)<300 or getattr(im,'n_frames',1)!=1: raise ValueError('Image dimensions')
+        if im.width*im.height>50000000 or max(im.size)>15000 or min(im.size)<128 or getattr(im,'n_frames',1)!=1: raise ValueError('Image dimensions')
         return np.asarray(ImageOps.exif_transpose(im).convert('L'))
 
 def error(e):
@@ -71,6 +71,27 @@ def desktop_info():
 
 @app.get('/sample')
 def sample(): return send_file(ASSETS/'tests'/'sample.png')
+
+def trace_image(image,report,settings,source):
+    strokes=settings.get('strokes',[])
+    def trace(channel):
+        return segment(channel,report,settings['t'],settings['threshold'],strokes)
+    if report.get('method')!='free' or report.get('paper_level') is not None:
+        return trace(image)
+    try:
+        return trace(image)
+    except ValueError as error:
+        from candidates import colour_evidence
+        with Image.open(root/source) as photo:
+            rgb=np.asarray(ImageOps.exif_transpose(photo).convert('RGB'))
+        report['paper_level']=128
+        score=colour_evidence(rgb,report,strokes)
+        if score is None:
+            report['paper_level']=None
+            raise error
+        report['warnings'].append('colour_review')
+        return trace(score)
+
 
 def process(job,settings):
     j=jobs[job]
@@ -111,7 +132,7 @@ def process(job,settings):
         atomic(root/(job+'.png'),cv.imencode('.png',im)[1].tobytes())
         j.update(rectified=True,inspection=info,settings=dict(settings,board=r['board']))
         try:
-            parts=segment(im,r,settings['t'],settings['threshold'],settings.get('strokes',[]))
+            parts=trace_image(im,r,settings,j['source'])
         finally:
             if method=='free':
                 j['paper_level']=r.get('paper_level')
@@ -278,7 +299,7 @@ def api(action):
                     image=cv.imread(str(root/(d['job']+'.png')),cv.IMREAD_GRAYSCALE)
                     _,report=rectify_alternative(image,'free',{})
                     report.update(region=region,paper_level=level)
-                    pieces=segment(image,report,settings['t'],settings['threshold'],strokes)
+                    pieces=trace_image(image,report,settings,j['source'])
                     return dict(rings=[r for a in pieces for r in a['rings']],count=len(pieces))
                 return pool.submit(preview).result()
         elif not strokes or action=='preview-mask':

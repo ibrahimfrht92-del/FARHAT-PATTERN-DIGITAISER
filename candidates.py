@@ -143,3 +143,31 @@ def find(g,r,threshold,strokes):
     info['count']=len(result)
     if not result: raise ValueError('No traceable pieces. Check unresolved marks and contrast.')
     return result
+
+
+def colour_evidence(rgb, report, strokes):
+    """Use paper/background colour samples, or saturation on a neutral surround."""
+    h,w=rgb.shape[:2]
+    x,y,u,v=report.get('region') or (0,0,w,h)
+    samples=[[],[]]
+    for points,_,fg in strokes:
+        for a,b in points[::max(1,len(points)//100)]:
+            samples[int(bool(fg))].append(rgb[min(h-1,int(b)),min(w-1,int(a))])
+    if all(samples):
+        bg,fg=[np.median(s,axis=0) for s in samples]
+        axis=fg-bg
+        if np.linalg.norm(axis)<15:
+            raise ValueError('Choose more distinct samples / اختر لونين أوضح للورق والخلفية')
+        axis*=160/(axis@axis)
+        level=128-(fg+bg)@axis/2
+        score=cv.transform(rgb,np.float32([[*axis,level]]))
+    else:
+        score=cv.cvtColor(rgb,cv.COLOR_RGB2HSV)[:,:,1].copy()
+        tile=score[y:v,x:u]
+        rim=np.r_[tile[0],tile[-1],tile[:,0],tile[:,-1]]
+        base=np.percentile(rim,95)
+        peak=np.percentile(tile[::3,::3],95)
+        if peak-base<30:
+            return None
+        report['paper_level']=int((peak+base)/2)
+    return score
