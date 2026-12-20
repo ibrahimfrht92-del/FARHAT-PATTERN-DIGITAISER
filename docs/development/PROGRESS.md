@@ -54,3 +54,4 @@
 - أُعيد تنزيل الملفات الخمسة من روابط الإصدار بعد النشر. تطابقت بصمات الحزم الأربع مع SHA-256 المنشور وطابق ملف البصمات النسخة المولّدة. ظل V1.2.0 أحدث إصدار مستقر. [الإصدار التجريبي](https://github.com/ibrahimfrht92-del/FARHAT-PATTERN-DIGITAISER/releases/tag/v1.3.2) · [سجل تحقق النشر](https://github.com/ibrahimfrht92-del/FARHAT-PATTERN-DIGITAISER/actions/runs/50567833473)
 - اختبار الورشة والدقة الفعلية بالمليمتر والقبول على Windows 10 وLinux Mint XFCE معلق. تظل الصور ضعيفة التباين بحاجة للتصحيح أو إعادة التصوير حسب الحالة. الرسم غير المحفوظ يبقى في الجلسة فقط. التوقف عند V1.3.2 انتظارًا لاختبار المالك.
 - V1.3.3 A5 · Blocked — Synthetic colour and assisted UI passed after reproducing frame error. Original photo files unavailable for real acceptance.
+- V1.3.3 A6 · In Progress — Point undo and redo before closure via buttons and keyboard. history133, editor_d and editor_e passed. Initial saved outline removal still pending.

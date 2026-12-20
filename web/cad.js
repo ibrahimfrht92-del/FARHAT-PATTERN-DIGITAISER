@@ -130,6 +130,7 @@ function addConstructionPoint(p){
  const kind=$('cad-kind').value,count=drawingModes[kind][2]
  if(count&&pending.length===count)pending.pop()
  clearReview()
+ pointRedo=[]
  pending.push(p)
  editorMessage=''
  if(count&&pending.length===count)finishConstruction()

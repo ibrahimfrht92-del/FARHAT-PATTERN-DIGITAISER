@@ -1,4 +1,4 @@
-let curve,part,view,mode,undo=[],redo=[],pending=[],drag,svg,revision=0,chain=Promise.resolve()
+let curve,part,view,mode,undo=[],redo=[],pending=[],pointRedo=[],drag,svg,revision=0,chain=Promise.resolve()
 let saving=false,editorMessage='',selection=new Set(),previewFrame=0,previewPoint,interactionSequence=0
 const editableGeometry=['paths','construction','lines','edge_allowances','offset','tolerance']
 const pointTools=['measure','STITCH','GRAIN','NOTCH','HOLE','CIRCLE_HOLE','ANGLE','ALIGN']
@@ -192,7 +192,7 @@ function cancelDrawing(notify=false){
  const pointer=drag?.pointer
  drag=null
  if(pointer!==undefined&&svg?.hasPointerCapture(pointer))svg.releasePointerCapture(pointer)
- curve=null;cadAction=null;pending=[];previewPoint=undefined;cursorSnap=null
+ curve=null;cadAction=null;pending=[];pointRedo=[];previewPoint=undefined;cursorSnap=null
  closeCadContext()
  editorMessage=notify&&hadOperation?L('Operation cancelled','أُلغيت العملية'):''
  if(page==='editor'&&$('cad')){
@@ -266,6 +266,12 @@ function refreshInspector(){
  updateHint()
 }
 function historyStep(from,to){
+ if((pending.length||pointRedo.length)&&!["ANGLE","measure"].includes(mode)){
+  if(!canEdit())return
+  const [src,dst]=from===undo?[pending,pointRedo]:[pointRedo,pending]
+  if(src.length)dst.push(src.pop())
+  cursorSnap=null;previewPoint=undefined;paint();return
+ }
  if(!from.length||!canEdit())return
  cancelDrawing()
  const current=part
@@ -343,6 +349,7 @@ function editPoint(p){
   return
  }
  clearReview()
+ pointRedo=[]
  pending.push(p)
  editorMessage=''
  if(mode==='ANGLE'&&pending.length===3){
