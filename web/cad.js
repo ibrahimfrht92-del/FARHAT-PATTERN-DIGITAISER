@@ -135,9 +135,10 @@ function addConstructionPoint(p){
  updateHint()
  paintPreview()
 }
-async function finishConstruction(){
+async function finishConstruction(close=false){
  if(mode!=='draft'||!canEdit())return
- const shape=drawingShape($('cad-kind').value,pending)
+ const kind=$('cad-kind').value
+ const shape=drawingShape(close===true&&kind==='polyline'?'polygon':kind,pending)
  if(!shape)return feedback(L('Complete the inputs and use distinct, non-degenerate points.',
   'أكمل المدخلات واختر نقاطاً مختلفة تكوّن شكلاً صالحاً.'))
  if(part.scratch){
@@ -160,7 +161,8 @@ async function finishConstruction(){
   })()
   return
  }
- cancelDrawing()
+ if(close===true)tool('move')
+ else cancelDrawing()
  change(()=>{(part.construction??=[]).push({id:cadId(),layer:'CONSTRUCTION',...shape})})
 }
 function constructionMarkup(){

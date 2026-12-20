@@ -173,6 +173,9 @@ function refreshCoordinates(point){
   (150000/view[2]).toFixed(0)+'%  •  '+($('snap').checked?L('Grid snap','محاذاة الشبكة'):'')+
   (cursorSnap?.kind?'  '+L(...snapLabels[cursorSnap.kind]):'')
 }
+function unfinishedDrawing(){
+ return !!(curve||pending.length&&!['measure','ANGLE'].includes(mode))
+}
 function cancelDrawing(notify=false){
  interactionSequence++
  const hadOperation=curve||pending.length||drag
@@ -209,7 +212,7 @@ function finishHole(){
  if(mode!=='HOLE'||!canEdit())return
  if(pending.length<3)return feedback(L('A cutout needs at least three points.', 'تحتاج الفتحة إلى ثلاث نقاط على الأقل.'))
  const points=pending
- cancelDrawing()
+ tool('move')
  change(()=>part.paths.push(linesFor(points)))
 }
 function transform(fn,flip=false){
@@ -361,6 +364,14 @@ function paintPreview(point){
   ? `<path d="${d}" fill="none"/>`
   : `<polyline points="${p.join(' ')}" fill="none"/>`
  let html=outline(pending)
+ if(pending.length&&closingPath()){
+  const [x,y]=pending[0],near=cursorSnap?.kind==='start'
+  const color=near?'#52ffd4':'#ffbe49'
+  if(near&&pending.length>=3){
+   html+=`<path d="M${pending.at(-1)}L${x},${y}" style="stroke:${color};stroke-width:3;stroke-dasharray:none" fill="none"/>`
+  }
+  html+=`<circle id="drawing-start" data-near="${near}" cx="${x}" cy="${y}" r="${(near?10:6)*screenUnit()}" style="stroke:#13212a;fill:${color};stroke-dasharray:none"/>`
+ }
  if(cursorSnap?.kind){
   const [x,y]=cursorSnap.p
   html+=`<circle class="snap-candidate" cx="${x}" cy="${y}" r="${5*svgScale()}"/>`
@@ -435,6 +446,10 @@ function bind(){
   if(view[2]*scale<1||view[2]*scale>limit)return
   view=[x+(view[0]-x)*scale,y+(view[1]-y)*scale,view[2]*scale,view[3]*scale]
   updateViewport()
+  if(pending.length&&closingPath()){
+   cursorSnap=resolveSnap([x,y])
+   previewPoint=cursorSnap.p
+  }
   paintPreview(previewPoint)
   refreshCoordinates([x,y])
  },{passive:false})
@@ -494,7 +509,7 @@ function bind(){
    }else drag.next=undefined
   }
   if(drag?.type==='box')drag.next=raw
-  cursorSnap=$('precision-snap').value||$('nodeSnap').checked||$('snap').checked||$('precision-ortho').checked||$('guide-snap').checked
+  cursorSnap=pending.length&&closingPath()||$('precision-snap').value||$('nodeSnap').checked||$('snap').checked||$('precision-ortho').checked||$('guide-snap').checked
    ? resolveSnap(raw):null
   if(curve||pending.length)previewPoint=cursorSnap?.p||raw
   refreshCoordinates(raw)
@@ -519,7 +534,14 @@ function bind(){
   }
   if(gesture.type==='box')finishBox(gesture)
   if(gesture.type==='click'&&gesture.mode===mode&&dist(gesture.client,[e.clientX,e.clientY])<5){
-   const p=inputPoint(rawPoint(e))
+   const snap=resolveSnap(rawPoint(e))
+   if(snap.kind==='start'){
+    if(pending.length<3)return feedback(L('Place at least three distinct corners before closing.','حدّد ثلاث زوايا مختلفة على الأقل قبل الإغلاق.'))
+    if(mode==='HOLE')finishHole()
+    else finishConstruction(true)
+    return
+   }
+   const p=snap.p
    if(mode==='draft')addConstructionPoint(p)
    else if(pointTools.includes(mode))editPoint(p)
    else segmentClick(gesture.hit,p)
@@ -536,5 +558,5 @@ window.addEventListener('resize',()=>{
  paintPreview(previewPoint)
 })
 window.addEventListener('beforeunload',e=>{
- if(saving){e.preventDefault();e.returnValue=''}
+ if(saving||unfinishedDrawing()){e.preventDefault();e.returnValue=''}
 })

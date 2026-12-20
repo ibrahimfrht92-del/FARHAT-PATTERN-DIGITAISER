@@ -1,4 +1,5 @@
 const snapLabels={
+ start:['Close at start','إغلاق عند البداية'],
  endpoint:['Open path endpoint','طرف مسار مفتوح'],vertex:['Vertex','رأس'],midpoint:['Midpoint','منتصف'],intersection:['Intersection','تقاطع'],
  center:['Arc/circle centre','مركز القوس أو الدائرة'],nearest:['Nearest point','أقرب نقطة'],
  guide:['Guide','دليل'],grid:['Grid','شبكة'],ortho:['Ortho','تعامد']
@@ -129,14 +130,24 @@ function segmentIntersection(a,b,c,d){
  const t=cross(w,v)/den,s=cross(w,u)/den
  return t>=0&&t<=1&&s>=0&&s<=1?a.map((x,i)=>x+t*u[i]):null
 }
+function closingPath(){
+ return mode==='HOLE'||mode==='draft'&&['polygon','polyline'].includes($('cad-kind').value)
+}
+function screenUnit(){
+ const m=svg.getScreenCTM()
+ return 1/Math.hypot(m.a,m.b)
+}
 function resolveSnap(raw){
+ if(pending.length&&closingPath()&&dist(raw,pending[0])<=10*screenUnit()){
+  return {p:pending[0],kind:'start'}
+ }
  const start=unfinishedPoint()
  const ortho=$('precision-ortho').checked&&start&&!curve&&(mode==='draft'||pointTools.includes(mode))
  const axis=ortho?(Math.abs(raw[0]-start[0])>=Math.abs(raw[1]-start[1])?1:0):-1
  const point=[...raw]
  if(ortho)point[axis]=start[axis]
  const kind=$('precision-snap').value||($('nodeSnap').checked?'vertex':'')
- const radius=Math.max(2,Math.min(30,$('precision-radius').valueAsNumber||8))*svgScale()
+ const radius=Math.max(2,Math.min(30,$('precision-radius').valueAsNumber||8))*screenUnit()
  let best=radius,hit
  const use=p=>{
   if(!p||ortho&&Math.abs(p[axis]-start[axis])>1e-8)return
@@ -144,6 +155,7 @@ function resolveSnap(raw){
   if(d<best){best=d;hit=p}
  }
  if(kind){
+  if(kind==='vertex'||kind==='endpoint')pending.forEach(use)
   const spans=snapSpans(kind,point,radius)
   if(kind==='intersection'){
    // Limit pairwise work to the closest straight spans in this screen neighbourhood.
