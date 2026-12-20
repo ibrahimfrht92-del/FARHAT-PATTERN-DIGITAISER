@@ -64,3 +64,4 @@
 - V1.3.3 B6 · In Progress — Scratch autosnapshot and opt-in recovery, review approval, generated-file dialog. recover133 and integrity_a4 passed. Image drafts and OS folder access pending.
 - V1.3.3 B7 · Blocked — No Farhat-Carbon.mp4 in workspace. Existing identity retained. Await original file.
 - V1.3.3 B8 · In Progress — Chromium EN/AR screenshots, second drawing comparison, step alignment and approval checks. 47 baseline tests passed. Wheel p50 12.4 to 17 ms. Native platform tests pending.
+- V1.3.3 checkpoint a8d4d55 — see V133-TASK-MATRIX.md and evidence/v133-workspace. No release. Resume A5 using private originals, then remaining gates.

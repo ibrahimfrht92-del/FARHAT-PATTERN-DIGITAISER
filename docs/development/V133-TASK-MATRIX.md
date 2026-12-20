@@ -42,3 +42,37 @@ Commit 717b502
 ## B8 · In Progress
 Chromium EN/AR screenshots, second drawing comparison, step alignment and approval checks. 47 baseline tests passed. Wheel p50 12.4 to 17 ms. Native platform tests pending.
 Files: evidence/v133-workspace/allowance.png,evidence/v133-workspace/ar-1366.png,evidence/v133-workspace/ar-1920.png,evidence/v133-workspace/assisted_a3.log,evidence/v133-workspace/browser.log,evidence/v133-workspace/calibration_v131.log,evidence/v133-workspace/colour133.log,evidence/v133-workspace/dimensions_a2.log,evidence/v133-workspace/edge.log,evidence/v133-workspace/editor_bc.log,evidence/v133-workspace/editor_d.log,evidence/v133-workspace/editor_e.log,evidence/v133-workspace/editor_f.log,evidence/v133-workspace/editor_v131.log,evidence/v133-workspace/en-1366.png,evidence/v133-workspace/en-1920.png,evidence/v133-workspace/extraction.log,evidence/v133-workspace/grid_v131.log,evidence/v133-workspace/history133.log,evidence/v133-workspace/integrity_a4.log,evidence/v133-workspace/mitre.log,evidence/v133-workspace/perf.log,evidence/v133-workspace/recover133.log,evidence/v133-workspace/seam133.log,evidence/v133-workspace/units_a1.log,evidence/v133-workspace/unittest.log,evidence/v133-workspace/viewport_v131.log,evidence/v133-workspace/workspace133.log,evidence/v133-workspace/zoom132.log,evidence/v133-workspace/zoom133.log,tests/audit/editor_f.py,tests/audit/history133.py,tests/audit/perf133.py,tests/audit/seam133.py,tests/browser.py,web/cad.js,web/editor.js,web/style.css,web/viewport.js,web/workspace.js
+Commit a8d4d55
+
+## نقطة الاستكمال بعد اختبارات الدمج
+
+المرجع 6cd7967. الفرع تجريبي ولا يصلح للاعتماد الميداني. حالة كل صف أعلاه تشمل الأجزاء المتبقية التالية.
+
+|مهمة|الدليل والتالي|
+|---|---|
+|A5|colour133 وassisted_a3. الاستيراد الرمادي رفض خلفية متدرجة اصطناعية بسبب ملامسة الإطار، ثم نجح البديل اللوني. لا دليل على أن هذا سبب فشل صور الورشة. استورد الملفات الأصلية محليًا قبل أي قبول، وافحص القناع والفرشاة والمنطقة والنتائج الجزئية.|
+|A6|history133 وeditor_bc/d/e. اختبر إلغاء أول قطعة بعد الحفظ واستقلال تاريخ التعديلات المحفوظة بين التبويبات.|
+|A7|mitre وunits_a1 وseam133 وedge. اختُبرت المعاينة والاعتماد. تحقق لاحقًا من الأطراف المقتطعة بسبب حد الوصلة ومنحنيات الإزاحة الممثلة بمضلعات. لم يتغير تعيين طبقات القص في التصدير.|
+|B1|workspace133. افحص التنقل المتكرر وقوائم الشاشات الفرعية.|
+|B2|history133 تحقق من التدريج والصفر على المحورين والتبديل والمقارنة للقراءة فقط. راجع فتح أكثر من قطعة من المكتبة وحالة كل مستند.|
+|B3|editor_bc وworkspace133. تحقق من شفافية المرجع المؤقت وإعادة توزيع الأدوات الإنشائية.|
+|B4|ملفات TTF وأذونات OFL من google/fonts تحت ofl/cairo وtajawal وinter وroboto. بقي تبويب الإعدادات والشرح الكامل.|
+|B5|editor_v131 وhistory133. بقي توحيد الاختصارات القديمة وإظهارها في كل القوائم والتحقق على سطح المكتب.|
+|B6|recover133 وseam133 وbrowser وeditor_f. الاسترجاع يخص نقاط رسم حر أولي باستخدام تخزين المتصفح وليس صورة المرجع أو كل التعديلات المؤقتة. لا يوجد فتح مجلد الحفظ أو تأكيد كتابة المتصفح للملف. راجع الحفظ الشامل.|
+|B7|الملف الأصلي مطلوب. لم تُنشأ هوية بديلة.|
+|B8|أعد اختبار بطء التكبير وقس ذاكرة المستندات وإغلاقها وزمن حفظ التعديلات على جهاز الورشة. لا يوجد اختبار تثبيت أو ترقية أو تشغيل أصلي على Mint أو Windows.|
+
+### أدلة القياس
+
+مجلد evidence/v133-workspace يحوي سجلات الاختبارات النهائية ولقطات Chromium على بيانات اختبار فقط. ملفات ar وen حسب عرض الشاشة لرسم مضلع، وallowance لمعاينة البدل. لا توجد صور عملاء. اختبارات Python الأساسية 47 ناجحة، واختبار إضافي للبدل. شغّل اختبارات المتصفح بواسطة Python المزود بـ Playwright مع مسار Python الخاص بالبرنامج كأول وسيط. عيّن SCREEN_DIR إلى مجلد أدلة موجود. شغّل extraction_a3.py after بمفسر المشروع مع PYTHONPATH لجذر المشروع ومجلد إخراج evidence/a3 معزول.
+
+تم تصحيح عرض المحرر بعد فشل اختبار 1024، وتحديث تفاعل اختبار تنزيل DXF لإغلاق نافذة الملف، وانتظار إغلاق المعاينة قبل قراءة البدل وإعادة الاختبارات المتأثرة. تشغيل extraction_a3 بمفسر المتصفح فشل لغياب OpenCV، ونجح بمفسر المشروع. لم تعد اختبارات Python بعد التعديلات الأخيرة في الواجهة فقط.
+
+قياس منفرد على Linux بحد ذاكرة 8 GiB وبالتزامن مع اختبارات أخرى. ترتيب perf.log لكل دقة هو النسخة الأساسية ثم الفرع. الزمن من رفع JPEG تجريبي إلى نتيجة المعالجة بخمس قطع، والذاكرة ذروة عملية الخادم فقط. القياس لا يمثل بدء نافذة سطح المكتب أو دقة الحدود ولا يكفي لإثبات تسريع.
+
+|حالة|V1.3.2|فرع V1.3.3|
+|---|---|---|
+|12MP|2.399 s / 250.3 MiB|2.118 s / 249.9 MiB|
+|48MP|5.805 s / 566.7 MiB|4.566 s / 566.4 MiB|
+|ذاكرة الخادم بعد التحميل|82.3–82.4 MiB|82.2–82.3 MiB|
+|عجلة وتخطيط 1000 مقطع، وسيط / مئين 95|12.4 / 14.9 ms|17.0 / 20.6 ms|
