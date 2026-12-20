@@ -1,0 +1,19 @@
+Task queue depth is 1
+Task queue depth is 2
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "chromium": "156.0.8078.79",
+  "processors": 3,
+  "cgroup_memory_bytes": "8589934592",
+  "fixture_rows": 600,
+  "mounted_thumbnail_cards": 36,
+  "filter_and_layout": {
+    "p50_ms": 8.5,
+    "p95_ms": 9.5
+  },
+  "editor_spans": 1000,
+  "wheel_and_layout": {
+    "p50_ms": 12.4,
+    "p95_ms": 14.9
+  }
+}

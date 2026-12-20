@@ -69,6 +69,7 @@ def catalog(page):
     expect(page.locator('.cards article')).to_have_count(2)
     with page.expect_download() as downloaded:
         page.get_by_role('button', name='DXF', exact=True).click()
+    page.locator("dialog").get_by_role("button",name="Continue",exact=True).click()
     with ZipFile(downloaded.value.path()) as archive:
         assert set(archive.namelist()) == {edited['id']+'.dxf', other+'.dxf'}
         assert all(b'LWPOLYLINE' in archive.read(name) for name in archive.namelist())

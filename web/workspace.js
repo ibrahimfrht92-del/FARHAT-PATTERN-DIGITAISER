@@ -26,7 +26,7 @@ document.addEventListener('click',event=>{
 const parked=[]
 function parkCurrent(){
  checkpointAll();if(!part||part.practice||saving||drag||!svg?.closest('.studio'))return false
- if(page==='editor')suspendEditor()
+ if(page==="editor"){if(svg.closest(".studio").classList.contains("comparing"))compareDocument();suspendEditor()}
  if(!suspendedEditor)return false
  parked.push({part,mode,view,svg,undo,redo,pending,pointRedo,curve,selection,cadSelected,cadAction,alignmentGuides,drawingReference,allConstruction,suspendedEditor,unit:factor(),editorMessage})
  selection=new Set()
@@ -65,7 +65,7 @@ function showDocuments(){
  $('documents')?.remove()
  const bar=document.createElement('div')
  bar.id='documents'
- bar.innerHTML=parked.map((s,i)=>`<button onclick="switchDocument(${i})">${esc(s.part.name)}${s.pending.length||s.curve?' *':''}</button><button onclick="switchDocument(${i});closeDocument()">×</button>`).join('')+
+ bar.innerHTML=parked.map((s,i)=>`<button onclick="switchDocument(${i})">${esc(s.part.name)}${s.pending.length||s.curve?' *':''}</button><button onclick="compareDocument(${i})">${L("Compare","مقارنة")}</button><button onclick="if(!saving&&!drag){switchDocument(${i});closeDocument()}">×</button>`).join('')+
  `<strong>${esc(part.name)}${unfinishedDrawing()||saving?' *':''}</strong><button onclick="closeDocument()">×</button><button onclick="addDocument()" title="${L('New drawing','رسم جديد')}">＋</button>`
  svg.closest('.studio').before(bar)
 }
@@ -127,7 +127,7 @@ async function approveOutline(){
  saving=true
  try{
   const saved=await api('save',{id:target.id,expected_version:target.version,reviewed:true})
-  Object.assign(target,saved)
+  Object.assign(target,saved,{reviewed:true})
   if(part===target&&page==='editor'){paint();await reviewDrawing()}
  }finally{saving=false}
 }
@@ -140,4 +140,25 @@ function presentFile(a){
  document.body.append(dialog)
  dialog.onclose=()=>{URL.revokeObjectURL(a.href);dialog.remove()}
  dialog.showModal()
+}
+
+function compareDocument(i){
+ const studio=svg.closest('.studio')
+ studio.querySelector('.compare')?.remove()
+ studio.classList.remove('comparing')
+ if(i!==undefined){
+  const other=parked[i]
+  const panel=document.createElement('div')
+  panel.className='compare'
+  const preview=other.svg.cloneNode(true)
+  preview.querySelector('#world-grid')?.remove()
+  preview.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'))
+  preview.removeAttribute('id')
+  preview.removeAttribute('tabindex')
+  panel.innerHTML=`<button onclick="compareDocument()">×</button> ${esc(other.part.name)} · ${L('View only','للعرض فقط')}`
+  panel.append(preview)
+  studio.querySelector('.draft').after(panel)
+  studio.classList.add('comparing')
+ }
+ updateViewport()
 }

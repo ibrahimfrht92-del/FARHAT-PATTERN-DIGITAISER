@@ -275,7 +275,7 @@ function historyStep(from,to){
   if(!canEdit())return
   const [src,dst]=from===undo?[pending,pointRedo]:[pointRedo,pending]
   if(src.length)dst.push(src.pop())
-  cursorSnap=null;previewPoint=undefined;paint();return
+  cursorSnap=null;previewPoint=undefined;paint();updateHint();return
  }
  if(!from.length||!canEdit())return
  cancelDrawing()
@@ -537,7 +537,7 @@ function bind(){
   cursorSnap=pending.length&&mode==="draft"||pending.length&&closingPath()||$('precision-snap').value||$('nodeSnap').checked||$('snap').checked||$('precision-ortho').checked||$('guide-snap').checked
    ? resolveSnap(raw):null
   if(curve||pending.length)previewPoint=cursorSnap?.p||raw
-  refreshCoordinates(raw)
+  refreshCoordinates(cursorSnap?.p||raw)
   if((drag||curve||pending.length||cursorSnap)&&!previewFrame)previewFrame=requestAnimationFrame(()=>{
    previewFrame=0
    if($('cad')===svg)paintPreview(previewPoint)
@@ -583,7 +583,7 @@ window.addEventListener('resize',()=>{
  paintPreview(previewPoint)
 })
 window.addEventListener('beforeunload',e=>{
- if(saving||unfinishedDrawing()||part?.scratch&&part.plannedSize){e.preventDefault();e.returnValue=''}
+ if(saving||parked.some(s=>s.pending.length||s.curve)||unfinishedDrawing()||part?.scratch&&part.plannedSize){e.preventDefault();e.returnValue=''}
 })
 
 let suspendedEditor,reviewLocation

@@ -1,0 +1,10 @@
+Task queue depth is 1
+Task queue depth is 2
+PASS cm default, rectangle, repeated changes and both rulers
+PASS 5 mm [1260, 510]
+PASS 0.5 cm [1260, 510]
+PASS 0.5 in [1275.4, 525.4000000000001]
+PASS 0.75 in [1288.1, 538.0999999999999]
+Task queue depth is 1
+PASS reopen and preference
+PASS square units and 10 x 20 mm V notch

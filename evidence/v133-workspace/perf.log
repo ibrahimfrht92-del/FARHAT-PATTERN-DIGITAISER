@@ -1,0 +1,16 @@
+/dev/shm/v133 3000
+import_s 1.034 idle_MiB 82.4
+upload_s 0.179
+total_s 2.399 peak_MiB 250.3 done None 5
+/workspace/farahat-pattern-digitizer 3000
+import_s 0.852 idle_MiB 82.3
+upload_s 0.109
+total_s 2.118 peak_MiB 249.9 done None 5
+/dev/shm/v133 6000
+import_s 0.654 idle_MiB 82.3
+upload_s 0.405
+total_s 5.805 peak_MiB 566.7 done None 5
+/workspace/farahat-pattern-digitizer 6000
+import_s 0.420 idle_MiB 82.2
+upload_s 0.200
+total_s 4.566 peak_MiB 566.4 done None 5

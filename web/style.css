@@ -158,3 +158,7 @@ output{position:absolute;bottom:3px;left:5px;color:white;background:#111c;paddin
 @font-face{font-family:Inter;src:url('Inter.ttf') format('truetype');font-display:swap}
 @font-face{font-family:Roboto;src:url('Roboto.ttf') format('truetype');font-display:swap}
 @media(min-width:961px) and (max-width:1100px){.studio{grid-template-columns:var(--rail,116px) minmax(0,1fr) 260px}}
+.studio.comparing{grid-template-columns:var(--rail,140px) repeat(2,minmax(0,1fr)) 260px}
+.compare{border-inline-start:2px solid var(--accent);overflow:hidden}
+.compare>svg{display:block;width:100%;height:calc(100% - 42px);pointer-events:none}
+.scratch #tools h4{display:none}

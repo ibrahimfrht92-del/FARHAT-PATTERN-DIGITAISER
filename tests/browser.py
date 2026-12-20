@@ -58,6 +58,7 @@ with sync_playwright() as pw:
     p.get_by_text('Check failed',exact=False).wait_for()
     p.locator('nav').get_by_text('Export center').click()
     with p.expect_download() as d:p.get_by_text('DXF',exact=True).click()
+    p.locator("dialog").get_by_role("button",name="Continue",exact=True).click()
     assert b'LWPOLYLINE' in d.value.path().read_bytes()
     # The release sample's long rectangle includes a V. Other pieces
     # without candidates retain the ordinary count-only export workflow.

@@ -132,6 +132,7 @@ function addConstructionPoint(p){
  clearReview()
  pointRedo=[]
  pending.push(p)
+ if(pending.length===1)scheduleViewport()
  editorMessage=''
  if(count&&pending.length===count)finishConstruction()
  updateHint()

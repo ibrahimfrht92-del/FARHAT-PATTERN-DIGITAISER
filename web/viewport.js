@@ -94,7 +94,7 @@ function drawViewport(){
    if(at<(horizontal?50:24))return ''
    const tick=horizontal?`M${at},24v-${isMajor?9:5}`:`M48,${at}h-${isMajor?8:4}`
    const text=horizontal?`x="${at+2}" y="12"`:`x="3" y="${at-2}"`
-   return `<path d="${tick}"/>${isMajor?`<text ${text}>${rulerText(value/factor(),major/factor())}</text>`:''}`
+   return `<path d="${tick}"/>${isMajor?`<text ${text} ${value===0?'style="fill:var(--accent);font-weight:bold"':""}>${rulerText(value/factor(),major/factor())}</text>`:''}`
   }).join('')+`<path class="ruler-pointer" visibility="hidden" d="${horizontal?'M0 0v24':'M0 0h48'}"/>`+
    (horizontal?`<text x="7" y="14">${unit}</text>`:'')
  }

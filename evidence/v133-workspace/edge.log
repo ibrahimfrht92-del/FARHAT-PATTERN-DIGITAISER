@@ -1,0 +1,5 @@
+PASS clockwise and counter-clockwise rings offset the same side to the exterior
+PASS rejected curved source edge
+PASS rejected seam crossing the opposite wall of a concavity
+PASS rejected simultaneous whole seam and per-edge seam
+PASS rejected overlapping independent seam guides
