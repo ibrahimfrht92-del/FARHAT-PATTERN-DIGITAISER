@@ -1,4 +1,4 @@
-param([string]$BaselineInstaller, [string]$BaselineVersion = '1.3.1')
+param([string]$BaselineInstaller, [string]$BaselineVersion = '1.3.2')
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $version = (Get-Content VERSION -Raw).Trim()

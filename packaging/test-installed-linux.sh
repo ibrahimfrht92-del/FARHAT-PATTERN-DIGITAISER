@@ -7,17 +7,17 @@ package=/inputs/farahat-pattern-digitizer_${version}_amd64.deb
 useradd -m farahattest
 install -d -o farahattest -g farahattest /output /output/user-data
 library=/output/user-data/farahat-pattern-digitizer/library/library.db
-baseline=/inputs/farahat-pattern-digitizer_${BASELINE_VERSION:-1.3.1}_amd64.deb
+baseline=/inputs/farahat-pattern-digitizer_${BASELINE_VERSION:-1.3.2}_amd64.deb
 run_smoke() {
   runuser -u farahattest -- env XDG_DATA_HOME=/output/user-data python3 /inputs/smoke.py "$binary" /output --version "$1"
 }
 if [ -f "$baseline" ] && [ "$baseline" != "$package" ]; then
   dpkg -i "$baseline"
-  run_smoke "${BASELINE_VERSION:-1.3.1}"
+  run_smoke "${BASELINE_VERSION:-1.3.2}"
   previous=$(sha256sum "$library" "${library%/*}"/*.photo)
   dpkg -i "$package"
   test "$previous" = "$(sha256sum "$library" "${library%/*}"/*.photo)"
-  echo "Upgrade from V${BASELINE_VERSION:-1.3.1} preserved the populated SQLite database, saved settings and source photographs byte for byte"
+  echo "Upgrade from V${BASELINE_VERSION:-1.3.2} preserved the populated SQLite database, saved settings and source photographs byte for byte"
 else
   dpkg -i "$package"
 fi
