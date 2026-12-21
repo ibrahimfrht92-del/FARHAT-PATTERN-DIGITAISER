@@ -7,7 +7,7 @@ const catalogFields={
  grainRule:['Allowed rotations','الدوران المسموح'],mirrorRule:['Mirror permission','السماح بالعكس'],
  material:['Material','الخامة'],notes:['Notes','ملاحظات']
 }
-const facetKeys=['make','model','year','seat','component','generation','assembly','material','revision']
+const facetKeys=['make','model','year','generation','component','seat','assembly','material','revision']
 const catalogFilter={query:'',archived:false,sort:false,facets:{},page:0}
 const catalogSelection=new Set()
 const pageSize=36
@@ -68,15 +68,22 @@ function library(){
   return `<label>${L(...catalogFields[key])}<select id="filter-${key}"><option value="">${L('All','الكل')}</option>
   ${options.map(([value,label])=>`<option value="${esc(value)}">${esc(label)}</option>`).join('')}</select></label>`
  })
- shell(`<section class="catalog-options"><div class="row"><input id="search" type="search" aria-label="${L('Search name or metadata','ابحث في الاسم أو البيانات')}" placeholder="${L('Search name or metadata','ابحث في الاسم أو البيانات')}">
- <label><input type="checkbox" id="archive">${L('Archived','الأرشيف')}</label><label><input type="checkbox" id="sort">A–Z</label>
+ shell(`<section class="catalog-options">
+ <h3>${L('Vehicle and interior','السيارة وأجزاؤها')}</h3>
+ <div class="catalog-facets">${facets.slice(0,5).join('')}</div>
+ <details id="catalog-more" ${catalogFilter.archived||catalogFilter.sort||facetKeys.slice(5).some(k=>catalogFilter.facets[k])?'open':''}>
+ <summary>${L('Seat, subassembly, material, revision and archive','المقعد والمجموعة والخامة والمراجعة والأرشيف')}</summary>
+ <div class="catalog-facets">${facets.slice(5).join('')}</div>
+ <div class="row"> <label><input type="checkbox" id="archive">${L('Archived','الأرشيف')}</label><label><input type="checkbox" id="sort">A–Z</label></div></details>
+ <div class="row"><input id="search" type="search" aria-label="${L('Search name or metadata','ابحث في الاسم أو البيانات')}" placeholder="${L('Search name or metadata','ابحث في الاسم أو البيانات')}">
+
  <button onclick="showDxfPreview()">${L('DXF preview','معاينة DXF')}</button><button onclick="newManualPattern()">${L('Free drawing · New manual pattern','رسم حر · باترون يدوي جديد')}</button>${btn('export')}
  <button id="sheet-study" onclick="technicalSheet()">${L("Technical sheet","ورقة بيانات القطع")}</button>
  <button id="open-studies" onclick="openStudies()">${L('Saved layouts','مشروعات الترتيب')}</button>
  <button id="layout-study" onclick="layoutStudy()">${L("Layout study","تجربة ترتيب")}</button>
  <button id="pair-edges" onclick="pairEdges()">${L("Match two edges","مطابقة ضلعين")}</button>
  <button id="classify" onclick="classifySelection()">${L("Edit group","تعديل المجموعة")}</button>
- <button id="pick-group">${L("Select all matches","تحديد كل النتائج")}</button><button id="clear-catalog-selection">${L('Clear selection','ألغِ التحديد')}</button></div><div class="catalog-facets">${facets.join('')}</div>
+ <button id="pick-group">${L("Select all matches","تحديد كل النتائج")}</button><button id="clear-catalog-selection">${L('Clear selection','ألغِ التحديد')}</button></div>
  <div class="row"><span id="catalog-count" role="status"></span><span class="grow"></span>
  <button id="catalog-prev">${L('Previous page','الصفحة السابقة')}</button><button id="catalog-next">${L('Next page','الصفحة التالية')}</button></div></section>
  <details id="piece-tree"><summary>${L('Select vehicle groups within current results','اختيار مجموعات السيارة من النتائج الحالية')}</summary><div style="max-height:35vh;overflow:auto"></div></details>
@@ -116,7 +123,7 @@ function library(){
 function pieceTree(results){
  const tree=$('piece-tree')
  if(!tree.open)return
- const levels=['make','model','generation','year','seat','component','assembly']
+ const levels=['make','model','year','generation','component','seat','assembly']
  const opened=new Set(Array.from(tree.querySelectorAll('details[open]'),d=>d.dataset.branch))
  function build(rows,depth,branch){
   const root=document.createElement('div')

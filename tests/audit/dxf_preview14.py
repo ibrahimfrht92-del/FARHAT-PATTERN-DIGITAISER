@@ -66,6 +66,7 @@ def scenario(page):
         assert page.locator('#grainRule').input_value()=='half'
         assert page.locator('#mirrorRule').input_value()=='allow'
         page.locator('nav').get_by_role('button',name='Pattern library').click()
+        page.locator('#catalog-more:not([open]) > summary').click()
         page.locator('#filter-assembly').select_option('backrest')
         for _ in range(2):
             page.locator('#pick-group').click()

@@ -13,6 +13,7 @@ def scenario(p):
     assert '4 pieces required' in p.locator('#catalog-count').inner_text()
     p.locator('#results .pick').first.uncheck()
     assert parent.evaluate('el=>el.indeterminate')
+    p.locator('#catalog-more:not([open]) > summary').click()
     p.locator('#filter-seat').select_option('Left'.lower())
     assert p.locator('#piece-tree input').first.evaluate('el=>el.groupIds.length')==1
     print('PASS parent, partial, quantities and filtered groups')
