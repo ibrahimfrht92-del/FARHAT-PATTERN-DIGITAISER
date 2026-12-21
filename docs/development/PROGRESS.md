@@ -211,3 +211,6 @@ Chromium مع كاميرا افتراضية وإعادة تصوير وجلسة �
 
 ### Capture verification: run synthetic camera stream and negative receipt tests
 بث Y4M مولد وحساس محاكى. نجح التقاط صورة واحدة وتعطيل التصوير التلقائي بعدها. غياب ImageCapture واختلاف البصمة وعزل الجلسات نجحت في Chromium. لا استنتاج عن كاميرا حقيقية.
+
+### Record integrated desktop and Capture candidate checksums and acceptance limits
+4e5e57e نجح في 50785184113 (47 + 21) و50785180819 (المثبتان والترقية والبصمات). الحزمة 17431745284. لم ننشر إصداراً مستقراً. اختبار الهاتف وWindows 10 وMint والقياس الفعلي معلّق.
