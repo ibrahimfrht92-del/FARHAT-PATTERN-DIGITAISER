@@ -23,6 +23,16 @@ def scenario(p):
     p.locator('#layout-study').click()
     p.get_by_text('Study fits',exact=False).wait_for()
     assert p.evaluate("id=>api('get',{id})",a['id'])['paths']==[nodes]
+    p.locator("dialog form button").click()
+    p.locator("#sheet-study").click()
+    p.locator("#technical-sheet article").wait_for()
+    assert "Quantity 2" in p.locator("#technical-sheet").inner_text()
+    import subprocess, shutil
+    pdf=p.pdf(format="A4")
+    if shutil.which("pdftotext"):
+        text=subprocess.check_output(["pdftotext","-","-"],input=pdf)
+        assert b"Armrest" in text and b"Quantity 2" in text and b"Dashboard" not in text, text
+        print("PASS Chromium sheet PDF text readback")
     print('PASS two L shapes, overlap, replan, reopen, source unchanged')
 
 

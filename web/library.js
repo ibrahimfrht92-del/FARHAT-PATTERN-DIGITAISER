@@ -71,6 +71,7 @@ function library(){
  shell(`<section class="catalog-options"><div class="row"><input id="search" type="search" aria-label="${L('Search name or metadata','ابحث في الاسم أو البيانات')}" placeholder="${L('Search name or metadata','ابحث في الاسم أو البيانات')}">
  <label><input type="checkbox" id="archive">${L('Archived','الأرشيف')}</label><label><input type="checkbox" id="sort">A–Z</label>
  <button onclick="showDxfPreview()">${L('DXF preview','معاينة DXF')}</button><button onclick="newManualPattern()">${L('Free drawing · New manual pattern','رسم حر · باترون يدوي جديد')}</button>${btn('export')}
+ <button id="sheet-study" onclick="technicalSheet()">${L("Technical sheet","ورقة بيانات القطع")}</button>
  <button id="layout-study" onclick="layoutStudy()">${L("Layout study","تجربة ترتيب")}</button>
  <button id="pair-edges" onclick="pairEdges()">${L("Match two edges","مطابقة ضلعين")}</button>
  <button id="pick-group">${L("Select all matches","تحديد كل النتائج")}</button><button id="clear-catalog-selection">${L('Clear selection','ألغِ التحديد')}</button></div><div class="catalog-facets">${facets.join('')}</div>

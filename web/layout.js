@@ -73,3 +73,31 @@ function layoutStudy(){
  if(previous)for(const [k] of fields)stock(k).value=previous[k]
  run(false,previous?.rows||[])
 }
+
+async function technicalSheet(){
+ if(!catalogSelection.size)return toast(L('Select patterns first','حدد الاسطمبات أولاً'))
+ const sheets=[]
+ for(const id of catalogSelection){
+  const a=await api('get',{id}),m=a.meta||{},metric=a.metrics
+  const sized=a.calibration?.units!=='px'
+  const fields=Object.entries(catalogFields).filter(([key])=>m[key]&&!['requiredQty','mirrorRule','grainRule'].includes(key))
+  const shape=a.rings.map(r=>'M'+r.join('L')+'Z').join('')
+  const [x,y]=[0,1].map(i=>a.rings[0].reduce((u,p)=>Math.min(u,p[i]),Infinity))
+  sheets.push(`<article><h2>${esc(a.name)} · v${a.version}</h2>
+  <p>${L('Illustration only · not a cutting template','رسم توضيحي فقط · لا يُستخدم للقص')} · ${esc(metric.status)}</p>
+  <svg width="100%" height="200" viewBox="${x-1} ${y-1} ${metric.width+2} ${metric.height+2}"><path d="${shape}" fill-rule="evenodd" fill="#198d8526" stroke="#148980" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+  <p>${sized?metric.width.toFixed(2)+' × '+metric.height.toFixed(2)+' mm':L('Size unknown','المقاسات غير محددة')} · ${L('Quantity','الكمية')} ${esc(m.requiredQty||1)}</p>
+  <p>${L('Allowance','البدل')} · ${sized?esc(a.offset||0)+' mm':'—'} · ${L('Edge guides','بدلات الأضلاع')} ${(a.edge_allowances||[]).map(g=>esc(g.width)+' mm').join(', ')||'—'}</p>
+  <p>${L('Rotation','الدوران')} · ${m.grainRule==='any'?L('Any','حر'):m.grainRule==='half'?'0° / 180°':'0°'} · ${L('Mirror','عكس')} · ${m.mirrorRule==='allow'?L('Allowed','مسموح'):L('Forbidden','ممنوع')}</p>
+  ${(a.assembly_marks||[]).map(mark=>`<p>${esc(mark.code)} · ${L('Edge','ضلع')} ${mark.edge+1} · ${mark.distance} mm ${mark.reverse?L('from end','من النهاية'):L('from start','من البداية')} ${mark.mismatch?L('Review mismatch','راجع الاختلاف'):''}</p>`).join('')}
+  ${fields.map(([key,names])=>`<p><b>${L(...names)}</b> · ${esc(m[key])}</p>`).join('')}
+  <small>${esc(a.id)}</small></article>`)
+ }
+ const dlg=document.createElement('dialog')
+ dlg.id='technical-sheet'
+ dlg.innerHTML=`<form method="dialog"><button>${L('Close','إغلاق')}</button>
+ <button type="button" onclick="window.print()">${L('Print / Save PDF','طباعة / حفظ PDF')}</button></form>`+sheets.join('')
+ document.body.append(dlg)
+ dlg.onclose=()=>dlg.remove()
+ dlg.showModal()
+}

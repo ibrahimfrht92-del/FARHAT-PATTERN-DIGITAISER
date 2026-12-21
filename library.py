@@ -107,6 +107,9 @@ def get(key,v=None):
         row=c.execute('SELECT total,checked FROM counts WHERE job=?',(a['job'],)).fetchone()
         if v is None and any(active_marks(c,key,a['version'])):
             a['linked_marks']=True
+            a['assembly_marks']=[dict(code=pair['code'],distance=pair['distance'],edge=ref['edge'],
+                                      reverse=ref['reverse'],mismatch=pair['mismatch'])
+                                 for pair,ref in active_marks(c,key,a['version'])]
         if 'validation' not in a['metrics']: a['metrics']=evaluate(a)
         if row: a['count_check']=dict(total=row[0],checked=row[1])
         return a
@@ -182,7 +185,7 @@ def duplicate(key):
     new=uuid.uuid4().hex
     a.update(id=new,name=a['name']+' • 2',version=0,created=time.time(),archived=False,physical={},reviewed=False)
     with transaction() as c:
-        original={k:a[k] for k in ('id','origin','fine_features','refinement_mm','refined','extracted','repair','raw','calibration','source','job','created','threshold','strokes') if k in a}
+        original={k:a[k] for k in ('id','origin','dxf','fine_features','refinement_mm','refined','extracted','repair','raw','calibration','source','job','created','threshold','strokes') if k in a}
         c.execute('INSERT INTO original VALUES (?,?)',(new,pack(original)))
         record(c,a)
     return dict(id=new)

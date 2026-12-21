@@ -163,3 +163,17 @@ output{position:absolute;bottom:3px;left:5px;color:white;background:#111c;paddin
 .compare>svg{display:block;width:100%;height:calc(100% - 42px);pointer-events:none}
 .scratch #tools h4{display:none}
 #cad.compare-photo .cad-native-handle{display:none}
+
+#technical-sheet {width:min(92vw,720px);overflow-wrap:anywhere}
+#technical-sheet article {display:block;padding:1em}
+@media print {
+ body:has(#technical-sheet[open]) > :not(#technical-sheet) {display:none!important}
+ html:has(#technical-sheet[open]), body:has(#technical-sheet[open]), #technical-sheet[open] {
+  position:static!important;display:block!important;overflow:visible!important;width:auto!important;
+  height:auto!important;max-height:none!important;color:black;background:white;border:0
+ }
+ #technical-sheet form {display:none}
+ #technical-sheet::backdrop {background:none}
+ #technical-sheet article+article {break-before:page}
+ #technical-sheet article * {color:black}
+}
