@@ -51,6 +51,23 @@ def scenario(page):
         page.locator("#cad").wait_for()
         assert page.evaluate("part.id")==key
         assert page.evaluate('part.metrics.height===500 && !part.reviewed && part.dxf.source_unit==="mm"')
+        page.locator('nav').get_by_role('button',name='Quality inspection').click()
+        for field,value in dict(make='Ford',model='Focus',seat='Driver',assembly='Backrest',requiredQty='3').items():
+            page.locator('#'+field).fill(value)
+        page.locator('#grainRule').select_option('half')
+        page.locator('#mirrorRule').select_option('allow')
+        with page.expect_response('**/api/save') as response:
+            page.get_by_role('button',name='Save review').click()
+        assert response.value.ok
+        page.locator('#version option').nth(1).wait_for(state='attached')
+        assert page.locator('#grainRule').input_value()=='half'
+        assert page.locator('#mirrorRule').input_value()=='allow'
+        page.locator('nav').get_by_role('button',name='Pattern library').click()
+        page.locator('#filter-assembly').select_option('backrest')
+        for _ in range(2):
+            page.locator('#pick-group').click()
+        assert '3 pieces required' in page.locator('#catalog-count').inner_text()
+        print('PASS assembly selection, constraints, quantity and no double counting')
         print('PASS DXF invalidation, confirmation, save and reopen')
         print('PASS DXF view, scale, excluded entities, conflicting units, unchanged library')
 

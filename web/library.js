@@ -3,9 +3,11 @@ const catalogFields={
  generation:['Generation','الجيل'],seat:['Seat','المقعد'],component:['Component','المكوّن'],
  code:['Pattern code','كود الباترون'],piece:['Piece number','رقم القطعة'],
  revision:['Workshop revision','مراجعة الورشة'],side:['Side','الجانب'],
+ assembly:['Subassembly','المجموعة الفرعية'],requiredQty:['Required quantity','الكمية المطلوبة'],
+ grainRule:['Allowed rotations','الدوران المسموح'],mirrorRule:['Mirror permission','السماح بالعكس'],
  material:['Material','الخامة'],notes:['Notes','ملاحظات']
 }
-const facetKeys=['make','model','year','seat','component','revision']
+const facetKeys=['make','model','year','seat','component','generation','assembly','material','revision']
 const catalogFilter={query:'',archived:false,sort:false,facets:{},page:0}
 const catalogSelection=new Set()
 const pageSize=36
@@ -14,8 +16,12 @@ const catalogText=value=>String(value??'').normalize('NFKC').trim().toLowerCase(
 
 function catalogMetadata(a){
  const link=a.dxf?`<a href="/original-dxf/${a.id}" download title="${a.dxf.sha256}">${L('Original DXF','ملف DXF الأصلي')} · ${esc(a.dxf.source_unit)} · ${a.dxf.sha256.slice(0,12)}</a>`:''
- return link+Object.entries(catalogFields).map(([key,names])=>
-  `<label>${L(...names)}<input id="${key}" value="${esc(a.meta?.[key])}" maxlength="${key==='notes'?2000:160}"></label>`).join('')
+ return link+Object.entries(catalogFields).map(([key,names])=>{
+  const options={grainRule:[['',L('Fixed','ثابت')],['half','0° / 180°'],['any',L('Any angle','أي زاوية')]],
+                 mirrorRule:[['',L('Forbidden','ممنوع')],['allow',L('Allowed','مسموح')]]}[key]
+  if(options)return `<label>${L(...names)}<select id="${key}">${options.map(([v,label])=>`<option value="${v}" ${v===a.meta?.[key]?'selected':''}>${label}</option>`).join('')}</select></label>`
+  if(key==='requiredQty')return `<label>${L(...names)}<input type="number" id="${key}" min="1" max="9999" step="1" value="${esc(String(a.meta?.[key]||1))}"></label>`
+  return `<label>${L(...names)}<input id="${key}" value="${esc(a.meta?.[key])}" maxlength="${key==='notes'?2000:160}"></label>`}).join('')
 }
 function readCatalogMetadata(a){
  const meta={...a.meta}
@@ -65,7 +71,7 @@ function library(){
  shell(`<section class="catalog-options"><div class="row"><input id="search" type="search" aria-label="${L('Search name or metadata','ابحث في الاسم أو البيانات')}" placeholder="${L('Search name or metadata','ابحث في الاسم أو البيانات')}">
  <label><input type="checkbox" id="archive">${L('Archived','الأرشيف')}</label><label><input type="checkbox" id="sort">A–Z</label>
  <button onclick="showDxfPreview()">${L('DXF preview','معاينة DXF')}</button><button onclick="newManualPattern()">${L('Free drawing · New manual pattern','رسم حر · باترون يدوي جديد')}</button>${btn('export')}
- <button id="clear-catalog-selection">${L('Clear selection','ألغِ التحديد')}</button></div><div class="catalog-facets">${facets.join('')}</div>
+ <button id="pick-group">${L("Select all matches","تحديد كل النتائج")}</button><button id="clear-catalog-selection">${L('Clear selection','ألغِ التحديد')}</button></div><div class="catalog-facets">${facets.join('')}</div>
  <div class="row"><span id="catalog-count" role="status"></span><span class="grow"></span>
  <button id="catalog-prev">${L('Previous page','الصفحة السابقة')}</button><button id="catalog-next">${L('Next page','الصفحة التالية')}</button></div></section>
  <div id="results" class="cards"></div>`)
@@ -101,7 +107,8 @@ function library(){
  filter()
 }
 function catalogStatus(){
- $('catalog-count').textContent=`${catalogFilter.page+1}/${$('catalog-next').dataset.pages} · ${$('catalog-next').dataset.total} ${L('matches','نتيجة')} · ${catalogSelection.size} ${L('selected','محدد')}`
+ const qty=catalogRows.reduce((sum,{item})=>sum+(catalogSelection.has(item.id)?Number(item.meta?.requiredQty||1):0),0)
+ $('catalog-count').textContent=`${catalogFilter.page+1}/${$('catalog-next').dataset.pages} · ${$('catalog-next').dataset.total} ${L('matches','نتيجة')} · ${catalogSelection.size} ${L('selected','محدد')} · ${qty} ${L('pieces required','قطعة مطلوبة')}`
  $('clear-catalog-selection').disabled=!catalogSelection.size
 }
 function filter(){
@@ -109,6 +116,13 @@ function filter(){
  const facets=Object.entries(catalogFilter.facets).filter(([,value])=>value)
  const results=catalogRows.filter(({item,text})=>item.archived===catalogFilter.archived&&
   q.every(word=>text.includes(word))&&facets.every(([key,value])=>catalogText(item.meta?.[key])===value))
+ $('pick-group').disabled=!results.length
+ $('pick-group').onclick=()=>{
+  const ids=new Set([...catalogSelection,...results.map(({item})=>item.id)])
+  if(ids.size>50)return toast(L('Narrow the selection to 50 patterns.','قلل التحديد إلى ٥٠ اسطمبة.'))
+  for(const id of ids)catalogSelection.add(id)
+  filter()
+ }
  if(catalogFilter.sort)results.sort((a,b)=>a.item.name.localeCompare(b.item.name))
  const pages=Math.max(1,Math.ceil(results.length/pageSize))
  catalogFilter.page=Math.max(0,Math.min(catalogFilter.page,pages-1))

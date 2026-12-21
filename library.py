@@ -69,6 +69,12 @@ def create_vector(paths,name,source=None,provenance=None):
     return dict(id=key)
 
 def record(c,a):
+    meta=a.get('meta',{})
+    qty=str(meta.get('requiredQty',1))
+    if not qty.isascii() or not qty.isdecimal() or not 1<=len(qty)<=4 or int(qty)<1:
+        raise ValueError('Quantity must be 1–9999 / أدخل كمية صحيحة من ١ إلى ٩٩٩٩')
+    if meta.get('grainRule','') not in ('','half','any') or meta.get('mirrorRule','') not in ('','allow'):
+        raise ValueError('Check material restrictions / راجع قيود الخامة')
     if 'construction' in a:
         from cad_geometry import validate_entities
         validate_entities(a['construction'])
