@@ -140,7 +140,7 @@ $('shoot').onclick=async()=>{
   const blob=await camera.takePhoto()
   await retain(blob,{settings,level:tilt,preview:$('quality').textContent,markers:$('markers').textContent})
  }catch{tell(L('Capture or storage failed. Check space or select original file.','تعذر التصوير أو الحفظ. راجع المساحة أو اختر الملف الأصلي.'))}
- finally{busy=false;stable=0}
+ finally{replacing=null;busy=false;stable=0}
 }
 
 $('queue').innerHTML=`<section><input type="password" autocomplete="off" id="link" placeholder="${L('New QR link','رابط QR جديد')}"><button id="pair">${L('Pair','ربط')}</button><span id="paired"></span></section>
@@ -160,3 +160,97 @@ function acceptLink(){
 }
 acceptLink()
 window.addEventListener('hashchange',acceptLink)
+
+$('queue').insertAdjacentHTML('beforeend',`<section>
+<label>${L('Vehicle / session','السيارة / الجلسة')} <input id="session" list="sessions" maxlength="80"></label><datalist id="sessions"></datalist>
+<label>${L('Piece','القطعة')} <input id="piece" maxlength="80"></label>
+<label>${L('Original files','الصور الأصلية')} <input type="file" id="files" accept="image/jpeg,image/png" multiple></label>
+<button id="batch">${L('Send pending in session','إرسال المعلق بالجلسة')}</button></section>
+<div id="items"></div><img id="preview" alt="">`)
+$('session').value=localStorage.lastSession||new Date().toISOString().slice(0,10)
+const database=new Promise((resolve,reject)=>{
+ const open=indexedDB.open('farhat-capture',1)
+ open.onupgradeneeded=()=>open.result.createObjectStore('shots',{keyPath:'id'})
+ open.onsuccess=()=>resolve(open.result)
+ open.onerror=()=>reject(open.error)
+})
+async function store(method,arg){
+ const db=await database
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('shots',method.startsWith('get')?'readonly':'readwrite')
+  const request=tx.objectStore('shots')[method](arg)
+  tx.oncomplete=()=>resolve(request.result)
+  tx.onabort=()=>reject(tx.error)
+ })
+}
+let replacing=null,sending=false
+const sessionName=()=>$('session').value.trim()||'1'
+async function retain(blob,meta){
+ const id=replacing||crypto.randomUUID()
+ const row={id,session:sessionName(),name:$('piece').value.trim()||blob.name||new Date().toLocaleTimeString(),time:Date.now(),blob,meta}
+ await store('put',row)
+ replacing=null
+ $('piece').value=''
+ tell(L('Saved locally • review before sending','حُفظت محليًا • راجع قبل الإرسال'))
+ show(blob)
+ await refresh()
+}
+function show(blob){
+ URL.revokeObjectURL($('preview').src)
+ $('preview').src=blob?URL.createObjectURL(blob):''
+ if(!blob)$('preview').removeAttribute('src')
+}
+async function uploadRows(rows){
+ if(!key)return tell(L('Scan or paste a new QR link','امسح أو الصق رابط QR جديد'))
+ if(sending||replacing)return
+ sending=true
+ try{
+  for(const row of rows){
+   if(row.sha)continue
+   $('progress').value=0
+   tell(row.name)
+   const result=await send(row.blob,'send',key)
+   await store('put',{...row,sha:result.sha,job:result.job})
+   tell(L('Received • SHA-256 verified','تم الاستلام • البصمة متطابقة'))
+  }
+ }catch{tell(L('Receipt unconfirmed. Check network, file and code. Retry pending.','الاستلام غير مؤكد. راجع الشبكة والملف والرمز وأعد إرسال المعلق.'))}
+ finally{sending=false;await refresh()}
+}
+async function refresh(){
+ const rows=await store('getAll')
+ $('sessions').replaceChildren(...[...new Set(rows.map(r=>r.session))].map(n=>new Option(n,n)))
+ const visible=rows.filter(r=>r.session===sessionName()).sort((a,b)=>b.time-a.time)
+ $('items').replaceChildren()
+ $('batch').onclick=()=>uploadRows(visible)
+ for(const row of visible){
+  const section=document.createElement('section')
+  section.textContent=row.name+' · '+(row.sha?'✓ SHA-256':L('Pending','معلقة'))
+  const action=(label,fn)=>{
+   const b=document.createElement('button')
+   b.textContent=label;b.onclick=fn;section.append(b)
+  }
+  action(L('Preview','معاينة'),()=>show(row.blob))
+  if(!row.sha){
+   action(L('Send','إرسال'),()=>uploadRows([row]))
+   action(L('Retake','إعادة تصوير'),()=>{
+    if(sending||busy||!track||$('shoot').disabled)return tell(L('Start a supported camera first','افتح كاميرا تدعم التصوير أولاً'))
+    if(confirm(L('Replace this local shot?','استبدال هذه الصورة المحلية؟'))){
+     replacing=row.id;$('piece').value=row.name;$('shoot').click()
+    }
+   })
+  }
+  action(L('Delete','حذف'),async()=>{
+   if(!sending&&!busy&&confirm(L('Delete local original?','حذف الأصل المحلي؟'))){await store('delete',row.id);show(null);refresh()}
+  })
+  $('items').append(section)
+ }
+}
+$('files').onchange=async()=>{
+ if(busy)return
+ busy=true
+ try{for(const f of $('files').files)await retain(f,{source:'file'})}
+ catch{tell(L('Check storage space','راجع مساحة التخزين'))}
+ finally{busy=false;$('files').value=''}
+}
+$('session').onchange=()=>{localStorage.lastSession=sessionName();show(null);refresh()}
+refresh().catch(()=>tell(L('Local storage unavailable','التخزين المحلي غير متاح')))

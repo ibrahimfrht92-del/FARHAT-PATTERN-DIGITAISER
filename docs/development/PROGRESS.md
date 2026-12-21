@@ -196,3 +196,6 @@
 
 ### C05 Pair through fragment QR and verify desktop SHA-256 acknowledgements
 نجح فحص التركيب. وضع HTTPS يستمع على loopback للوكيل المحلي فقط. الرمز مؤقت في الذاكرة.
+
+### C06 Persist named capture sessions and pending originals in IndexedDB
+حفظ محلي ورفع متتابع وإعادة محاولة يدوية. نجح فحص التركيب.
