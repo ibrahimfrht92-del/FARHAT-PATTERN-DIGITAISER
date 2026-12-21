@@ -135,9 +135,20 @@ def match_edge(part,ref,distance):
     index=ref['edge']
     if type(index)!=int or not 0<=index<len(nodes) or type(ref['reverse'])!=bool:
         raise ValueError(INVALID)
-    n=nodes[index]
-    end=nodes[(index+1)%len(nodes)]['p']
-    length=lengths([[n,dict(k='L',p=end)]])[0][0]['length']
-    start=length-distance if ref['reverse'] else distance
-    return dict(id=part['id'],version=part['version'],edge=index,reverse=ref['reverse'],
-                length=length,point=point_at(n,end,start,length))
+    count=ref.get('count',1)
+    if type(count)!=int or not 1<=count<=len(nodes):
+        raise ValueError('Check consecutive edge count / راجع عدد الأضلاع المتتابعة')
+    chain=[nodes[(index+i)%len(nodes)] for i in range(count)]
+    end=nodes[(index+count)%len(nodes)]['p']
+    sizes=[v['length'] for v in lengths([chain+[dict(k='L',p=end)]])[0][:-1]]
+    length=sum(sizes)
+    if not 0<=distance<=length:
+        raise ValueError('Mark outside chain / العلامة خارج السلسلة')
+    remaining=length-distance if ref['reverse'] else distance
+    for i,size in enumerate(sizes):
+        if remaining<=size or i==count-1:
+            hit=(index+i)%len(nodes)
+            point=point_at(nodes[hit],nodes[(hit+1)%len(nodes)]['p'],min(size,remaining),size)
+            return dict(id=part['id'],version=part['version'],edge=index,count=count,
+                        reverse=ref['reverse'],length=length,point=point,mark_edge=hit)
+        remaining-=size

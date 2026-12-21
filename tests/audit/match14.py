@@ -24,6 +24,16 @@ def scenario(p):
     import os
     if os.environ.get('GRAFIS_SHOTS'):
         p.screenshot(path=os.path.join(os.environ['GRAFIS_SHOTS'],'match.png'))
+    for i in range(2):
+        p.locator('#chain'+str(i)).fill('2')
+        p.locator('#reverse'+str(i)).check()
+    p.locator('#pair-distance').fill('30')
+    p.locator('#pair-preview').click()
+    p.locator('#pair-save:enabled').wait_for()
+    assert '180.000 / 237.080' in p.locator('#pair-result').inner_text()
+    for i in range(2):
+        mark=p.locator('#map'+str(i)+' circle')
+        assert abs(float(mark.get_attribute('cy'))-50)<1e-6
     p.locator('#pair-save').click()
     p.locator('#pair-history button').wait_for()
     p.locator('dialog form button').click()

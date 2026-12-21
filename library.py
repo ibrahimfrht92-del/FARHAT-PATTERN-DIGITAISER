@@ -107,7 +107,7 @@ def get(key,v=None):
         row=c.execute('SELECT total,checked FROM counts WHERE job=?',(a['job'],)).fetchone()
         if v is None and any(active_marks(c,key,a['version'])):
             a['linked_marks']=True
-            a['assembly_marks']=[dict(code=pair['code'],distance=pair['distance'],edge=ref['edge'],
+            a['assembly_marks']=[dict(code=pair['code'],distance=pair['distance'],edge=ref['edge'],count=ref.get('count',1),
                                       reverse=ref['reverse'],mismatch=pair['mismatch'])
                                  for pair,ref in active_marks(c,key,a['version'])]
         if 'validation' not in a['metrics']: a['metrics']=evaluate(a)
@@ -227,7 +227,8 @@ def seam_pair(data):
         edges=[match_edge(a,r,distance) for a,r in zip(parts,refs)]
         # Only derived marks may depend on edges. Source edges never depend on marks.
         for edge,part in zip(edges,parts):
-            edge['edge_id']=edge_key(part,edge['edge'])
+            edge['edge_ids']=chain_keys(part,edge)
+            edge['edge_id']=edge['edge_ids'][0]
         delta=edges[1]['length']-edges[0]['length']
         result=dict(refs=edges,distance=distance,code=code.strip(),ease=ease,tolerance=tolerance,
                     delta=delta,mismatch=abs(delta-ease)>tolerance)
@@ -252,6 +253,11 @@ def edge_key(part,index):
     return uuid.uuid5(uuid.UUID(part['id']),pack(signature)).hex
 
 
+def chain_keys(part,ref):
+    size=len((part.get('paths') or part['rings'])[0])
+    return [edge_key(part,(ref['edge']+i)%size) for i in range(ref.get('count',1))]
+
+
 def active_marks(c,key,version):
     for row, in c.execute('SELECT value FROM seam_pairs WHERE a=? OR b=?',(key,key)):
         pair=json.loads(row)
@@ -272,6 +278,6 @@ def change_preview(d):
         ids={edge_key(proposed,i) for i in range(len(proposed['paths'][0]))}
         marks=[]
         for pair,ref in active_marks(c,current['id'],current['version']):
-            key=edge_key(current,ref['edge'])
-            marks.append(dict(code=pair['code'],edge_id=key,changed=key not in ids))
+            keys=chain_keys(current,ref)
+            marks.append(dict(code=pair['code'],edge_id=keys[0],changed=not ids.issuperset(keys)))
         return dict(marks=marks)

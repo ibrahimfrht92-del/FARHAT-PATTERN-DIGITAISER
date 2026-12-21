@@ -100,7 +100,7 @@ async function technicalSheet(){
   <p>${sized?metric.width.toFixed(2)+' × '+metric.height.toFixed(2)+' mm':L('Size unknown','المقاسات غير محددة')} · ${L('Quantity','الكمية')} ${esc(m.requiredQty||1)}</p>
   <p>${L('Allowance','البدل')} · ${sized?esc(a.offset||0)+' mm':'—'} · ${L('Edge guides','بدلات الأضلاع')} ${(a.edge_allowances||[]).map(g=>esc(g.width)+' mm').join(', ')||'—'}</p>
   <p>${L('Rotation','الدوران')} · ${m.grainRule==='any'?L('Any','حر'):m.grainRule==='half'?'0° / 180°':'0°'} · ${L('Mirror','عكس')} · ${m.mirrorRule==='allow'?L('Allowed','مسموح'):L('Forbidden','ممنوع')}</p>
-  ${(a.assembly_marks||[]).map(mark=>`<p>${esc(mark.code)} · ${L('Edge','ضلع')} ${mark.edge+1} · ${mark.distance} mm ${mark.reverse?L('from end','من النهاية'):L('from start','من البداية')} ${mark.mismatch?L('Review mismatch','راجع الاختلاف'):''}</p>`).join('')}
+  ${(a.assembly_marks||[]).map(mark=>`<p>${esc(mark.code)} · ${L('Edge','ضلع')} ${mark.edge+1} × ${mark.count} · ${mark.distance} mm ${mark.reverse?L('from end','من النهاية'):L('from start','من البداية')} ${mark.mismatch?L('Review mismatch','راجع الاختلاف'):''}</p>`).join('')}
   ${fields.map(([key,names])=>`<p><b>${L(...names)}</b> · ${esc(m[key])}</p>`).join('')}
   <small>${esc(a.id)}</small></article>`)
  }

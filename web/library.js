@@ -213,6 +213,7 @@ async function pairEdges(){
  <p>${L('Original outside edges only, excluding allowance. Select a coloured span.','الأضلاع الأصلية فقط دون البدل. اختر ضلعًا من الرسم.')}</p>
  <div class="row">${parts.map((a,i)=>`<section>${i+1}. ${esc(a.name)} · v${a.version}
  <div id="map${i}"></div><label>${L('Edge','ضلع')} <input id="edge${i}" type="number" min="1" max="${paths[i].length}" value="1"></label>
+ <label>${L('Consecutive edges','عدد الأضلاع المتتابعة')}<input type="number" id="chain${i}" min="1" max="${paths[i].length}" value="1"></label>
  <label><input type="checkbox" id="reverse${i}">${L('From end','من النهاية')}</label></section>`).join('')}</div>
  <label>${L('Mark','العلامة')}<input id="pair-code" value="A1" maxlength="40"></label>
  ${fields.map(([id,label,value])=>`<label>${label} mm<input id="pair-${id}" type="number" step="any" value="${value}"></label>`).join('')}
@@ -229,13 +230,13 @@ async function pairEdges(){
    const ring=parts[i].rings[0],x=Math.min(...ring.map(p=>p[0])),y=Math.min(...ring.map(p=>p[1]))
    const {width:w,height:h}=parts[i].metrics,pad=Math.max(w,h)/20
    el('map'+i).innerHTML=`<svg width="260" height="145" viewBox="${x-pad} ${y-pad} ${w+2*pad} ${h+2*pad}">
-   ${nodes.map((n,j)=>`<path data-index="${j}" d="M${n.p}${pathD(n,nodes[(j+1)%nodes.length].p)}" fill="none" stroke="${refs[i].edge===j?'#ef9827':'#238d88'}" stroke-width="5" vector-effect="non-scaling-stroke"/>`).join('')}
+   ${nodes.map((n,j)=>`<path data-index="${j}" d="M${n.p}${pathD(n,nodes[(j+1)%nodes.length].p)}" fill="none" stroke="${(j-refs[i].edge+nodes.length)%nodes.length<(refs[i].count??1)?'#ef9827':'#238d88'}" stroke-width="5" vector-effect="non-scaling-stroke"/>`).join('')}
    ${points[i]?`<circle cx="${points[i][0]}" cy="${points[i][1]}" r="${pad/2}" fill="#e04768"/>`:''}</svg>`
   })
  }
  function invalidate(){
   generation++
-  refs.forEach((r,i)=>{r.edge=+el('edge'+i).value-1;r.reverse=el('reverse'+i).checked})
+  refs.forEach((r,i)=>{r.edge=+el('edge'+i).value-1;r.count=+el('chain'+i).value;r.reverse=el('reverse'+i).checked})
   el('pair-save').disabled=true
   el('pair-result').textContent=''
   render()
@@ -254,7 +255,7 @@ async function pairEdges(){
    row.textContent=summary(record)+(record.stale?L(' · Revision changed',' · تغيرت النسخة'):'')
    row.onclick=()=>{
     const ordered=refs.map(r=>record.refs.find(a=>a.id===r.id))
-    ordered.forEach((a,i)=>{el('edge'+i).value=a.edge+1;el('reverse'+i).checked=a.reverse})
+    ordered.forEach((a,i)=>{el('edge'+i).value=a.edge+1;el('chain'+i).value=a.count||1;el('reverse'+i).checked=a.reverse})
     el('pair-code').value=record.code
     for(const [k] of fields)el('pair-'+k).value=k==='ease'&&ordered[0]!==record.refs[0]?-record.ease:record[k]
     invalidate()
