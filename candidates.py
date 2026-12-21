@@ -87,6 +87,16 @@ def find(g,r,threshold,strokes):
     regions=exclude_markers(mask,r,ambiguous) if board_workflow else []
     if not free and cv.countNonZero(ambiguous)>g.size*.012 and not strokes:
         raise ValueError('Shadow or low paper contrast')
+    # Brightness separation may succeed even when a pen stroke looks like a slot.
+    # Apply the same evidence check before manual overrides. Never modify calibrated masks.
+    if free and r.get('check_surface_ink') and not r.get('exterior_review'):
+        x,y,right,bottom=r.get('region') or (0,0,g.shape[1],g.shape[0])
+        plane=g[y:bottom,x:right]
+        rim=np.r_[plane[0],plane[-1],plane[:,0],plane[:,-1]]
+        edits=ink_proposals(mask[y:bottom,x:right],plane,np.median(rim),clear_frame=True)
+        if edits:
+            r['exterior_review']=dict(level=threshold,ink=len(edits),
+                unresolved=[[x+a,y+b,w,h] for a,b,w,h in edits])
     for points,diameter,foreground in strokes:
         cv.polylines(mask,[np.int32(np.array(points)*s)],False,255 if foreground else 0,max(1,int(diameter*s)))
     if free:
@@ -245,9 +255,9 @@ def warm_draft(rgb, report, strokes):
     return result
 
 
-def ink_proposals(mask,light,board_light):
+def ink_proposals(mask,light,board_light,clear_frame=False):
     """Only consider long dark marks bracketed by the same sheet across a short gap."""
-    if board_light<145:
+    if board_light<145 or not mask.any() or clear_frame and any(np.any(edge) for edge in (mask[0],mask[-1],mask[:,0],mask[:,-1])):
         return []
     external=cv.findContours(mask,cv.RETR_EXTERNAL,cv.CHAIN_APPROX_SIMPLE)[0]
     if not external:

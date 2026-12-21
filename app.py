@@ -78,9 +78,18 @@ def trace_image(image,report,settings,source):
         return segment(channel,report,settings['t'],settings['threshold'],strokes)
     if report.get('method')!='free' or report.get('paper_level') is not None:
         return trace(image)
+    # Restrict ink proposals to cream paper on a neutral, bright surface.
+    with Image.open(root/source) as photo:
+        photo.draft('RGB',(200,200))
+        photo.thumbnail((320,320))
+        b=cv.cvtColor(np.asarray(photo.convert('RGB')),cv.COLOR_RGB2LAB)[:,:,2]
+        rim=np.r_[b[0],b[-1],b[:,0],b[:,-1]]
+        report['check_surface_ink']=bool(124<=np.median(rim)<=132 and 138<=np.percentile(b,90)<=155)
     try:
         return trace(image)
     except ValueError as error:
+        report.pop('check_surface_ink',None)
+        report.pop('exterior_review',None)
         from candidates import colour_evidence,warm_draft
         with Image.open(root/source) as photo:
             rgb=np.asarray(ImageOps.exif_transpose(photo).convert('RGB'))
