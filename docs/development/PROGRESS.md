@@ -175,3 +175,6 @@
 
 ### CI: run extended import, dimension, packing, rules and study checks
 لم أجد مواصفات Capture التفصيلية في المستودع. يُستكمل التجميع دون افتراض بروتوكول أو تغيير QR.
+
+### Guides: document extended workshops in Arabic and English with verified screenshots
+التشغيل 50782958274 عند 61ec822 نجح 47+21 واختبارات واجهة. illustrated_ext نجح باللغتين من خادم معزول. 18 صورة حقيقية ببيانات مصطنعة ودليلان 9 صفحات لكل منهما، وخطة اختبار المالك.

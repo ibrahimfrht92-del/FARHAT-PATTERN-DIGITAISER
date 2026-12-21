@@ -1,0 +1,102 @@
+2026-12-21T10:43:49.2347699Z test_area_sampled_capture (test_accuracy.Accuracy.test_area_sampled_capture) ... ok
+2026-12-21T10:43:49.2353900Z test_native (test_accuracy.Accuracy.test_native) ... ok
+2026-12-21T10:43:49.2424364Z test_zero_and_fallback (test_accuracy.Accuracy.test_zero_and_fallback) ... ok
+2026-12-21T10:43:49.2425370Z test_camera (test_accuracy.Calibration.test_camera) ... ok
+2026-12-21T10:43:49.2435241Z test_map (test_accuracy.Calibration.test_map) ... ok
+2026-12-21T10:43:49.2441961Z test_deleted_hole (test_accuracy.Deviations.test_deleted_hole) ... ok
+2026-12-21T10:43:49.5346258Z test_arc_cubic_hole (test_accuracy.Exports.test_arc_cubic_hole) ... ok
+2026-12-21T10:43:49.5356162Z test_evidence (test_accuracy.Gate.test_evidence) ... ok
+2026-12-21T10:43:51.4076369Z test_low_resolution_is_flagged (test_accuracy.Gate.test_low_resolution_is_flagged) ... ok
+2026-12-21T10:43:53.7148074Z test_original_3600 (test_accuracy.Gate.test_original_3600) ... ok
+2026-12-21T10:43:53.7150971Z test_free_retains_pixels (test_alternative_calibration.AlternativeCalibration.test_free_retains_pixels) ... ok
+2026-12-21T10:43:53.7226634Z test_grid_proposal_requires_regular_spacing_and_explicit_pitch (test_alternative_calibration.AlternativeCalibration.test_grid_proposal_requires_regular_spacing_and_explicit_pitch) ... ok
+2026-12-21T10:43:53.7255430Z test_manual_perspective_units_and_holdout (test_alternative_calibration.AlternativeCalibration.test_manual_perspective_units_and_holdout) ... ok
+2026-12-21T10:43:53.7273214Z test_scale_requires_explicit_confirmation (test_alternative_calibration.AlternativeCalibration.test_scale_requires_explicit_confirmation) ... ok
+2026-12-21T10:43:53.7859545Z test_clipped (test_candidates.Candidates.test_clipped) ... ok
+2026-12-21T10:43:53.8794269Z test_crossing_guard (test_candidates.Candidates.test_crossing_guard) ... ok
+2026-12-21T10:43:53.9695313Z test_inside_guard (test_candidates.Candidates.test_inside_guard) ... ok
+2026-12-21T10:43:54.3534061Z test_long_piece (test_candidates.Candidates.test_long_piece) ... ok
+2026-12-21T10:43:54.4132828Z test_marker (test_candidates.Candidates.test_marker) ... ok
+2026-12-21T10:43:54.4994885Z test_small (test_candidates.Candidates.test_small) ... ok
+2026-12-21T10:43:54.6945545Z test_touch_overlap (test_candidates.Candidates.test_touch_overlap) ... ok
+2026-12-21T10:43:55.8194916Z test_new_layout (test_candidates.Proposal.test_new_layout) ... ok
+2026-12-21T10:43:55.8202666Z test_repair (test_candidates.Stability.test_repair) ... ok
+2026-12-21T10:44:00.3884552Z test_stress (test_candidates.Stability.test_stress) ... ok
+2026-12-21T10:44:00.4360329Z test_bad (test_engine.Engine.test_bad) ... ok
+2026-12-21T10:44:00.6858205Z test_calibration (test_engine.Engine.test_calibration) ... ok
+2026-12-21T10:44:05.1534569Z test_contours (test_engine.Engine.test_contours) ... ok
+2026-12-21T10:44:05.1548049Z test_curves (test_engine.Engine.test_curves) ... ok
+2026-12-21T10:44:05.2069791Z test_displaced_control (test_engine.Engine.test_displaced_control) ... ok
+2026-12-21T10:44:05.3191792Z test_export (test_engine.Engine.test_export) ... ok
+2026-12-21T10:44:07.4643240Z test_known_lens (test_engine.Engine.test_known_lens) ... ok
+2026-12-21T10:44:13.7527803Z test_acute_slot_hole_v (test_fine_features.FineFeatures.test_acute_slot_hole_v) ... ok
+2026-12-21T10:44:16.6834356Z test_direct_control (test_fine_features.FineFeatures.test_direct_control) ... ok
+2026-12-21T10:44:17.0002743Z test_fading_point_review (test_fine_features.FineFeatures.test_fading_point_review) ... ok
+2026-12-21T10:44:17.9057233Z test_faint_hole_not_invented (test_fine_features.FineFeatures.test_faint_hole_not_invented) ... ok
+2026-12-21T10:44:20.6042434Z test_geometry_on_fixed_four (test_fine_features.FineFeatures.test_geometry_on_fixed_four) ... ok
+2026-12-21T10:44:23.2519903Z test_lost_source_detail_and_refit (test_fine_features.FineFeatures.test_lost_source_detail_and_refit) ... ok
+2026-12-21T10:44:23.2574999Z test_no_bridging_disconnected_signal (test_fine_features.FineFeatures.test_no_bridging_disconnected_signal) ... ok
+2026-12-21T10:44:23.5331312Z test_operator_mask_untouched (test_fine_features.FineFeatures.test_operator_mask_untouched) ... ok
+2026-12-21T10:44:24.6585216Z test_review_gate_and_invalidation (test_fine_features.FineFeatures.test_review_gate_and_invalidation) ... ok
+2026-12-21T10:44:25.1233865Z test_tip_island_logged (test_fine_features.FineFeatures.test_tip_island_logged) ... ok
+2026-12-21T10:44:25.4899151Z test_unresolved_submillimetre_features (test_fine_features.FineFeatures.test_unresolved_submillimetre_features) ... ok
+2026-12-21T10:44:25.9236094Z test_physical_pages (test_print.Print.test_physical_pages) ... ok
+2026-12-21T10:44:25.9380032Z test_invalidating_native_edits (test_workflow.Workflow.test_invalidating_native_edits) ... ok
+2026-12-21T10:44:25.9449957Z test_legacy_and_invalidation (test_workflow.Workflow.test_legacy_and_invalidation) ... ok
+2026-12-21T10:44:28.9317255Z test_phone (test_workflow.Workflow.test_phone) ... ok
+2026-12-21T10:44:28.9552393Z test_security (test_workflow.Workflow.test_security) ... ok
+2026-12-21T10:44:28.9554241Z Ran 47 tests in 45.270s
+2026-12-21T10:44:28.9554769Z OK
+2026-12-21T10:44:29.4467328Z test_mitre (test_allowance133.SeamTests.test_mitre) ... ok
+2026-12-21T10:44:29.4852390Z test_classic_and_circle (test_dxf_import.DXFPreflight.test_classic_and_circle) ... ok
+2026-12-21T10:44:29.5194904Z test_explicit_layer_and_bulge_limit (test_dxf_import.DXFPreflight.test_explicit_layer_and_bulge_limit) ... ok
+2026-12-21T10:44:29.5319011Z test_holes_native_arcs (test_dxf_import.DXFPreflight.test_holes_native_arcs) ... ok
+2026-12-21T10:44:29.5564947Z test_invalid_topology_and_unsupported_selected_entity (test_dxf_import.DXFPreflight.test_invalid_topology_and_unsupported_selected_entity) ... ok
+2026-12-21T10:44:29.5786547Z test_no_implicit_closure_or_multiple_exteriors (test_dxf_import.DXFPreflight.test_no_implicit_closure_or_multiple_exteriors) ... ok
+2026-12-21T10:44:29.5912271Z test_units_reflection_and_excluded (test_dxf_import.DXFPreflight.test_units_reflection_and_excluded) ... ok
+2026-12-21T10:44:29.6230650Z test_units_require_confirmation (test_dxf_import.DXFPreflight.test_units_require_confirmation) ... ok
+2026-12-21T10:44:29.6422708Z test_arc_and_cubic (test_guides14.Guides.test_arc_and_cubic) ... ok
+2026-12-21T10:44:29.6432760Z test_variable_corner (test_guides14.Guides.test_variable_corner) ... ok
+2026-12-21T10:44:29.6458091Z test_cut (test_layout14.Layout.test_cut) ... ok
+2026-12-21T10:44:29.6483357Z test_defect (test_layout14.Layout.test_defect) ... ok
+2026-12-21T10:44:29.6535754Z test_exact_spacing (test_layout14.Layout.test_exact_spacing) ... ok
+2026-12-21T10:44:29.6588351Z test_layout (test_layout14.Layout.test_layout) ... ok
+2026-12-21T10:44:29.6593092Z test_recheck (test_layout14.Layout.test_recheck) ... ok
+2026-12-21T10:44:29.6610170Z test_rotation (test_layout14.Layout.test_rotation) ... ok
+2026-12-21T10:44:29.6739824Z test_cut (test_outputs_ext.Outputs.test_cut) ... ok
+2026-12-21T10:44:29.6986467Z test_matching_layers (test_outputs_ext.Outputs.test_matching_layers) ... ok
+2026-12-21T10:44:29.7009057Z test_plot (test_outputs_ext.Outputs.test_plot) ... ok
+2026-12-21T10:44:29.7167129Z test_variable (test_outputs_ext.Outputs.test_variable) ... ok
+2026-12-21T10:44:29.7944084Z test_y (test_scale14.Scales.test_y) ... ok
+2026-12-21T10:44:29.7945311Z Ran 21 tests in 0.350s
+2026-12-21T10:44:29.7945550Z OK
+2026-12-21T10:44:30.4190991Z PASS isolated loopback endpoint: preview, unit rejection, header check, no library writes
+2026-12-21T10:44:30.4192301Z PASS confirmation, stale inputs, server geometry, source bytes, export gate
+2026-12-21T10:44:30.4193232Z PASS duplicate provenance and restored SQLite DXF source deduplication
+2026-12-21T10:44:31.0234116Z PASS stale study rejected and restored project revalidated
+2026-12-21T10:44:31.6931905Z PASS seed 39017: 107 fit and 293 rejected. All matched analytic spacing and stock tests.
+2026-12-21T10:44:32.2740013Z PASS desktop activation, old library retained, two DXF sources, hole arcs, seam chain across index zero
+2026-12-21T10:44:32.2741464Z PASS corrupted DXF rejected before activation
+2026-12-21T10:44:32.5004392Z PASS clockwise and counter-clockwise rings offset the same side to the exterior
+2026-12-21T10:44:32.5012378Z PASS rejected curved source edge
+2026-12-21T10:44:32.5013246Z PASS rejected seam crossing the opposite wall of a concavity
+2026-12-21T10:44:32.5014099Z PASS rejected simultaneous whole seam and per-edge seam
+2026-12-21T10:44:32.5014867Z PASS rejected overlapping independent seam guides
+2026-12-21T10:44:54.1723301Z PASS assembly selection, constraints, quantity and no double counting
+2026-12-21T10:44:54.1724615Z PASS DXF invalidation, confirmation, save and reopen
+2026-12-21T10:44:54.1725182Z PASS DXF view, scale, excluded entities, conflicting units, unchanged library
+2026-12-21T10:44:56.4495465Z PASS stable span identity, preview without commit, changed edge detection
+2026-12-21T10:44:56.4496442Z PASS arc vs chord, actual mark coordinates, persistence and stale revision
+2026-12-21T10:44:59.1288255Z PASS Chromium sheet PDF text readback
+2026-12-21T10:44:59.1289179Z PASS two L shapes, overlap, replan, reopen, source unchanged
+2026-12-21T10:45:01.4945238Z PASS restored coordinates and original from separate job; units remain px
+2026-12-21T10:45:03.8204097Z PASS pointer arc selection, preview warning, dismiss and apply, preserved original
+2026-12-21T10:45:05.9021075Z PASS initial undo, retained library copy and redo chain
+2026-12-21T10:45:08.3202203Z PASS tab switching, library, independent persisted history
+2026-12-21T10:45:11.9371516Z PASS compared photo, mark review, slot, punch, export gate
+2026-12-21T10:45:14.3205785Z PASS parent, partial, quantities and filtered groups
+2026-12-21T10:45:18.7633065Z PASS consecutive numeric drawing with delayed save
+2026-12-21T10:45:21.1703354Z PASS group edit and geometry preservation
+2026-12-21T10:45:21.1704457Z PASS orphan rejected, two cm parts with one hole, source and selection
+2026-12-21T10:45:23.6905289Z PASS dimension, visibility, undo, redo and reopen
+2026-12-21T10:45:25.9922068Z PASS rule cycle rejected, preview, apply, undo, redo
