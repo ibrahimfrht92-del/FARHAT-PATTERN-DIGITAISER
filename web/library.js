@@ -141,7 +141,7 @@ function showDxfPreview(){
  const dialog=document.createElement('dialog')
  dialog.innerHTML=`<form method="dialog"><button>${L('Close','إغلاق')}</button></form>
  <h2>${L('Review and import DXF','مراجعة واستيراد DXF')}</h2>
- <p>${L('One closed exterior polyline and optional hole polylines. Other layers are reported, not imported. Confirm after preview to save.','محيط مغلق واحد وفتحات اختيارية. تُعرض الطبقات الأخرى في التقرير ولا تُستورد. أكّد بعد المعاينة للحفظ.')}</p>
+ <p>${L('One exterior and optional holes. Closed 2D polylines or circles. Other layers are reported, not imported. Confirm after preview to save.','محيط واحد وفتحات اختيارية من دوائر أو خطوط متعددة مستوية مغلقة. تُعرض الطبقات الأخرى في التقرير ولا تُستورد. أكّد بعد المعاينة للحفظ.')}</p>
  <label>${L('ASCII DXF file','ملف DXF نصي')}<input type="file" accept=".dxf" id="dxf-source"></label>
  <label>${L('Exterior layer','طبقة المحيط')}<input id="dxf-cut" value="CUT" maxlength="255"></label>
  <label>${L('Hole layer','طبقة الفتحات')}<input id="dxf-hole" value="HOLE" maxlength="255"></label>

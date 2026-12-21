@@ -91,5 +91,24 @@ class DXFPreflight(unittest.TestCase):
             preview(text(doc))
 
 
+
+    def test_classic_and_circle(self):
+        doc=document()
+        model=doc.modelspace()
+        outer=model.add_polyline2d([(0,0),(100,0),(100,50),(0,50)],close=True,dxfattribs={'layer':'CUT'})
+        circle=model.add_circle((20,20),4,dxfattribs={'layer':'HOLE'})
+        a=preview(text(doc))
+        self.assertEqual(a['hole_count'],1)
+        self.assertEqual(a['paths'][1][0]['p'],[24,-20])
+        from curves import lengths
+        import math
+        self.assertAlmostEqual(sum(n['length'] for n in lengths(a['paths'])[1]),8*math.pi)
+        circle.dxf.center=(20,20,1)
+        with self.assertRaises(ValueError): preview(text(doc))
+        circle.dxf.center=(20,20,0)
+        outer.dxf.flags |= 4
+        with self.assertRaises(ValueError): preview(text(doc))
+
+
 if __name__ == "__main__":
     unittest.main()

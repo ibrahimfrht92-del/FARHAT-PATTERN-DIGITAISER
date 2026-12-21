@@ -18,8 +18,8 @@ UNIT_CODES = {name: code for code, (name, _) in UNITS.items()}
 def preview(text, cut_layer="CUT", hole_layer="HOLE", unit=None):
     """Validate a strict first DXF subset, retaining native line/arc semantics.
 
-    Exactly one closed planar LWPOLYLINE in the chosen exterior layer;
-    optional contained closed LWPOLYLINE holes in the separate hole layer.
+    Exactly one closed planar contour in the chosen exterior layer;
+    optional contained closed holes in the separate hole layer.
     Other entities are explicitly reported, never silently promoted to cuts.
     """
     if not isinstance(text, str) or not text or len(text.encode("utf-8")) > MAX_TEXT:
@@ -56,14 +56,9 @@ def preview(text, cut_layer="CUT", hole_layer="HOLE", unit=None):
         if key not in (cut_layer.casefold(), hole_layer.casefold()):
             ignored[(layer, entity.dxftype())] += 1
             continue
-        if entity.dxftype() != "LWPOLYLINE" or not entity.closed:
-            raise ValueError("Selected layers require closed LWPOLYLINE / يلزم محيط مغلق مدعوم")
-        if tuple(entity.dxf.extrusion) != (0, 0, 1) or entity.dxf.elevation != 0:
-            raise ValueError("Only planar XY geometry supported / الهندسة المستوية فقط")
-        if entity.dxf.const_width != 0 or entity.has_width:
-            raise ValueError("Polyline widths not supported / عرض الخط غير مدعوم")
+        points=planar_points(entity)
         nodes = []
-        for x, y, bulge in entity.get_points("xyb"):
+        for x, y, bulge in points:
             p = [float(x * scale), float(-y * scale)]
             b = float(-bulge)
             if not all(math.isfinite(v) for v in (*p, b)):
@@ -84,3 +79,33 @@ def preview(text, cut_layer="CUT", hole_layer="HOLE", unit=None):
                 excluded=[dict(layer=l, entity_type=t, count=n)
                           for (l,t),n in sorted(ignored.items())],
                 reviewed=False, preview_only=True)
+
+def planar_points(entity):
+    kind=entity.dxftype()
+    error='Use closed planar polylines or circles / اختر خطوطًا متعددة مغلقة مستوية أو دوائر'
+    if kind not in ('LWPOLYLINE','POLYLINE','CIRCLE'):
+        raise ValueError(error)
+    d=entity.dxf
+    if tuple(d.extrusion)!=(0,0,1) or d.thickness:
+        raise ValueError('Only planar XY geometry supported / الهندسة المستوية فقط')
+    if kind=='CIRCLE':
+        x,y,z=d.center
+        r=d.radius
+        if z or not r>0:
+            raise ValueError(error)
+        quarter=math.tan(math.pi/8)
+        return [(x+r,y,quarter),(x,y+r,quarter),(x-r,y,quarter),(x,y-r,quarter)]
+    if kind=='POLYLINE':
+        if (not entity.is_2d_polyline or not entity.is_closed or d.flags & ~129
+                or tuple(d.elevation)!=(0,0,0) or d.default_start_width or d.default_end_width
+                or any(v.dxf.location.z or v.dxf.flags or v.dxf.start_width or v.dxf.end_width
+                       for v in entity.vertices)):
+            raise ValueError(error)
+        return [(v.dxf.location.x,v.dxf.location.y,v.dxf.bulge) for v in entity.vertices]
+    if not entity.closed:
+        raise ValueError(error)
+    if d.elevation != 0:
+        raise ValueError('Only planar XY geometry supported / الهندسة المستوية فقط')
+    if d.const_width != 0 or entity.has_width:
+        raise ValueError('Polyline widths not supported / عرض الخط غير مدعوم')
+    return entity.get_points('xyb')
