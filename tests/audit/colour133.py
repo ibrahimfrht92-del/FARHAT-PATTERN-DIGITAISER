@@ -22,8 +22,15 @@ def scenario(page):
     }""")
     page.locator('#files').set_input_files(dict(name='yellow.png',mimeType='image/png',buffer=base64.b64decode(content)))
     page.locator("#queue > section").first.wait_for()
-    page.wait_for_function("async()=>Object.values(await (await fetch('/jobs')).json()).every(j=>['done','error'].includes(j.state))")
-    job=list(page.request.get('http://127.0.0.1:18731/jobs').json().values())[-1]
+    # Wait for a nonempty response and a terminal state, not a truthy JS promise.
+    for _ in range(120):
+        jobs=page.request.get('http://127.0.0.1:18731/jobs').json()
+        if jobs and all(j['state'] in ('done','error') for j in jobs.values()):
+            break
+        page.wait_for_timeout(250)
+    else:
+        raise AssertionError('Extraction did not complete within the polling budget')
+    job=list(jobs.values())[-1]
     print(job['state'],job.get('reason'))
     assert job['state']=='done'
     page.get_by_text('Edit piece 1').first.click()
