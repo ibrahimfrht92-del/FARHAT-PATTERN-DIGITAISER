@@ -1,0 +1,24 @@
+windows	Run New-Item -ItemType Directory -Force evidence/desktop-ci | Out-Null	2026-12-21T00:35:04.6239775Z Ran 47 tests in 52.583s
+windows	Run New-Item -ItemType Directory -Force evidence/desktop-ci | Out-Null	2026-12-21T00:36:42.0118466Z PASS Windows x64 installation, bundled runtime, loopback startup, sample processing, 1500 mm board, uninstallation and library retention
+windows	Run New-Item -ItemType Directory -Force evidence/desktop-ci | Out-Null	2026-12-21T00:37:02.7720037Z PASS Windows x64 V1.3.2 upgrade preserved the populated database, original photo and settings and reopened the pattern
+linux	Run set -o pipefail	2026-12-21T00:34:35.3224623Z Ran 47 tests in 44.243s
+linux	Verify clean install and V1.3.2 upgrade offline	2026-12-21T00:35:52.6891408Z Port conflict fallback http://127.0.0.1:40407, startup ready in 0.630 s
+linux	Verify clean install and V1.3.2 upgrade offline	2026-12-21T00:35:52.6896101Z Server-only peak RSS VmHWM:	  218476 kB
+linux	Verify clean install and V1.3.2 upgrade offline	2026-12-21T00:35:52.6896630Z Loopback listener stopped after SIGTERM
+linux	Verify clean install and V1.3.2 upgrade offline	2026-12-21T00:35:54.2820633Z Closing the dedicated window stopped the backend
+linux	Verify clean install and V1.3.2 upgrade offline	2026-12-21T00:35:56.7298138Z Purge removed application and launcher and preserved the user library
+linux	Verify clean install and V1.3.2 upgrade offline	2026-12-21T00:36:02.6931406Z Port conflict fallback http://127.0.0.1:38683, startup ready in 0.625 s
+linux	Verify clean install and V1.3.2 upgrade offline	2026-12-21T00:36:02.6935653Z Server-only peak RSS VmHWM:	  218216 kB
+linux	Verify clean install and V1.3.2 upgrade offline	2026-12-21T00:36:02.6936112Z Loopback listener stopped after SIGTERM
+linux	Verify clean install and V1.3.2 upgrade offline	2026-12-21T00:36:04.9670345Z Upgrade from V1.3.2 preserved the populated SQLite database, saved settings and source photographs byte for byte
+linux	Verify clean install and V1.3.2 upgrade offline	2026-12-21T00:36:08.9698914Z Port conflict fallback http://127.0.0.1:35357, startup ready in 0.577 s
+linux	Verify clean install and V1.3.2 upgrade offline	2026-12-21T00:36:08.9703593Z Server-only peak RSS VmHWM:	  214884 kB
+linux	Verify clean install and V1.3.2 upgrade offline	2026-12-21T00:36:08.9704141Z Loopback listener stopped after SIGTERM
+linux	Verify clean install and V1.3.2 upgrade offline	2026-12-21T00:36:10.5653295Z Closing the dedicated window stopped the backend
+linux	Verify clean install and V1.3.2 upgrade offline	2026-12-21T00:36:13.0016187Z Purge removed application and launcher and preserved the user library
+linux	Run browser acceptance and capture changed functions	2026-12-21T00:36:46.1409536Z PASS native curve split, exact join, undo, redo, handle drag and reload
+linux	Run browser acceptance and capture changed functions	2026-12-21T00:36:49.7044509Z PASS compared photo, mark review, slot, punch, export gate
+linux	Run browser acceptance and capture changed functions	2026-12-21T00:36:52.1392909Z PASS tab switching, library, independent persisted history
+linux	Run browser acceptance and capture changed functions	2026-12-21T00:36:54.5115621Z PASS restored coordinates and original from separate job; units remain px
+linux	Run browser acceptance and capture changed functions	2026-12-21T00:37:10.5059674Z trace None
+linux	Run browser acceptance and capture changed functions	2026-12-21T00:37:10.7174739Z AssertionError

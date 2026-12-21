@@ -75,3 +75,4 @@
 - B3: temporary reference opacity now adjustable to zero; units_a1 verified paths remain visible and source unchanged.
 - B8: measured point/curve edits, save and pan on both builds. Four additional tabs created and closed in Chromium. Heap recovery inconclusive.
 - e55db5a is the installer input. V133-TASK-MATRIX.md records the remaining release gates. tab_memory133 removed automation references and measured three close cycles.
+- Test candidate e55db5a. CI 50701594613, 50702191029 and 50702501087. Verified checksums and packaged artifacts. No release tag. See matrix and V133-TEST-INSTALL-AR.md for limitations and next checks.

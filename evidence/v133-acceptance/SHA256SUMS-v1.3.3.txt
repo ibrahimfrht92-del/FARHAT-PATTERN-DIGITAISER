@@ -1,0 +1,4 @@
+7f9b6761335b5673d7547dd1ba1319406ecc18bc1d6c5424fdd4ff06f8a42761  Farahat-Pattern-Digitizer-Setup-x64.exe
+bbdbf0ce8e953cfeeb85112a6783dd9fc38af9f24ad448daa8b97d7fbd33d752  farahat-pattern-digitizer_1.3.3_amd64.deb
+ccc47dfdb8995547899c4a664aa2786b4fbf1f182ec5db2cf6900eba3505f1f4  farahat-pattern-digitizer-v1.3.3-evidence.zip
+91bae94c4fbc6656f356506b67a255f41289d47e7b562eb8cd4884e57c0b773a  farahat-pattern-digitizer-v1.3.3-source.zip

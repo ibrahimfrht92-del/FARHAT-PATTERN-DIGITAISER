@@ -1,0 +1,36 @@
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:29.6620611Z done None
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:32.9482130Z PASS cm default, rectangle, repeated changes and both rulers
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:33.1592450Z PASS 5 mm [1260, 510]
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:33.1993918Z PASS 0.5 cm [1260, 510]
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:33.2426255Z PASS 0.5 in [1275.4, 525.4000000000001]
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:33.2725931Z PASS 0.75 in [1288.1, 538.0999999999999]
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:33.5446698Z PASS reopen and preference
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:33.7585995Z PASS square units and 10 x 20 mm V notch
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:36.0805384Z PASS saved pixel edits, curve and hole
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:36.7769776Z PASS consent gate, cancel, proportional transform, units, seam and reopen
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:36.9823716Z PASS explicit stretch, vertical length and transformed hole
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:37.8296993Z PASS original restored and advanced references applied to same edited drawing
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:43.6768342Z PASS markerless default, ROI, threshold, brush, preview, new copy and blocked DXF
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:45.8841414Z PASS closure and review at wheel steps 0
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:46.8008559Z PASS closure and review at wheel steps 4
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:47.5005596Z PASS closure and review at wheel steps -3
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:47.6736227Z PASS crossing rejected and marked, draft retained
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:49.8032572Z PASS image review, direct sizing and blocked export
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:55.6686812Z PASS D01 no-motion keeps revision and D02 pointercancel/Escape discard drag
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:59.0555994Z PASS D03 context menu, D04 keyboard cancellation and safe switching, D05 live stitch preview and all three markings
+resume	Continue browser acceptance from colour133	2026-12-21T00:39:59.3125554Z PASS two-point measurement and segment length are in mm and do not save
+resume	Continue browser acceptance from colour133	2026-12-21T00:40:00.7851954Z PASS D06 incomplete cutout feedback, Enter confirmation and atomic rejection of a crossed hole
+resume	Continue browser acceptance from colour133	2026-12-21T00:40:01.5522549Z PASS D07 preserves pan through undo/redo; D08 grid snap leaves wheel anchor unchanged
+resume	Continue browser acceptance from colour133	2026-12-21T00:40:02.0316771Z PASS single, additive and box selection keep the saved geometry
+resume	Continue browser acceptance from colour133	2026-12-21T00:40:03.6627717Z PASS insert and remove line node, split and exact join through the UI
+resume	Continue browser acceptance from colour133	2026-12-21T00:40:07.0680244Z PASS Bézier, arc and V-cut preview, commit, numeric checks, undo and redo
+resume	Continue browser acceptance from colour133	2026-12-21T00:40:10.6746516Z PASS rotation, mirror, seam, refit, layer controls, opacity, naming and review round trip
+resume	Continue browser acceptance from colour133	2026-12-21T00:40:11.2989567Z PASS stale editor cannot overwrite a revision saved by another tab
+resume	Continue browser acceptance from colour133	2026-12-21T00:40:11.8941180Z PASS Arabic RTL reload and compact editor at 1024×700
+resume	Continue browser acceptance from colour133	2026-12-21T00:40:13.8416233Z PASS invalid scratch contour remains unsaved; manual rectangle is exact and has no photo provenance
+resume	Continue browser acceptance from colour133	2026-12-21T00:40:15.5048294Z PASS eight native shapes, typed coordinates, mouse preview and placement, and unchanged cut geometry
+resume	Continue browser acceptance from colour133	2026-12-21T00:40:17.4914765Z PASS construction trim, extend, join, close, split, undo/redo, transforms, conversions and Bézier handle drag
+resume	Continue browser acceptance from colour133	2026-12-21T00:40:17.8592313Z PASS reopen, manual review gate, native JSON, and construction excluded from production DXF
+resume	Continue browser acceptance from colour133	2026-12-21T00:40:18.2418822Z PASS Arabic construction controls and cancellation in RTL
+resume	Continue browser acceptance from colour133	2026-12-21T00:40:20.3895175Z PASS invalid scratch contour remains unsaved; manual rectangle is exact and has no photo provenance
+resume	Continue browser acceptance from colour133	2026-12-21T00:40:33.4790069Z playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 12000ms exceeded.
