@@ -58,16 +58,32 @@ def create_manual(nodes,name):
 def create_vector(paths,name,source=None,provenance=None):
     if not isinstance(name,str) or not name.strip() or len(name)>160:
         raise ValueError('Enter a pattern name / أدخل اسم الاسطمبة')
+    with transaction() as c:
+        return dict(id=insert_vector(c,paths,name,source,provenance))
+
+
+def insert_vector(c,paths,name,source,provenance):
     key=uuid.uuid4().hex
     original=dict(id=key,origin='manual',source=None,job=None,raw=None,calibration=None,created=time.time())
+    if provenance:
+        original['dxf']=provenance
+        c.execute('INSERT OR IGNORE INTO dxf_sources VALUES (?,?)',(provenance['sha256'],source))
+    c.execute('INSERT INTO original VALUES (?,?)',(key,pack(original)))
+    record(c,dict(original,paths=paths,name=name.strip(),version=0,lines=[],meta={},
+                  archived=False,tolerance=1,reviewed=False,physical={}))
+    return key
+
+
+def import_set(pieces,name,source,info):
+    if not isinstance(name,str) or not name.strip() or len(name)>150:
+        raise ValueError('Enter a name up to 150 characters / أدخل اسمًا حتى ١٥٠ حرفًا')
+    ids=[]
     with transaction() as c:
-        if provenance:
-            original['dxf']=provenance
-            c.execute('INSERT OR IGNORE INTO dxf_sources VALUES (?,?)',(provenance['sha256'],source))
-        c.execute('INSERT INTO original VALUES (?,?)',(key,pack(original)))
-        record(c,dict(original,paths=paths,name=name.strip(),version=0,lines=[],meta={},
-                      archived=False,tolerance=1,reviewed=False,physical={}))
-    return dict(id=key)
+        for i,piece in enumerate(pieces,1):
+            ref=dict(info,index=i,total=len(pieces),**{k:piece[k] for k in ('bounds','width','height','hole_count')})
+            ids.append(insert_vector(c,piece['paths'],f'{name} / {i:02}',source,ref))
+    return dict(id=ids[0],ids=ids)
+
 
 def record(c,a):
     meta=a.get('meta',{})

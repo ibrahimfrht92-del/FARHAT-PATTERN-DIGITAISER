@@ -15,7 +15,7 @@ UNITS = {1: ("in", 25.4), 4: ("mm", 1.0), 5: ("cm", 10.0)}
 UNIT_CODES = {name: code for code, (name, _) in UNITS.items()}
 
 
-def preview(text, cut_layer="CUT", hole_layer="HOLE", unit=None):
+def preview(text, cut_layer="CUT", hole_layer="HOLE", unit=None, multiple=False):
     """Validate a strict first DXF subset, retaining native line/arc semantics.
 
     Exactly one closed planar contour in the chosen exterior layer;
@@ -69,12 +69,30 @@ def preview(text, cut_layer="CUT", hole_layer="HOLE", unit=None):
             raise ValueError("DXF node limit / تجاوز الحد الأقصى للنقاط")
         ring = validate_path(nodes, True)
         (outer if key == cut_layer.casefold() else holes).append((nodes, ring))
-    if len(outer) != 1:
+    if not outer or (len(outer)!=1 and not multiple):
         raise ValueError("Select one exterior contour / اختر محيطًا خارجيًا واحدًا")
-    paths, rings = map(list, zip(*(outer + holes)))
-    shape = polygon(rings)
-    x, y, X, Y = shape.bounds
-    return dict(source_unit=source_unit, units="mm", paths=paths, rings=rings,
+    if len(outer)>50:
+        raise ValueError("Split into files of up to 50 pieces / قسّم الملف إلى مجموعات حتى ٥٠ قطعة")
+    shapes=[polygon([ring]) for _,ring in outer]
+    for i,shape in enumerate(shapes):
+        if any(shape.intersects(other) for other in shapes[:i]):
+            raise ValueError("Separate touching or nested outlines / افصل الحدود المتلامسة أو المتداخلة")
+    groups=[[o] for o in outer]
+    for hole in holes:
+        interior=polygon([hole[1]])
+        owners=[i for i,shape in enumerate(shapes) if shape.contains_properly(interior)]
+        if len(owners)!=1:
+            raise ValueError("Check hole position / راجع موقع الفتحة داخل قطعة واحدة")
+        groups[owners[0]].append(hole)
+    pieces=[]
+    for group in groups:
+        paths,rings=map(list,zip(*group))
+        x,y,X,Y=polygon(rings).bounds
+        pieces.append(dict(paths=paths,rings=rings,bounds=[x,y,X,Y],width=X-x,height=Y-y,hole_count=len(group)-1))
+    x,y=min(p['bounds'][0] for p in pieces),min(p['bounds'][1] for p in pieces)
+    X,Y=max(p['bounds'][2] for p in pieces),max(p['bounds'][3] for p in pieces)
+    return dict(source_unit=source_unit, units="mm", paths=[n for p in pieces for n in p['paths']],
+                pieces=pieces,rings=[r for p in pieces for r in p['rings']],
                 width=X-x, height=Y-y, hole_count=len(holes), bounds=[x,y,X,Y],
                 excluded=[dict(layer=l, entity_type=t, count=n)
                           for (l,t),n in sorted(ignored.items())],

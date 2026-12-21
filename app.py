@@ -229,7 +229,7 @@ def api(action):
     if action in ('dxf-preview','dxf-import'):
         from dxf_import import preview
         cut,hole=d.get('cut_layer','CUT'),d.get('hole_layer','HOLE')
-        result=preview(d.get('text'),cut,hole,d.get('unit'))
+        result=preview(d.get('text'),cut,hole,d.get('unit'),multiple=d.get('multiple') is True)
         source=d['text'].encode('utf-8')
         info=dict(sha256=hashlib.sha256(source).hexdigest(),cut_layer=cut,hole_layer=hole,
                   unit_override=d.get('unit'),**{k:result[k] for k in
@@ -239,6 +239,8 @@ def api(action):
             return dict(result,proof=proof)
         if d.get('confirmed') is not True or d.get('proof')!=proof:
             raise ValueError('Preview and confirm layers and size again / راجع الطبقات والمقاسات مجددًا')
+        if len(result['pieces'])>1:
+            return db.import_set(result['pieces'],d.get('name'),source,info)
         return db.create_vector(result['paths'],d.get('name'),source,info)
     if action in ('set-size','restore-drawing'):
         from dimensions import size

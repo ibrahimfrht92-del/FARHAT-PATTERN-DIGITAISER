@@ -145,3 +145,6 @@
 
 ### F09: verify archived DXF bytes before restoring a library
 بعد be6185c. نجح restore_chains وdxf_api14 بما فيه رفض تلف المصدر. بوابات الجهاز والقياس ما زالت مفتوحة.
+
+### DXF: import up to 50 disjoint outlines atomically with owned holes
+نجحت 7 اختبارات وdxf_api14 وmulti_ext. فُحص رفض الفتحة خارج القطع وتوزيع فتحة على الثانية ووحدات cm وحفظ بصمة المصدر.
