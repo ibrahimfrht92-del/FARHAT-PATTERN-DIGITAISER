@@ -77,7 +77,9 @@ function library(){
  <button id="pick-group">${L("Select all matches","تحديد كل النتائج")}</button><button id="clear-catalog-selection">${L('Clear selection','ألغِ التحديد')}</button></div><div class="catalog-facets">${facets.join('')}</div>
  <div class="row"><span id="catalog-count" role="status"></span><span class="grow"></span>
  <button id="catalog-prev">${L('Previous page','الصفحة السابقة')}</button><button id="catalog-next">${L('Next page','الصفحة التالية')}</button></div></section>
+ <details id="piece-tree"><summary>${L('Select vehicle groups within current results','اختيار مجموعات السيارة من النتائج الحالية')}</summary><div style="max-height:35vh;overflow:auto"></div></details>
  <div id="results" class="cards"></div>`)
+ $('piece-tree').ontoggle=()=>{if($('piece-tree')?.open)filter()}
  $('search').value=catalogFilter.query
  $('archive').checked=catalogFilter.archived
  $('sort').checked=catalogFilter.sort
@@ -109,7 +111,60 @@ function library(){
  }
  filter()
 }
+function pieceTree(results){
+ const tree=$('piece-tree')
+ if(!tree.open)return
+ const levels=['make','model','generation','year','seat','component','assembly']
+ const opened=new Set(Array.from(tree.querySelectorAll('details[open]'),d=>d.dataset.branch))
+ function build(rows,depth,branch){
+  const root=document.createElement('div')
+  root.style.paddingInlineStart='1em'
+  const groups=new Map()
+  const key=levels[depth]
+  for(const {item} of rows){
+   const name=key?String(item.meta?.[key]??'').trim():item.name
+   const token=key?catalogText(name):item.id
+   if(!groups.has(token))groups.set(token,{name,items:[]})
+   groups.get(token).items.push({item})
+  }
+  for(const [token,{name,items}] of groups){
+   const box=document.createElement(key?'details':'div')
+   const label=document.createElement(key?'summary':'label')
+   const pick=document.createElement('input')
+   pick.type='checkbox'
+   pick.groupIds=items.map(({item})=>item.id)
+   pick.onchange=()=>{
+    const next=new Set(catalogSelection)
+    for(const id of pick.groupIds)pick.checked?next.add(id):next.delete(id)
+    if(next.size>50){
+     toast(L('Select at most 50 patterns','اختر ٥٠ اسطمبة بحد أقصى'))
+     catalogStatus()
+     return
+    }
+    catalogSelection.clear()
+    for(const id of next)catalogSelection.add(id)
+    for(const el of document.querySelectorAll('#results .pick'))el.checked=next.has(el.value)
+    catalogStatus()
+   }
+   label.append(pick,(key?L(...catalogFields[key])+' · ':'')+(name||L('Unclassified','غير مصنف'))+' ('+items.length+')')
+   box.append(label)
+   if(key){
+    box.dataset.branch=JSON.stringify([...branch,token])
+    box.open=opened.has(box.dataset.branch)
+    box.append(build(items,depth+1,[...branch,token]))
+   }
+   root.append(box)
+  }
+  return root
+ }
+ tree.querySelector('div').replaceChildren(build(results,0,[]))
+}
 function catalogStatus(){
+ for(const input of document.querySelectorAll('#piece-tree input')){
+  const count=input.groupIds.filter(id=>catalogSelection.has(id)).length
+  input.checked=count===input.groupIds.length
+  input.indeterminate=count>0&&!input.checked
+ }
  const qty=catalogRows.reduce((sum,{item})=>sum+(catalogSelection.has(item.id)?Number(item.meta?.requiredQty||1):0),0)
  $('catalog-count').textContent=`${catalogFilter.page+1}/${$('catalog-next').dataset.pages} · ${$('catalog-next').dataset.total} ${L('matches','نتيجة')} · ${catalogSelection.size} ${L('selected','محدد')} · ${qty} ${L('pieces required','قطعة مطلوبة')}`
  $('clear-catalog-selection').disabled=!catalogSelection.size
@@ -119,6 +174,7 @@ function filter(){
  const facets=Object.entries(catalogFilter.facets).filter(([,value])=>value)
  const results=catalogRows.filter(({item,text})=>item.archived===catalogFilter.archived&&
   q.every(word=>text.includes(word))&&facets.every(([key,value])=>catalogText(item.meta?.[key])===value))
+ pieceTree(results)
  $('pick-group').disabled=!results.length
  $('pick-group').onclick=()=>{
   const ids=new Set([...catalogSelection,...results.map(({item})=>item.id)])
