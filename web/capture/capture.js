@@ -138,6 +138,7 @@ $('shoot').onclick=async()=>{
  busy=true
  try{
   const blob=await camera.takePhoto()
+  if(!blob.size)throw Error()
   await retain(blob,{settings,level:tilt,preview:$('quality').textContent,markers:$('markers').textContent})
  }catch{tell(L('Capture or storage failed. Check space or select original file.','تعذر التصوير أو الحفظ. راجع المساحة أو اختر الملف الأصلي.'))}
  finally{replacing=null;busy=false;stable=0}
@@ -187,6 +188,11 @@ let replacing=null,sending=false
 const sessionName=()=>$('session').value.trim()||'1'
 async function retain(blob,meta){
  const id=replacing||crypto.randomUUID()
+ if(blob.type==='image/jpeg'||blob.type==='image/png'){
+  const photo=new Image(),src=URL.createObjectURL(blob)
+  try{photo.src=src;await photo.decode();meta.width=photo.naturalWidth;meta.height=photo.naturalHeight}
+  finally{URL.revokeObjectURL(src);photo.removeAttribute('src')}
+ }
  const row={id,session:sessionName(),name:$('piece').value.trim()||blob.name||new Date().toLocaleTimeString(),time:Date.now(),blob,meta}
  await store('put',row)
  replacing=null
@@ -224,7 +230,7 @@ async function refresh(){
  $('batch').onclick=()=>uploadRows(visible)
  for(const row of visible){
   const section=document.createElement('section')
-  section.textContent=row.name+' · '+(row.sha?'✓ SHA-256':L('Pending','معلقة'))
+  section.textContent=row.name+' · '+(row.meta.width?row.meta.width+'×'+row.meta.height+' · ':'')+(row.sha?'✓ SHA-256':L('Pending','معلقة'))
   const action=(label,fn)=>{
    const b=document.createElement('button')
    b.textContent=label;b.onclick=fn;section.append(b)
@@ -254,3 +260,7 @@ $('files').onchange=async()=>{
 }
 $('session').onchange=()=>{localStorage.lastSession=sessionName();show(null);refresh()}
 refresh().catch(()=>tell(L('Local storage unavailable','التخزين المحلي غير متاح')))
+
+if(isSecureContext&&'serviceWorker' in navigator){
+ navigator.serviceWorker.register('./sw.js').catch(()=>tell(L('Offline setup failed','تعذر تهيئة العمل دون اتصال')))
+}else tell(L('Use trusted HTTPS for installation and camera','يلزم اتصال HTTPS موثوق للتثبيت والكاميرا'))

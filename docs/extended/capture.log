@@ -1,0 +1,4 @@
+12/12 synthetic OpenCV markers, full frame and unauthorized denial OK
+Simulated camera, orientation, reload, offline failure, retry and two SHA-256 receipts OK
+Arabic RTL, offline reload, static-only cache and persisted records OK
+Trusted TLS, loopback proxy, manifest, QR generation, expiry and renewal OK

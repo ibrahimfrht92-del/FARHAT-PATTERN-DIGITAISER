@@ -202,3 +202,6 @@
 
 ### C07 Exercise browser camera, orientation, connection failure and SHA-256 retry
 Chromium بمحاكاة الكاميرا والحساسات. اكتشاف 12/12 على لوحة مولّدة ورفض فحص بلا رمز واستعادة الجلسة وإرسال صورتين بعد انقطاع. عالجنا انتظار إذن الحساس في الاختبار.
+
+### C08 Bundle installable offline shell and exercise TLS plus browser recovery
+Chromium مع كاميرا افتراضية وإعادة تصوير وجلسة محفوظة و8 ملفات ثابتة فقط. نجح HTTPS مع Caddy 2.6.2 بشهادة مؤقتة موثوقة للاختبار على loopback وانتهاء الرمز وتجديده. C09 معلقة على أجهزة حقيقية.

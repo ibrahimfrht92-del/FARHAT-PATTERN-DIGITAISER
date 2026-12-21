@@ -1,0 +1,14 @@
+{
+ "name":"Farhat Capture",
+ "short_name":"Farhat Capture",
+ "id":"./",
+ "start_url":"./",
+ "scope":"./",
+ "display":"standalone",
+ "background_color":"#102328",
+ "theme_color":"#102328",
+ "icons":[
+  {"src":"192.png","type":"image/png","sizes":"192x192"},
+  {"src":"512.png","type":"image/png","sizes":"512x512"}
+ ]
+}

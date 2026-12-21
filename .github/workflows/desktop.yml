@@ -66,6 +66,7 @@ jobs:
             PYTHONPATH=. python tests/audit/warm133.py
             python -m unittest discover -s tests -p test_allowance133.py
             python -u tests/run_browser.py python
+            CAPTURE_SHOTS=1 python -u tests/capture_browser.py python
             for test in ink_ui133 tabs133 photo_recovery133 recover133 brand133 seam133 history133 workspace133 colour133 units_a1 dimensions_a2 assisted_a3 integrity_a4 editor_bc editor_d editor_e editor_f editor_v131 viewport_v131 calibration_v131 grid_v131; do
               python -u "tests/audit/$test.py" python
             done

@@ -23,6 +23,7 @@ with subprocess.Popen([sys.argv[1],'tests/servers.py'],stdin=subprocess.PIPE,std
   page.on('pageerror',lambda err:errors.append(str(err)))
   page.goto(base+'#test-only')
   assert page.url==base
+  assert page.request.get(base+"app.webmanifest").json()["scope"]=="./"
   assert not page.request.post(base+'inspect',data=fixture).ok
   result=page.request.post(base+'inspect',data=fixture,headers={'X-Capture':'test-only'}).json()
   assert result['visible'] and result['ids']==list(range(12)),result
@@ -35,8 +36,14 @@ with subprocess.Popen([sys.argv[1],'tests/servers.py'],stdin=subprocess.PIPE,std
   expect(page.locator('#angles')).to_contain_text('1.0')
   page.fill('#session','Workshop')
   page.fill('#piece','Test')
+  if os.getenv("CAPTURE_SHOTS"):
+   page.screenshot(path=Path(os.getenv("SCREEN_DIR","docs/extended"))/"capture-en.png",full_page=True)
   page.click('#shoot')
   expect(page.locator('#items')).to_contain_text('Test')
+  page.once("dialog",lambda d:d.accept())
+  original=page.evaluate("store('getAll').then(r=>r[0].time)")
+  page.get_by_text("Retake",exact=True).click()
+  page.wait_for_function("async t=>(await store('getAll'))[0].time>t",arg=original)
   page.click('#end')
   page.reload()
   expect(page.locator('#items')).to_contain_text('Pending')
@@ -56,7 +63,14 @@ with subprocess.Popen([sys.argv[1],'tests/servers.py'],stdin=subprocess.PIPE,std
   page.wait_for_function("document.documentElement.dir==='rtl'")
   expect(page.locator('#items section')).to_have_count(2)
   if os.getenv('CAPTURE_SHOTS'):
-   page.screenshot(path='docs/extended/capture-ar.png',full_page=True)
+   page.screenshot(path=Path(os.getenv('SCREEN_DIR','docs/extended'))/'capture-ar.png',full_page=True)
+  page.evaluate("navigator.serviceWorker.ready.then(()=>true)")
+  page.wait_for_function("!!navigator.serviceWorker.controller")
+  page.context.set_offline(True)
+  page.reload()
+  expect(page.locator("#items section")).to_have_count(2)
+  assert page.evaluate("caches.open(\x27farhat-shell-1\x27).then(async c=>(await c.keys()).length)") == 8
+  print("Arabic RTL, offline reload, static-only cache and persisted records OK")
   assert not errors,errors
   browser.close()
  finally:
