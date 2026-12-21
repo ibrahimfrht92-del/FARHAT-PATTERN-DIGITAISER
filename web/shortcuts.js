@@ -59,7 +59,12 @@ function shortcutDialog(){
    e.preventDefault()
    const key=eventBinding(e)
    if(e.key==='Backspace'){next[field.dataset.binding]=[];field.value='';return}
-   if(!shortcutFormat.test(key))return
+   if(['Control','Meta','Alt','Shift'].includes(e.key))return
+   if(!shortcutFormat.test(key)||!/^Ctrl\+(Key[A-Z]|Digit[0-9]|F([1-9]|1[0-2]))$/.test(key)){
+    $('shortcut-error').textContent=L('Use Ctrl with one key','استخدم Ctrl مع مفتاح واحد')
+    return
+   }
+   $('shortcut-error').textContent=''
    next[field.dataset.binding]=[key]
    field.value=shortcutLabel(key)
   }
