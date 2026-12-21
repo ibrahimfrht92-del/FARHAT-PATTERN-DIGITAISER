@@ -50,7 +50,9 @@ def export(a,fmt,dpi=96):
         return cv.imencode('.png',image)[1].tobytes()
     if fmt=='pdf':
         w=max(135,w)
-        items.extend([('scale','#000000',.2,[(5,h),(5,h+3),(105,h+3),(105,h)],False,''),('scale','#000000',0,[(5,h+10)],False,'100 mm   Print actual size')])
+        h=max(110,h)
+        items.append(('scale','#000000',.2,[(4,5),(2,5),(2,105),(4,105)],False,''))
+        items.extend([('scale','#000000',.2,[(5,h),(5,h+3),(105,h+3),(105,h)],False,''),('scale','#000000',0,[(5,h+10)],False,'X / Y 100 mm   Print actual size')])
         h+=15
     if fmt not in ('svg','pdf','a4','a3'): raise ValueError('Format')
     return render(items,w,h,fmt)
