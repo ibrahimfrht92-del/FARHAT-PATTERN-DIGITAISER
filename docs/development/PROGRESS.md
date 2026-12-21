@@ -172,3 +172,6 @@
 
 ### Rules: preview directed length relations and inspect revision differences
 نجح rules_ext وdim_ext مع رفض دورة وعدم كتابة المعاينة والتحقق بعد التطبيق والتراجع والإعادة. يقتصر المحرك على علاقات أطوال أضلاع خارجية مستقيمة بتطبيق صريح. السجل فروق نسخ وليس إعادة إنشاء تاريخ سابق.
+
+### CI: run extended import, dimension, packing, rules and study checks
+لم أجد مواصفات Capture التفصيلية في المستودع. يُستكمل التجميع دون افتراض بروتوكول أو تغيير QR.
