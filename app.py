@@ -321,6 +321,18 @@ def api(action):
         return profile
     if action=='phone': return phone(d['address'])
     if action=='duplicate': return db.duplicate(d['id'])
+    if action=='layout-study':
+        from cutting_layout import layout
+        if not isinstance(d['refs'],list) or not 1<=len(d['refs'])<=50:
+            raise ValueError('Select 1–50 patterns / اختر من ١ إلى ٥٠ اسطمبة')
+        parts=[]
+        for ref in d['refs']:
+            a=db.get(ref['id'])
+            if a['version']!=ref['version']:
+                raise ValueError('Changed revision. Reopen layout / تغيرت النسخة، أعد فتح الترتيب')
+            check_export(a,'dxf')
+            parts.append(a)
+        return layout(parts,d)
     if action=='change-preview': return db.change_preview(d)
     if action=='seam-pair': return db.seam_pair(d)
     if action=='get': return db.get(d['id'],d.get('version'))
