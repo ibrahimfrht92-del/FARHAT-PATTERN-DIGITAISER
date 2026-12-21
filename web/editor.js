@@ -5,6 +5,7 @@ const pointTools=['measure','STITCH','GRAIN','NOTCH','HOLE','CIRCLE_HOLE','ANGLE
 const edgeTools=['curve','arc','vcut','ucut']
 const copy=structuredClone
 const cadIcons={
+ select:'M3 3h4m4 0h3m4 0h3v4m0 4v3m0 4v3h-4M3 7V3m0 8v3m0 4v3h4m3-12 10 6-5 1-2 5z',
  move:'M5 3l14 9-7 1-3 7-4-17z',
  pan:'M12 3v18M3 12h18M9 6l3-3 3 3m-6 12 3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3',
  curve:'M3 17c7 0 11-10 18-10M3 17L5 7m14 10 2-10M5 6v2m14 8v2',
@@ -57,6 +58,7 @@ function editor(){
  <output id="coords"></output></section>
  <aside>${a.practice?`<div class="practice-banner"><strong>${L('Practice · temporary','تدريب مؤقت')}</strong> <button onclick="startPractice()">${L('Reset','إعادة الضبط')}</button></div>`:''}
  <input id="name" aria-label="${L('Pattern name','اسم الباترون')}" value="${esc(a.name)}">
+ <div id="move-offset" hidden><label>ΔX <input type="number" step="any" value="0" id="piece-x"></label><label>ΔY <input type="number" step="any" value="0" id="piece-y"></label><button onclick="shiftPattern(inputLength('piece-x'),inputLength('piece-y'))">${L('Move piece','تحريك القطعة')} · ${unitLabel()}</button></div>
  ${unitPicker()}${sizeButton(a)}
  ${a.origin==='manual'?`<details><summary>${L('Visual reference (temporary)','مرجع بصري مؤقت')}</summary>
  <input type="file" accept="image/png,image/jpeg" onchange="setDrawingReference(this.files[0])">
@@ -81,7 +83,7 @@ function editor(){
  <label>${L('Notch depth (blank uses pointer)','عمق الشق (اتركه فارغاً لاستخدام المؤشر)')+' · '+unitLabel()}<input id="notchDepth" type="number" min="0" step="any"></label>
  ${a.calibration?.components?.exterior_only&&documentUnit()==='px'?`<label><input id="mark-review" type="checkbox" onchange="paint()">${L('Highlight review areas','إظهار مناطق المراجعة')}</label>`:''}
  <div class="layers"><h4>${L('LAYERS','الطبقات')}</h4>
- ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['ALIGN','Alignment marks','علامات المحاذاة'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق']].map(([k,e,r])=>`<label class="${['extracted','raw'].includes(k)?'photo-layer':''}"><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
+ ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['ALIGN','Alignment marks','علامات المحاذاة'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق']].map(([k,e,r])=>`<label class="${['extracted','raw'].includes(k)?'photo-layer':''}"><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted','raw'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
  <label class="photo-layer"><input type="checkbox" id="photo-on" checked onchange="paint()">${L('Original image opacity','شفافية الصورة الأصلية')} <output id="opacity">68%</output><input type="range" id="alpha" oninput="$('opacity').textContent=this.value+'%';paint()" value="68"></label></div>
  <h4>${L('Drawing snaps','التقاط الرسم')}</h4>
  <label><input id="nodeSnap" type="checkbox" onchange="layerChanged()">${L('Snap to nodes','التقاط النقاط')}</label>
@@ -201,6 +203,7 @@ function cancelDrawing(notify=false){
  interactionSequence++
  const hadOperation=curve||pending.length||drag
  if(drag&&drag.type==='pan')view=drag.origin
+ if(drag?.type==='piece')$('cad-preview').removeAttribute('transform')
  const pointer=drag?.pointer
  drag=null
  if(pointer!==undefined&&svg?.hasPointerCapture(pointer))svg.releasePointerCapture(pointer)
@@ -216,6 +219,7 @@ function cancelDrawing(notify=false){
 function tool(k){
  cancelDrawing()
  mode=k
+ if($('move-offset'))$('move-offset').hidden=k!=='pan'
  document.querySelectorAll('[data-tool]').forEach(b=>{
   const selected=b.dataset.tool===mode
   b.classList.toggle('on',selected)
@@ -486,22 +490,57 @@ function updateSelection(hit,add){
  }
  paint()
 }
+function crossesBox(hit,bounds,rect){
+ const l=rect.x,t=rect.y,r=l+rect.width,b=t+rect.height
+ if(bounds.x>r||bounds.y>b||bounds.x+bounds.width<l||bounds.y+bounds.height<t)return false
+ const ring=part.paths[+hit.dataset.ring],i=+hit.dataset.seg,n=ring[i],q=ring[(i+1)%ring.length].p
+ const inside=([x,y])=>x>=l&&x<=r&&y>=t&&y<=b
+ if(inside(n.p)||inside(q))return true
+ if(n.k==='L'){
+  const corners=[[l,t],[r,t],[r,b],[l,b]]
+  return corners.some((p,k)=>segmentIntersection(n.p,q,p,corners[(k+1)%4]))
+ }
+ // The subarc cannot leave a disc of half its length around its midpoint.
+ const tolerance=screenUnit()/4
+ function visit(start,end,depth){
+  const mid=(start+end)/2,radius=(end-start)/2
+  const {x,y}=hit.getPointAtLength(mid)
+  const distance=Math.hypot(Math.max(l-x,0,x-r),Math.max(t-y,0,y-b))
+  if(distance>radius)return false
+  if(distance<=tolerance)return true
+  return depth<18&&(visit(start,mid,depth+1)||visit(mid,end,depth+1))
+ }
+ return visit(0,hit.getTotalLength(),0)
+}
 function finishBox(gesture){
  allConstruction=false
  if(!gesture.add)selection.clear()
  if(gesture.next){
+  const rect=svg.createSVGRect()
+  rect.x=Math.min(gesture.start[0],gesture.next[0])
+  rect.y=Math.min(gesture.start[1],gesture.next[1])
+  rect.width=Math.abs(gesture.start[0]-gesture.next[0])
+  rect.height=Math.abs(gesture.start[1]-gesture.next[1])
   const inside=point=>point.every((v,i)=>v>=Math.min(gesture.start[i],gesture.next[i])&&
                                          v<=Math.max(gesture.start[i],gesture.next[i]))
   for(const hit of svg.querySelectorAll('[data-seg]')){
    const bounds=hit.getBBox()
-   if(inside([bounds.x,bounds.y])&&inside([bounds.x+bounds.width,bounds.y+bounds.height])){
-    selection.add(`${hit.dataset.ring}/${hit.dataset.seg}`)
+   if((inside([bounds.x,bounds.y])&&inside([bounds.x+bounds.width,bounds.y+bounds.height]))||
+      crossesBox(hit,bounds,rect)){
+    const key=`${hit.dataset.ring}/${hit.dataset.seg}`
+    if(gesture.add&&selection.has(key))selection.delete(key)
+    else selection.add(key)
    }
   }
  }
  paint()
 }
+function shiftPattern(dx,dy){
+ if(![dx,dy].every(Number.isFinite)||!Math.hypot(dx,dy))return feedback(L('Enter a non-zero offset','أدخل إزاحة غير صفرية'))
+ transform(([x,y])=>[x+dx,y+dy])
+}
 function bind(){
+ let lastHit
  svg.addEventListener('wheel',e=>{
   e.preventDefault()
   if(drag||!e.deltaY)return
@@ -531,11 +570,13 @@ function bind(){
   closeCadContext()
   interactionSequence++
   if(e.button===0)svg.focus({preventScroll:true})
-  if(e.button===1||mode==='pan'||temporaryPan){
+  if(e.button===0&&!temporaryPan&&mode==='pan'&&e.target.dataset.seg!==undefined&&canEdit()){
+   drag={type:'piece',pointer:e.pointerId,start:rawPoint(e),client:[e.clientX,e.clientY]}
+  }else if(e.button===1||mode==='pan'||temporaryPan){
    e.preventDefault()
    drag={type:'pan',pointer:e.pointerId,start:rawPoint(e),origin:view.slice()}
   }else if(!canEdit())return
-  else if(mode==='move'){
+  else if(mode==='move'||mode==='select'){
    const hit=e.target.dataset
    if(hit.cadId!==undefined){
     if(hit.cadKey){
@@ -547,7 +588,17 @@ function bind(){
     const ring=+hit.ring,index=+hit.node,key=hit.key
     drag={type:'node',pointer:e.pointerId,ring,index,key,start:rawPoint(e),
           original:part.paths[ring][index][key].slice(),client:[e.clientX,e.clientY]}
-   }else if(hit.seg!==undefined)updateSelection(hit,e.shiftKey)
+   }else if(hit.seg!==undefined){
+    const key=hit.ring+'/'+hit.seg
+    if(mode==='select'&&!e.shiftKey&&lastHit?.key===key&&e.timeStamp-lastHit.time<400&&dist([e.clientX,e.clientY],lastHit.point)<5){
+     part.paths.forEach((r,i)=>{if(ringVisible(i))r.forEach((_,j)=>selection.add(i+'/'+j))})
+     lastHit=null
+     paint()
+    }else{
+     lastHit=mode==='select'&&!e.shiftKey?{key,time:e.timeStamp,point:[e.clientX,e.clientY]}:null
+     updateSelection(hit,e.shiftKey)
+    }
+   }
    else drag={type:'box',pointer:e.pointerId,start:rawPoint(e),add:e.shiftKey}
   }else{
    // Only a completed primary click reaches tool dispatch.
@@ -558,6 +609,14 @@ function bind(){
  svg.onpointermove=e=>{
   if(!e.isPrimary||drag&&e.pointerId!==drag.pointer)return
   const raw=rawPoint(e)
+  if(drag?.type==='piece'){
+   drag.delta=raw.map((v,i)=>v-drag.start[i])
+   $('cad-preview').setAttribute('transform','translate('+drag.delta+')')
+   if(!$('cad-preview').querySelector('.moving-outline')){
+    $('cad-preview').innerHTML=Array.from(svg.querySelectorAll('[data-seg]'),hit=>`<path class="moving-outline" d="${hit.getAttribute('d')}" fill="none"/>`).join('')
+   }
+   return
+  }
   if(drag?.type==='pan'){
    refreshCoordinates(raw)
    view[0]+=drag.start[0]-raw[0]
@@ -595,6 +654,10 @@ function bind(){
   }
   if(gesture.type==='cad-node'&&gesture.next&&dist(gesture.original,gesture.next)>1e-8&&canEdit()){
    change(()=>cadEntity({id:gesture.id}).nodes[gesture.index][gesture.key]=gesture.next)
+  }
+  if(gesture.type==='piece'){
+   $('cad-preview').removeAttribute('transform')
+   if(gesture.delta&&dist(gesture.client,[e.clientX,e.clientY])>=2)shiftPattern(...gesture.delta)
   }
   if(gesture.type==='box')finishBox(gesture)
   if(gesture.type==='click'&&gesture.mode===mode&&dist(gesture.client,[e.clientX,e.clientY])<5){
