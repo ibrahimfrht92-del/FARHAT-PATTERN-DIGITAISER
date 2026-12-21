@@ -1,0 +1,5 @@
+PASS partial crossing, two adjacent edges and whole pattern
+PASS piece drag, pan and single undo
+PASS crossing curved and circular edges
+PASS two selected edges move together, opposite corner fixed, undo and redo
+PASS exact 1 cm shift with attached cubic handle

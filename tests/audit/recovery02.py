@@ -44,4 +44,35 @@ def scenario(p,base="http://127.0.0.1:18731"):
         p.keyboard.press('Control+z')
         assert snapshot()[0]==before[0]
     print('PASS crossing curved and circular edges')
+    tool('select')
+    drag((7,7),(18,16))
+    assert sorted(snapshot()[2])==['0/0','0/3']
+    tool('pan')
+    drag((100,10),(104,14))
+    shifted=snapshot()[0][0]
+    assert shifted[2]==before[0][0][2]
+    for i in (0,1,3):
+        for old,new in zip(before[0][0][i]['p'],shifted[i]['p']):
+            assert abs(new-old-4)<.4,(old,new)
+    p.keyboard.press('Control+z')
+    assert snapshot()[0]==before[0]
+    p.keyboard.press('Control+y')
+    assert snapshot()[0][0]==shifted
+    p.keyboard.press('Control+z')
+    assert snapshot()[0]==before[0]
+    print('PASS two selected edges move together, opposite corner fixed, undo and redo')
+    tool('curve')
+    p.mouse.click(*screen_point(p,(100,10)))
+    p.mouse.click(*screen_point(p,(100,40)))
+    original=snapshot()[0][0]
+    tool('select')
+    p.mouse.click(*screen_point(p,(190,70)))
+    tool('pan')
+    p.locator('#piece-x').fill('1')
+    p.get_by_role('button',name='Move selection or piece').click()
+    result=snapshot()[0][0]
+    dx=result[1]['p'][0]-original[1]['p'][0]
+    assert dx==10 and result[0]['d'][0]-original[0]['d'][0]==dx
+    assert result[0]['c']==original[0]['c']
+    print('PASS exact 1 cm shift with attached cubic handle')
 if __name__=='__main__': main(scenario)

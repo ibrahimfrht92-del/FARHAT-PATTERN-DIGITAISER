@@ -79,7 +79,7 @@ function editor(){
  <output id="coords"></output></section>
  <aside>${a.practice?`<div class="practice-banner"><strong>${L('Practice · temporary','تدريب مؤقت')}</strong> <button onclick="startPractice()">${L('Reset','إعادة الضبط')}</button></div>`:''}
  <input id="name" aria-label="${L('Pattern name','اسم الباترون')}" value="${esc(a.name)}">
- <div id="move-offset" hidden><label>ΔX <input type="number" step="any" value="0" id="piece-x"></label><label>ΔY <input type="number" step="any" value="0" id="piece-y"></label><button onclick="shiftPattern(inputLength('piece-x'),inputLength('piece-y'))">${L('Move piece','تحريك القطعة')} · ${unitLabel()}</button></div>
+ <div id="move-offset" hidden><label>ΔX <input type="number" step="any" value="0" id="piece-x"></label><label>ΔY <input type="number" step="any" value="0" id="piece-y"></label><button onclick="shiftPattern(inputLength('piece-x'),inputLength('piece-y'))">${L('Move selection or piece','تحريك التحديد أو القطعة')} · ${unitLabel()}</button></div>
  ${unitPicker()}${sizeButton(a)}
  ${a.origin==='manual'?`<details><summary>${L('Visual reference (temporary)','مرجع بصري مؤقت')}</summary>
  <input type="file" accept="image/png,image/jpeg" onchange="setDrawingReference(this.files[0])">
@@ -556,9 +556,39 @@ function finishBox(gesture){
  }
  paint()
 }
+// Each shared endpoint moves once. Keep tangent vectors on adjacent cubics.
+function edgeMovePlan(){
+ if(!selection.size||selection.size===part.paths.reduce((n,r)=>n+r.length,0))return null
+ if(part.edge_allowances?.length)throw Error(L('Review or remove individual allowances before moving edges.','راجع أو أزل البدلات الفردية قبل تحريك الأضلاع.'))
+ const plan=[]
+ part.paths.forEach((ring,r)=>{
+  const selected=i=>selection.has(r+'/'+((i+ring.length)%ring.length))
+  ring.forEach((node,i)=>{
+   const start=selected(i)||selected(i-1),end=selected(i)||selected(i+1)
+   if(!start&&!end)return
+   if(!ringVisible(r))throw Error(L('Show all selected layers first.','أظهر طبقات التحديد أولًا.'))
+   if(start!==end&&['A','B'].includes(node.k))throw Error(L('Include the adjoining arc or spline to preserve it.','ضم القوس أو المنحنى المجاور للتحديد للحفاظ عليه.'))
+   plan.push({ring,i,start,end})
+  })
+ })
+ if(!plan.length)throw Error(L('Select the edges again.','أعد تحديد الأضلاع.'))
+ return plan
+}
+function movedSpan({ring,i,start,end},delta){
+ const shift=p=>p.map((v,j)=>v+delta[j])
+ const node={...ring[i]},q=ring[(i+1)%ring.length].p
+ if(start)for(const k of ['p','c'])if(node[k])node[k]=shift(node[k])
+ if(end)for(const k of ['d','e'])if(node[k])node[k]=shift(node[k])
+ delete node.parent
+ return [node,end?shift(q):q]
+}
 function shiftPattern(dx,dy){
  if(![dx,dy].every(Number.isFinite)||!Math.hypot(dx,dy))return feedback(L('Enter a non-zero offset','أدخل إزاحة غير صفرية'))
- transform(([x,y])=>[x+dx,y+dy])
+ let plan
+ try{plan=edgeMovePlan()}catch(e){return feedback(e.message)}
+ if(!plan)return transform(([x,y])=>[x+dx,y+dy])
+ const updates=plan.map(step=>movedSpan(step,[dx,dy])[0])
+ change(()=>plan.forEach(({ring,i},k)=>ring[i]=updates[k]))
 }
 function bind(){
  let lastHit
@@ -592,7 +622,11 @@ function bind(){
   interactionSequence++
   if(e.button===0)svg.focus({preventScroll:true})
   if(e.button===0&&!temporaryPan&&mode==='pan'&&e.target.dataset.seg!==undefined&&canEdit()){
-   drag={type:'piece',pointer:e.pointerId,start:rawPoint(e),client:[e.clientX,e.clientY]}
+   const hit=e.target.dataset
+   if(selection.size&&!selection.has(hit.ring+'/'+hit.seg))return feedback(L('Drag a selected edge or clear the selection first.','اسحب ضلعًا محددًا أو ألغِ التحديد أولًا.'))
+   let plan
+   try{plan=edgeMovePlan()}catch(error){return feedback(error.message)}
+   drag={type:'piece',plan,pointer:e.pointerId,start:rawPoint(e),client:[e.clientX,e.clientY]}
   }else if(e.button===1||mode==='pan'||temporaryPan){
    e.preventDefault()
    drag={type:'pan',pointer:e.pointerId,start:rawPoint(e),origin:view.slice()}
@@ -632,6 +666,13 @@ function bind(){
   const raw=rawPoint(e)
   if(drag?.type==='piece'){
    drag.delta=raw.map((v,i)=>v-drag.start[i])
+   if(drag.plan){
+    $('cad-preview').innerHTML=drag.plan.map(step=>{
+     const [n,q]=movedSpan(step,drag.delta)
+     return `<path class="moving-outline" d="M${n.p}${pathD(n,q)}" fill="none"/>`
+    }).join('')
+    return
+   }
    $('cad-preview').setAttribute('transform','translate('+drag.delta+')')
    if(!$('cad-preview').querySelector('.moving-outline')){
     $('cad-preview').innerHTML=Array.from(svg.querySelectorAll('[data-seg]'),hit=>`<path class="moving-outline" d="${hit.getAttribute('d')}" fill="none"/>`).join('')
