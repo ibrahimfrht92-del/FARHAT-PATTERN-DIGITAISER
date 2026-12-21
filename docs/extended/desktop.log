@@ -1,0 +1,76 @@
+2026-12-21T10:46:13.8538526Z Reinstallation preserved the SQLite database byte for byte
+2026-12-21T10:46:13.9721310Z Purge removed application and launcher and preserved the user library
+2026-12-21T10:46:22.0610362Z Upgrade from V1.3.2 preserved the populated SQLite database, saved settings and source photographs byte for byte
+2026-12-21T10:46:31.7795610Z Reinstallation preserved the SQLite database byte for byte
+2026-12-21T10:46:31.9042384Z Purge removed application and launcher and preserved the user library
+2026-12-21T10:46:53.2294160Z PASS warm paper, unresolved ink and disconnected rim, clipped ROI
+2026-12-21T10:46:53.2295345Z PASS separated edge ink from a real equal-width slot and preserved circular punch
+2026-12-21T10:47:05.0924426Z PASS native curve split, exact join, undo, redo, handle drag and reload
+2026-12-21T10:47:05.0925079Z PASS flagged V export blocked until explicit fine and contour review
+2026-12-21T10:47:05.0925561Z PASS persisted manual review and Arabic warning
+2026-12-21T10:47:05.0925969Z PASS phone viewport transfer and processing
+2026-12-21T10:47:05.0926809Z PASS synthetic import, editor measurement, mirror autosave, failed dimension check, DXF, RTL navigation, SHA256
+2026-12-21T10:47:08.6596127Z PASS compared photo, mark review, slot, punch, export gate
+2026-12-21T10:47:11.1145443Z PASS tab switching, library, independent persisted history
+2026-12-21T10:47:15.1703497Z PASS restored coordinates and original from separate job; units remain px
+2026-12-21T10:47:17.1813785Z PASS free draft recovery
+2026-12-21T10:47:20.3978297Z PASS local muted playback, loop flag and persistent pause
+2026-12-21T10:47:22.6557873Z PASS signed dialog and approval
+2026-12-21T10:47:25.1712789Z PASS point history
+2026-12-21T10:47:34.5082824Z PASS cm default, rectangle, repeated changes and both rulers
+2026-12-21T10:47:34.6157191Z PASS 5 mm [1260, 510]
+2026-12-21T10:47:34.6695469Z PASS 0.5 cm [1260, 510]
+2026-12-21T10:47:34.7335289Z PASS 0.5 in [1275.4, 525.4000000000001]
+2026-12-21T10:47:34.7970998Z PASS 0.75 in [1288.1, 538.0999999999999]
+2026-12-21T10:47:35.1191101Z PASS reopen and preference
+2026-12-21T10:47:35.3947805Z PASS square units and 10 x 20 mm V notch
+2026-12-21T10:47:38.5046560Z PASS saved pixel edits, curve and hole
+2026-12-21T10:47:39.2627293Z PASS consent gate, cancel, proportional transform, units, seam and reopen
+2026-12-21T10:47:39.5408076Z PASS explicit stretch, vertical length and transformed hole
+2026-12-21T10:47:40.5800624Z PASS original restored and advanced references applied to same edited drawing
+2026-12-21T10:47:46.9152026Z PASS markerless default, ROI, threshold, brush, preview, new copy and blocked DXF
+2026-12-21T10:47:49.4848902Z PASS closure and review at wheel steps 0
+2026-12-21T10:47:50.3011528Z PASS closure and review at wheel steps 4
+2026-12-21T10:47:51.0872020Z PASS closure and review at wheel steps -3
+2026-12-21T10:47:51.2875317Z PASS crossing rejected and marked, draft retained
+2026-12-21T10:47:53.5125417Z PASS image review, direct sizing and blocked export
+2026-12-21T10:47:59.3533458Z PASS D01 no-motion keeps revision and D02 pointercancel/Escape discard drag
+2026-12-21T10:48:03.2689481Z PASS D03 context menu, D04 keyboard cancellation and safe switching, D05 live stitch preview and all three markings
+2026-12-21T10:48:03.5754308Z PASS two-point measurement and segment length are in mm and do not save
+2026-12-21T10:48:05.3977042Z PASS D06 incomplete cutout feedback, Enter confirmation and atomic rejection of a crossed hole
+2026-12-21T10:48:06.3042861Z PASS D07 preserves pan through undo/redo; D08 grid snap leaves wheel anchor unchanged
+2026-12-21T10:48:06.8515925Z PASS single, additive and box selection keep the saved geometry
+2026-12-21T10:48:08.0510872Z PASS insert and remove line node, split and exact join through the UI
+2026-12-21T10:48:12.4875364Z PASS Bézier, arc and V-cut preview, commit, numeric checks, undo and redo
+2026-12-21T10:48:16.8705884Z PASS rotation, mirror, seam, refit, layer controls, opacity, naming and review round trip
+2026-12-21T10:48:17.7212136Z PASS stale editor cannot overwrite a revision saved by another tab
+2026-12-21T10:48:18.4275176Z PASS Arabic RTL reload and compact editor at 1024×700
+2026-12-21T10:48:20.7894861Z PASS invalid scratch contour remains unsaved; manual rectangle is exact and has no photo provenance
+2026-12-21T10:48:22.9089957Z PASS eight native shapes, typed coordinates, mouse preview and placement, and unchanged cut geometry
+2026-12-21T10:48:24.8997217Z PASS construction trim, extend, join, close, split, undo/redo, transforms, conversions and Bézier handle drag
+2026-12-21T10:48:25.3125046Z PASS reopen, manual review gate, native JSON, and construction excluded from production DXF
+2026-12-21T10:48:25.7262577Z PASS Arabic construction controls and cancellation in RTL
+2026-12-21T10:48:28.0576932Z PASS invalid scratch contour remains unsaved; manual rectangle is exact and has no photo provenance
+2026-12-21T10:48:30.7380219Z PASS endpoint, vertex, midpoint, intersection, centre, nearest, adjustable radius/grid, ortho, Cartesian/relative/polar and angle
+2026-12-21T10:48:31.3133781Z PASS per-edge widths and outward direction, no cut change, undo/redo, stale-edge rejection and reopen
+2026-12-21T10:48:32.4018908Z PASS native U notch, circular hole, alignment mark, rejected outside cuts and DXF layer readback
+2026-12-21T10:48:33.1101023Z PASS mirrored duplicate keeps its guides and original stays reviewed; Arabic RTL precision and upholstery
+2026-12-21T10:48:35.4524727Z PASS invalid scratch contour remains unsaved; manual rectangle is exact and has no photo provenance
+2026-12-21T10:48:36.1533160Z PASS metadata, combined filters, duplicate hints, retained selections, actual DXF ZIP and batch review gate
+2026-12-21T10:48:36.9122227Z PASS real editor help, practice hole/undo/redo/reset, export disabled, customer database byte-identical
+2026-12-21T10:48:36.9123018Z PASS mouse-wheel zoom retains scene node identity and handle screen size
+2026-12-21T10:48:37.2722088Z PASS Arabic RTL library and help navigation
+2026-12-21T10:48:39.4155965Z PASS shortcut activation, preview/cancel, creation, undo, redo, existing help, conflict/reset and text focus
+2026-12-21T10:48:41.5465754Z PASS signed engineering ticks, real grid units, independent toggles, Ctrl wheel, Space pan and tool retention
+2026-12-21T10:48:45.7502071Z PASS markerless photo, manual homography, independent residuals, automatic outline and review gate
+2026-12-21T10:48:48.1478183Z PASS pixel draft in px, reject/restore, export gate and recalibration from original
+2026-12-21T10:48:50.6382796Z PASS manual silhouette traced with clicks, saved from original and reopened in Arabic
+2026-12-21T10:48:54.8614599Z PASS ambiguous automatic grid detection falls back to selected intersections and explicit cm spacing
+2026-12-21T10:46:45.8665839Z PASS Windows x64 installation, bundled runtime, loopback startup, sample processing, 1500 mm board, uninstallation and library retention
+2026-12-21T10:47:15.4721545Z PASS Windows x64 V1.3.2 upgrade preserved the populated database, original photo and settings and reopened the pattern
+2026-12-21T10:49:15.0847728Z farahat-pattern-digitizer_1.3.3_amd64.deb: OK
+2026-12-21T10:49:15.1390678Z Farahat-Pattern-Digitizer-Setup-x64.exe: OK
+2026-12-21T10:49:15.9187331Z Farahat-Pattern-Digitizer-Setup-x64.exe: OK
+2026-12-21T10:49:16.0195993Z farahat-pattern-digitizer_1.3.3_amd64.deb: OK
+2026-12-21T10:49:16.0203423Z farahat-pattern-digitizer-v1.3.3-evidence.zip: OK
+2026-12-21T10:49:16.0261189Z farahat-pattern-digitizer-v1.3.3-source.zip: OK

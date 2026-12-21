@@ -178,3 +178,6 @@
 
 ### Guides: document extended workshops in Arabic and English with verified screenshots
 التشغيل 50782958274 عند 61ec822 نجح 47+21 واختبارات واجهة. illustrated_ext نجح باللغتين من خادم معزول. 18 صورة حقيقية ببيانات مصطنعة ودليلان 9 صفحات لكل منهما، وخطة اختبار المالك.
+
+### Record desktop acceptance and approved browser PWA specification before capture work
+نجح بناء 50782993208 عند 61ec822 والتثبيت والترقية وفحص SHA256. اعتمد تصحيح PWA بدل المشروع الأصلي قبل أي تنفيذ للهاتف.
