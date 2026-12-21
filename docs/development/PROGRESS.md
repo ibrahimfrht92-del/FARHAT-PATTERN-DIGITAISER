@@ -205,3 +205,6 @@ Chromium بمحاكاة الكاميرا والحساسات. اكتشاف 12/12 
 
 ### C08 Bundle installable offline shell and exercise TLS plus browser recovery
 Chromium مع كاميرا افتراضية وإعادة تصوير وجلسة محفوظة و8 ملفات ثابتة فقط. نجح HTTPS مع Caddy 2.6.2 بشهادة مؤقتة موثوقة للاختبار على loopback وانتهاء الرمز وتجديده. C09 معلقة على أجهزة حقيقية.
+
+### C09 Prepare field checklist and bilingual illustrated Capture guides
+اختبار واجهة الحاسوب نجح في إنشاء QR وحجب النسخ الاحتياطي وإيقاف المنفذ. دليلان بثلاث صفحات لكل لغة. بوابة C09 الميدانية معلقة. مرشح التطبيق 4e5e57e.
