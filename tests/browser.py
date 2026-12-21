@@ -10,7 +10,11 @@ with sync_playwright() as pw:
     assert p.evaluate('digest(new TextEncoder().encode("abc").buffer)')==hashlib.sha256(b'abc').hexdigest()
     p.get_by_text('Run synthetic sample').click()
     p.get_by_text('Edit piece 1').first.click()
+    p.wait_for_selector('#cad [data-seg]')
+    assert not p.locator('#raw').is_checked()
+    p.locator('#raw').check()
     p.wait_for_selector('#cad polygon')
+    p.locator('#raw').uncheck()
     p.evaluate("""async ()=>{
         const before=JSON.stringify(part.paths)
         const path=part.paths[0],i=path.findIndex(n=>n.k==='B'||n.k==='C')
@@ -25,6 +29,7 @@ with sync_playwright() as pw:
         const a=await api('get',{id:part.id})
         if(JSON.stringify(a.paths)!==before)throw Error('Reload mismatch')
     }""")
+    p.locator('#tools [data-tool=move]').click()
     handle=p.locator('#cad [data-key=c]').first
     handle.wait_for()
     pos=handle.bounding_box()

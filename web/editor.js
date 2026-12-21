@@ -41,7 +41,7 @@ function openPart(a,keepReference=false){
  }
  cancelDrawing()
  temporaryPan=false;lastViewPoint=undefined;alignmentGuides=[]
- a.rules??=[];a.dimensions??=[];a.paths??=a.rings.map(linesFor);a.offset??=0;a.construction??=[];a.edge_allowances??=[];part=a;cadSelected=null;undo=[];redo=[];selection.clear();allConstruction=false;mode='move';page='editor';editor()
+ a.rules??=[];a.dimensions??=[];a.paths??=a.rings.map(linesFor);a.offset??=0;a.construction??=[];a.edge_allowances??=[];part=a;cadSelected=null;undo=[];redo=[];selection.clear();allConstruction=false;mode=a.source&&a.paths[0]?.length>128?'select':'move';page='editor';editor()
 }
 function bindRail(){
  const slider=$('rail'),tools=$('tools'),grip=$('rail-grip'),studio=tools.closest('.studio')

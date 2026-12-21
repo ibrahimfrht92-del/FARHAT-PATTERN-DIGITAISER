@@ -1,8 +1,8 @@
 from editor_v131 import main
 from editor_e import screen_point
 
-def scenario(p):
-    p.goto('http://127.0.0.1:18731')
+def scenario(p,base="http://127.0.0.1:18731"):
+    p.goto(base)
     p.get_by_role('button',name='Editor help').click()
     p.get_by_role('button',name='Open practice workspace').click()
     def tool(name): p.locator('#tools [data-tool='+name+']').click()

@@ -2,8 +2,8 @@ from editor_v131 import main
 from pathlib import Path
 import tempfile
 
-def scenario(p):
-    p.goto('http://127.0.0.1:18731')
+def scenario(p,base="http://127.0.0.1:18731"):
+    p.goto(base)
     with tempfile.TemporaryDirectory() as d:
         path=Path(d)/'empty.png'
         path.write_bytes(bytes(p.evaluate("""()=>{let c=document.createElement('canvas');c.width=800;c.height=600;return Array.from(atob(c.toDataURL().split(',')[1]),c=>c.charCodeAt(0))}""")))
@@ -29,7 +29,7 @@ def scenario(p):
         p.wait_for_function('()=>!!part.id')
         draft=work.saved()
         assert draft['calibration']['units']=='px'
-        assert p.request.get('http://127.0.0.1:18731/export/pdf?id='+draft['id']).status==400
+        assert p.request.get(base+'/export/pdf?id='+draft['id']).status==400
         p.locator('#set-size').click()
         p.locator('#two-point').click()
         for x in (100,600): point(p,'#distance-photo',x,210)
