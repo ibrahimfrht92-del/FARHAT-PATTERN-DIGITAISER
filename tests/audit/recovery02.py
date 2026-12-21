@@ -41,6 +41,14 @@ def scenario(p,base="http://127.0.0.1:18731"):
         x,y=p.locator('[data-seg="0"]').first.evaluate('n=>{const p=n.getPointAtLength(n.getTotalLength()/2);return [p.x,p.y]}')
         drag((x-4,y-6),(x+4,y+6))
         assert snapshot()[2]==['0/0'],snapshot()[2]
+        if kind=="arc":
+            p.mouse.click(*screen_point(p,(190,70)))
+            assert snapshot()[2]==["0/1"]
+            tool("pan")
+            original=snapshot()
+            drag((190,70),(194,70))
+            assert snapshot()[:2]==original[:2]
+            print("PASS unsafe adjacent arc displacement blocked")
         p.keyboard.press('Control+z')
         assert snapshot()[0]==before[0]
     print('PASS crossing curved and circular edges')

@@ -283,10 +283,41 @@ async function refit(){
  const a=part,current=revision,t=inputLength('tol')
  cancelDrawing()
  const interaction=interactionSequence
- const result=await api('reconstruct',{id:a.id,t})
- if(page==='editor'&&a===part&&current===revision&&interaction===interactionSequence&&!drag&&!saving){
-  change(()=>{Object.assign(part,result);part.tolerance=t})
- }else toast(L('The editor changed. Run refit again.', 'تغيّر المحرر. أعد التقريب.'))
+ const result=await api('reconstruct',{id:a.id,t,preview:true})
+ const valid=()=>page==='editor'&&a===part&&current===revision&&interaction===interactionSequence&&!drag&&!saving&&a.version===result.version
+ const stale=L('The editor changed. Run refit again.', 'تغيّر المحرر. أعد التقريب.')
+ if(!valid())return toast(stale)
+ const dialog=document.createElement('dialog')
+ dialog.id='fit-review'
+ const model=result.model
+ const changed=result.deviation>t||model.rings.length!==a.rings.length
+ const count=paths=>paths.reduce((n,r)=>n+r.length,0)
+ const bounds=[Infinity,Infinity,-Infinity,-Infinity]
+ for(const ring of [a.rings[0],model.rings[0]])for(const [x,y] of ring){
+  bounds[0]=Math.min(bounds[0],x);bounds[1]=Math.min(bounds[1],y)
+  bounds[2]=Math.max(bounds[2],x);bounds[3]=Math.max(bounds[3],y)
+ }
+ const [x,y,u,v]=bounds,pad=Math.max(u-x,v-y)*.04
+ const draw=(rings,color)=>rings.map(r=>`<polygon fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" points="${r.join(' ')}"/>`).join('')
+ dialog.innerHTML=`<h3>${L('Check boundary replacement','راجع استبدال الحدود')}</h3>
+ <p>${L('Orange: current. Teal: proposed from source. This replaces your boundary edits.','البرتقالي الرسم الحالي والأخضر المقترح من الأصل. سيحل محل تعديلات الحدود.')}</p>
+ <svg style="background:#172327;width:100%;height:32vh" viewBox="${x-pad} ${y-pad} ${u-x+2*pad} ${v-y+2*pad}">${draw(a.rings,'#ffb55a')}${draw(model.rings,'#20dab7')}</svg>
+ <p>${L('Nodes','النقاط')} <bdi>${count(a.paths)} → ${count(model.paths)}</bdi> · ${L('Holes','الفتحات')} <bdi>${a.rings.length-1} → ${model.rings.length-1}</bdi></p>
+ <p>${L('New dimensions','المقاسات المقترحة')} <bdi>${displayLength(result.width,4)} × ${displayLength(result.height,4)} ${documentUnit()}</bdi></p>
+ <p>${L('Sampled deviation from current drawing','انحراف العينة عن الرسم الحالي')} ${displayLength(result.deviation,4)} ${documentUnit()}</p>
+ ${changed?`<label><input id="fit-confirm" type="checkbox">${L('Change exceeds tolerance or alters hole count. I accept replacement.','التغيير يتجاوز الحد أو يغيّر عدد الفتحات. أوافق على الاستبدال.')}</label>`:''}
+ <button id="fit-back">${L('Cancel','إلغاء')}</button><button id="fit-apply" ${changed?'disabled':''}>${L('Apply preview','تطبيق المعاينة')}</button>`
+ dialog.style.maxWidth='min(500px,90vw)'
+ document.body.append(dialog)
+ dialog.onclose=()=>dialog.remove()
+ $('fit-back').onclick=()=>dialog.close()
+ if(changed)$('fit-confirm').onchange=e=>$('fit-apply').disabled=!e.target.checked
+ $('fit-apply').onclick=()=>{
+  dialog.close()
+  if(!valid())return toast(stale)
+  change(()=>{Object.assign(part,model);part.tolerance=t})
+ }
+ dialog.showModal()
 }
 const differs=(a,b,keys)=>keys.some(k=>JSON.stringify(a[k])!==JSON.stringify(b[k]))
 function canEdit(){

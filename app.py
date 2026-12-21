@@ -425,6 +425,13 @@ def api(action):
         if a.get('origin')=='manual': raise ValueError('Manual patterns have no extracted boundary / لا توجد حدود مستخرجة')
         if action=='fit' and not a.get('fine_features'):return fit(a['raw'],d['t'])
         model=reconstruct(a['raw'],d['t'],a.get('fine_features',[]))
+        if action=='reconstruct' and d.get('preview'):
+            from geometry import polygon,metrics
+            from shapely import hausdorff_distance
+            current=polygon(a['rings'])
+            proposed=polygon(model['rings'])
+            delta=float(hausdorff_distance(current.boundary,proposed.boundary,densify=.25))
+            return dict(model=model,version=a['version'],deviation=delta,**metrics(proposed))
         return model['rings'] if action=='fit' else model
     if action=='piece-disposition':
         piece=db.get(d['id'])

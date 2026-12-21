@@ -266,8 +266,17 @@ def geometry(e):
     restored=e.saved()
     assert not restored.get('offset') and not restored['metrics']['seams']
     p.locator('#tol').fill('0.7')
+    replace=p.get_by_role('button',name='Replace boundary from raw')
+    replace.click()
+    p.locator('#fit-back').click()
+    assert e.saved()['version']==restored['version']
+    replace.click()
+    p.locator('#fit-review polygon').first.wait_for()
+    if p.locator('#fit-confirm').count():
+        assert p.locator('#fit-apply').is_disabled()
+        p.locator('#fit-confirm').check()
     with p.expect_response(lambda r:r.url.endswith('/api/save')) as response:
-        p.get_by_role('button',name='Replace boundary from raw').click()
+        p.locator('#fit-apply').click()
     assert response.value.ok
     assert e.saved()['tolerance']==.7
     e.undo()
