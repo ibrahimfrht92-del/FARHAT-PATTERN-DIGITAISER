@@ -154,3 +154,6 @@
 
 ### Dimensions: persist and toggle geometry-linked annotations with revision history
 نجح dim_ext في Chromium بعد إصلاح إعادة قائمة الأبعاد الفارغة عند التراجع. يرتبط القياس بضلع أو طرفيه. التغييرات المركبة تفرض إعادة القياس. لا أبعاد بين نقطتين عشوائيتين بعد.
+
+### Cut profiles: opt in to checked closed allowances and keep stitching separate
+نجحت حالتا قراءة DXF للبدل الكامل والمتغير ورفض الداخل والحد المفتوح. مسار البدل مشتق كمضلع ولا يغيّر الأصل.

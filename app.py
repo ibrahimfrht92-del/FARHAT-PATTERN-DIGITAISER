@@ -479,7 +479,7 @@ def download(fmt):
         check_export(a,fmt)
         if (a.get('calibration') or {}).get('units')=='px':
             return export(a,fmt),a['id']+'.json'
-        return export(a,fmt,int(request.args.get('dpi',96))),a['id']+'.'+('pdf' if fmt in ('a3','a4') else fmt)
+        return export(a,fmt,int(request.args.get('dpi',96)),allowance=request.args.get('allowance')=='1'),a['id']+'.'+('pdf' if fmt in ('a3','a4') else fmt)
     if len(ids)==1: return attachment(*single(ids[0]))
     if not 1<len(ids)<=50: abort(400)
     buf=io.BytesIO()
