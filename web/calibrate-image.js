@@ -178,7 +178,18 @@ async function imageCalibration(job){
 
 function sizeButton(a){
  if(!a.pixelJob&&!a.source)return ''
- return `<button id="set-size" onclick="sizeDialog()">${L('Set pattern dimensions','تحديد مقاسات الاسطمبة')}</button>`
+ const previous=a.calibration?.source_revision
+ const revert=previous>0&&a.version===previous+1
+ return `${a.calibration?.units==='mm'?`<small>${methodName(a.calibration.method)} · ${L('Check physical measurements','تحقق بقياس مستقل')}</small>`:''}
+ ${revert?`<button id="undo-size" onclick="undoSize()">${L('Undo sizing','تراجع عن ضبط المقاسات')}</button>`:''}
+ <button id="set-size"  onclick="sizeDialog()">${L('Set real dimensions','ضبط المقاسات الحقيقية')}</button>`
+}
+
+async function undoSize(){
+ await chain
+ const version=part.calibration?.source_revision
+ if(!version||part.version!==version+1||!allowReplacement())return
+ openPart(await api('restore-drawing',{id:part.id,version,expected_version:part.version}))
 }
 
 async function sizeDialog(initial=part.plannedSize){
@@ -192,9 +203,18 @@ async function sizeDialog(initial=part.plannedSize){
  const scratch=!!drawing.pixelJob
  dialog.id='size-dialog'
  dialog.style.cssText='max-width:min(440px,90vw);max-height:85vh;overflow:auto;background:#233038;color:white'
- dialog.innerHTML=`<h3>${L('Set pattern dimensions','تحديد مقاسات الاسطمبة')}</h3>
+ dialog.innerHTML=`<h3>${L('Set real dimensions','ضبط المقاسات الحقيقية')}</h3>
  <p>${L('Manual sizes only. Perspective and lens distortion may remain. Check before cutting.',
  'مقاسات يدوية. قد يبقى ميل الصورة أو تشوه العدسة. تحقّق قبل القص.')}</p>
+ ${!scratch&&drawing.calibration.units==='px'?`<button id="two-point">${L('Use a known distance','استخدم مسافة معلومة بين نقطتين')}</button>
+ <details><summary>${L('Advanced sizing','ضبط متقدم')}</summary><select id="advanced-method">${methodOptions(['grid','manual','scale'])}</select>
+ <button id="advanced-start">${L('Start calibration','بدء الضبط')}</button></details>
+ <section id="distance-area" hidden>
+ <p>${L('Click two points on the photo, then enter their distance. Click again to reset.','اختر نقطتين على الصورة وأدخل المسافة بينهما. انقر مجددًا للبدء من جديد.')}</p>
+ <svg id="distance-photo" style="width:100%;height:240px;cursor:crosshair" viewBox="0 0 ${drawing.calibration.board.width} ${drawing.calibration.board.height}">
+ <image href="/original/${drawing.id}?preview=1" width="100%" height="100%" preserveAspectRatio="none"/><g id="distance-points"/></svg>
+ <input id="distance-value" type="number" min="0" step="any" aria-label="${L('Known distance','المسافة المعلومة')}">
+ <label><input type="checkbox" id="distance-flat">${L('Already rectified, uniform scale','الصورة مصححة المنظور ومقياسها موحد')}</label></section>`:''}
  <label>${L('Length direction','اتجاه الطول')}<select id="size-axis">
  <option value="x">${L('Horizontal length, vertical width','الطول أفقي والعرض رأسي')}</option>
  <option value="y">${L('Vertical length, horizontal width','الطول رأسي والعرض أفقي')}</option></select></label>
@@ -220,7 +240,35 @@ async function sizeDialog(initial=part.plannedSize){
  length.value=initial?.length??''
  width.value=initial?.width??''
  let previous=unit.value
+ const points=[],photo=$('distance-photo')
+ const byDistance=()=>!!photo&&!$('distance-area').hidden
+ if(photo){
+  $('advanced-start').onclick=()=>{dialog.close();recalibrateDraft(drawing.id,$('advanced-method').value)}
+  $('two-point').onclick=()=>{
+   $('distance-area').hidden=byDistance()
+   const active=byDistance()
+   axis.disabled=length.disabled=width.disabled=active
+   axis.value='x';length.value=width.value='';stretch.checked=false
+   $('two-point').textContent=active?L('Use overall dimensions','استخدم الأبعاد الإجمالية'):L('Use a known distance','استخدم مسافة معلومة بين نقطتين')
+   preview()
+  }
+  photo.onclick=e=>{
+   const {x,y}=new DOMPoint(e.clientX,e.clientY).matrixTransform(photo.getScreenCTM().inverse())
+   const b=drawing.calibration.board
+   if(x<0||y<0||x>b.width||y>b.height)return
+   if(points.length===2)points.length=0
+   points.push([x,y])
+   $('distance-points').innerHTML=points.map(([a,b])=>`<circle cx="${a}" cy="${b}" r="${5/photo.getScreenCTM().a}" fill="#fc4052"/>`).join('')
+   preview()
+  }
+ }
  function preview(){
+  if(byDistance()){
+   const span=points.length===2?dist(...points):0
+   const ratio=span>=1&&$('distance-flat').checked?$('distance-value').valueAsNumber/span:0
+   length.value=ratio>0?drawing.metrics.width*ratio:''
+   width.value=ratio>0?drawing.metrics.height*ratio:''
+  }
   const valid=length.valueAsNumber>0&&width.valueAsNumber>0
   const [w,h]=axis.value==='x'?[length.valueAsNumber,width.valueAsNumber]:[width.valueAsNumber,length.valueAsNumber]
   const m=drawing.metrics
@@ -233,13 +281,13 @@ async function sizeDialog(initial=part.plannedSize){
   const ratio=valid?w/h:m.width/m.height
   const svg=$('size-preview')
   svg.setAttribute('viewBox',`-0.02 -0.02 ${ratio+.04} 1.04`)
-  svg.innerHTML=drawing.rings.map(r=>`<polygon fill="none" stroke="#69efce" stroke-width="2" vector-effect="non-scaling-stroke"
+  svg.innerHTML=`<rect width="${ratio}" height="1" fill="none" stroke="#ffda78" stroke-width="1.5" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"/>`+drawing.rings.map(r=>`<polygon fill="none" stroke="#69efce" stroke-width="2" vector-effect="non-scaling-stroke"
     points="${r.map(([a,b])=>[(a-x)*ratio/(u-x),(b-y)/(v-y)]).join(' ')}"/>`).join('')
  }
  dialog.oninput=e=>{
   if(e.target!==stretch)stretch.checked=false
   if(previous!==unit.value){
-   for(const field of [length,width])if(field.value)field.value=Number((field.valueAsNumber*unitFactors[previous]/unitFactors[unit.value]).toPrecision(14))
+   for(const field of [length,width,$('distance-value')].filter(Boolean))if(field.value)field.value=Number((field.valueAsNumber*unitFactors[previous]/unitFactors[unit.value]).toPrecision(14))
    previous=unit.value
   }
   preview()
@@ -251,6 +299,7 @@ async function sizeDialog(initial=part.plannedSize){
  }
  apply.onclick=async()=>{
   const data={length:length.valueAsNumber,width:width.valueAsNumber,unit:unit.value,axis:axis.value,stretch:stretch.checked}
+  if(byDistance())data.reference={points,length:$('distance-value').valueAsNumber,flat:$('distance-flat').checked}
   if(scratch){
    drawing.plannedSize=data
    dialog.close()

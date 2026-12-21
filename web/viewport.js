@@ -9,7 +9,7 @@ const inputLength=id=>$(id).valueAsNumber*factor()
 const unitLabel=()=>`<span class="length-unit">${documentUnit()}</span>`
 
 function unitPicker(){
- if(documentUnit()==='px')return ''
+ if(documentUnit()==='px')return `<small>${L('Unscaled image • set real dimensions to enable mm, cm or in.','الصورة بالبكسل. اضبط المقاسات لتفعيل المليمتر والسنتيمتر والبوصة.')}</small>`
  return `<label>${L('Drawing unit','وحدة الرسم')}<select id="drawing-unit">
  ${['cm','mm','in'].map(u=>`<option ${u===documentUnit()?'selected':''}>${u}</option>`).join('')}
  </select></label>`

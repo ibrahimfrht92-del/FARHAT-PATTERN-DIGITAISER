@@ -10,7 +10,20 @@ TOL = .02
 
 def size(piece, data):
     unit = {'cm': 10, 'mm': 1, 'in': 25.4}[data['unit']]
-    w, h = [float(data[k])*unit for k in ('length', 'width')]
+    ref=data.get('reference')
+    if ref is not None:
+        old=piece['calibration']
+        pts=np.asarray(ref['points'],float)
+        extent=[old['board'][key] for key in ('width','height')]
+        if (old.get('units')!='px' or ref.get('flat') is not True or pts.shape!=(2,2)
+                or not np.isfinite(pts).all() or np.any(pts<0) or np.any(pts>extent)
+                or math.dist(*pts)<1 or data['axis']!='x'):
+            raise ValueError(ERROR)
+        ratio=float(ref['length'])*unit/math.dist(*pts)
+        left,top,right,bottom=polygon(piece['rings']).bounds
+        w,h=(right-left)*ratio,(bottom-top)*ratio
+    else:
+        w, h = [float(data[k])*unit for k in ('length', 'width')]
     if data['axis'] == 'y':
         w, h = h, w
     if not all(0 < x < 10000 for x in (w,h)):
@@ -27,6 +40,8 @@ def size(piece, data):
                   board=dict(width=board['width']*sx,height=board['height']*sy),
                   profile=None, scale=[sx,sy], input_unit=data['unit'], axis=data['axis'],
                   requested_mm=[w,h], components=old.get('components'))
+    if ref is not None:
+        report['distance_reference']=dict(points=pts.tolist(),mm=float(ref['length'])*unit,flat=True)
     transform(piece, np.diag([sx,sy,1]), report)
     a,b,c,d = polygon(piece['rings']).bounds
     if max(abs(c-a-w), abs(d-b-h)) > .05:
