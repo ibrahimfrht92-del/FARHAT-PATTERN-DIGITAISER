@@ -40,7 +40,7 @@ function openPart(a,keepReference=false){
  }
  cancelDrawing()
  temporaryPan=false;lastViewPoint=undefined;alignmentGuides=[]
- a.paths??=a.rings.map(linesFor);a.offset??=0;a.construction??=[];a.edge_allowances??=[];part=a;cadSelected=null;undo=[];redo=[];selection.clear();allConstruction=false;mode='move';page='editor';editor()
+ a.dimensions??=[];a.paths??=a.rings.map(linesFor);a.offset??=0;a.construction??=[];a.edge_allowances??=[];part=a;cadSelected=null;undo=[];redo=[];selection.clear();allConstruction=false;mode='move';page='editor';editor()
 }
 function editor(){
  if(!part)return go('library')
@@ -69,6 +69,7 @@ function editor(){
  <button onclick="clearReview();paintPreview();svg.focus()">${L('Continue editing','متابعة التعديل')}</button></div>`}
  <details id="editor-help"><summary>${L('Active tool help','مساعدة الأداة النشطة')}</summary><p id="active-tool-help"></p><button onclick="shortcutDialog()">${L('Keyboard shortcuts','اختصارات لوحة المفاتيح')}</button>${editorKeys()}</details>
  ${cadPanel()}${precisionPanel()}${viewportTools()}<div id="existing-options">
+ ${annotationPanel()}
  ${upholsteryPanel()}
  <button id="close-hole" onclick="finishHole()" hidden>${L('Close cutout','إغلاق الفتحة')}</button>
  <div class="row"><button onclick="rotate()">↻ 90°</button><button onclick="mirror()">⇆ ${L('Mirror','عكس')}</button></div>
@@ -140,7 +141,7 @@ function paint(redrawPreview=true){
   for(const p of m.edge_seams||[])html+=line(p,'#f681bb',false,'class="cad-edge-seam" pointer-events="none"')
  }
  for(let [k,p] of a.lines)if($(k).checked)html+=line(p,'#9e8aff',false)
- html+=nativeMarkup(a,z,line)+constructionMarkup()
+ html+=nativeMarkup(a,z,line)+constructionMarkup()+dimensionLayer(a)
  if(m.outside) for(let [x,y] of m.outside)html+=`<circle class="cad-deviation" cx="${x}" cy="${y}" r="${6*z}" fill="none" stroke="#ff4234" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`
  $('cad-scene').innerHTML=html
  if(redrawPreview)paintPreview(previewPoint)
@@ -319,7 +320,11 @@ function change(fn,before=copy(part)){
  if(!canEdit())return
  fn()
  const geometry=differs(part,before,editableGeometry)
- if(!geometry&&part.name===before.name)return
+ if(!geometry&&part.name===before.name&&!differs(part,before,['dimensions']))return
+ if(geometry)for(const d of part.dimensions||[]){
+  const old=before.paths[d.r],now=part.paths[d.r]
+  if(!old||!now||old.length!==now.length||old.filter((n,i)=>dist(n.p,now[i].p)>0).length>1)d.stale=true
+ }
  if(geometry){part.reviewed=false;part.physical={};selection.clear();allConstruction=false}
  paint()
  save(before,()=>{

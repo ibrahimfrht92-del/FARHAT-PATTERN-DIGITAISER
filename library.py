@@ -86,6 +86,16 @@ def import_set(pieces,name,source,info):
 
 
 def record(c,a):
+    import math
+    dims=a.get('dimensions',[])
+    if not isinstance(dims,list) or len(dims)>256:
+        raise ValueError('Dimension limit / تجاوز عدد الأبعاد')
+    for entry in dims:
+        if (not isinstance(entry,dict) or entry.get('kind') not in ('length','distance','x','y','angle','radius','diameter')
+                or any(type(entry.get(k))!=int or entry[k]<0 for k in ('r','i','count'))
+                or any(type(entry.get(k)) not in (int,float) or not math.isfinite(entry[k]) for k in ('dx','dy'))
+                or entry.get('unit') not in ('mm','px')):
+            raise ValueError('Invalid dimension / قياس غير صالح')
     meta=a.get('meta',{})
     qty=str(meta.get('requiredQty',1))
     if not qty.isascii() or not qty.isdecimal() or not 1<=len(qty)<=4 or int(qty)<1:
@@ -108,7 +118,7 @@ def record(c,a):
     summary={k:a[k] for k in ('id','name','meta','modified','archived','version','source')}
     summary.update(bounds=p.bounds,preview=[list(l.coords) for l in [q.exterior,*q.interiors]],**{k:m[k] for k in ('width','height','status')})
     if (a.get('calibration') or {}).get('units')=='px': summary['units']='px'
-    data={k:a[k] for k in ('paths','construction','edge_allowances','fallback','rings','lines','name','meta','version','modified','metrics','tolerance','offset','archived','physical','reviewed') if k in a}
+    data={k:a[k] for k in ('dimensions','paths','construction','edge_allowances','fallback','rings','lines','name','meta','version','modified','metrics','tolerance','offset','archived','physical','reviewed') if k in a}
     if a.get('transformed'):
         for key in ('transformed','calibration','job','raw','extracted','fine_features'):
             if key in a:
@@ -153,7 +163,7 @@ def save(d):
         changed=changed or ('construction' in d and (d['construction'] or [])!=(a.get('construction') or []))
         changed=changed or ('edge_allowances' in d and (d['edge_allowances'] or [])!=(a.get('edge_allowances') or []))
         changed=changed or ('offset' in d and (d['offset'] or 0)!=(a.get('offset') or 0))
-        for k in ('paths','construction','edge_allowances','fallback','rings','lines','name','meta','tolerance','offset','archived','physical','reviewed'):
+        for k in ('dimensions','paths','construction','edge_allowances','fallback','rings','lines','name','meta','tolerance','offset','archived','physical','reviewed'):
             if k in d:a[k]=d[k]
         if changed:
             a.update(reviewed=False,physical={})

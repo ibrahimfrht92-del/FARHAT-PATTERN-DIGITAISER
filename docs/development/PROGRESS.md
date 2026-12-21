@@ -151,3 +151,6 @@
 
 ### Library: apply selected vehicle fields and quantities in a single transaction
 نجح multi_ext وtree14، بقيت الهندسة وتغيرت كمية المجموعة إلى ٦.
+
+### Dimensions: persist and toggle geometry-linked annotations with revision history
+نجح dim_ext في Chromium بعد إصلاح إعادة قائمة الأبعاد الفارغة عند التراجع. يرتبط القياس بضلع أو طرفيه. التغييرات المركبة تفرض إعادة القياس. لا أبعاد بين نقطتين عشوائيتين بعد.
