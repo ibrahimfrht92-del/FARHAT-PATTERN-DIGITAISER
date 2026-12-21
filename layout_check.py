@@ -33,6 +33,24 @@ def cutting_shape(a,confirmed):
     return shape
 
 
+def short_gap(first,second,required):
+    """Use a proven lower bound when GEOS rounds an exact axial gap down."""
+    distance=first.distance(second)
+    if not required or abs(distance-required)>1e-9:
+        return distance<required
+    from fractions import Fraction
+    a,b,c,d=map(Fraction,first.bounds)
+    x,y,X,Y=map(Fraction,second.bounds)
+    dx=max(0,x-c,a-X)
+    dy=max(0,y-d,b-Y)
+    if dx*dx+dy*dy>=Fraction(required)**2:
+        return False
+    # For two axis-aligned rectangles this bound is the exact distance.
+    if first.equals(first.envelope) and second.equals(second.envelope):
+        return True
+    return distance<required
+
+
 def verify(items,rows,placed,material,width,length,margin,gap):
     if set(items)!=set(placed) or len(rows)!=len(items):
         return False
@@ -67,7 +85,7 @@ def verify(items,rows,placed,material,width,length,margin,gap):
         if outer.distance(material.boundary)<margin or any(not outer.disjoint(h) for h in material.interiors):
             return False
         for prior in seen.values():
-            if not outer.disjoint(prior) or outer.distance(prior)<gap:
+            if not outer.disjoint(prior) or short_gap(outer,prior,gap):
                 return False
         seen[key]=outer
     return True

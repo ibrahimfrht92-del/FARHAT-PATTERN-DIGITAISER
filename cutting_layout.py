@@ -1,6 +1,6 @@
 """Revision-bound layout study. No machine export or transformations of originals."""
 import math,time
-from layout_check import cutting_shape,verify
+from layout_check import cutting_shape,verify,short_gap
 from shapely import affinity
 from shapely.geometry import box, Polygon
 from geometry import polygon
@@ -60,7 +60,7 @@ def validate(items,rows,stock,gap):
             errors.append(['bounds',key])
         outer=Polygon(shape.exterior)
         for prev,(_,other) in placed.items():
-            if outer.intersects(other) or outer.distance(other)<gap:
+            if outer.intersects(other) or short_gap(outer,other,gap):
                 errors.append(['collision',prev,key])
         placed[key]=(shape,outer)
     missing=sorted(items.keys()-placed.keys())
@@ -131,7 +131,7 @@ def layout(parts,d):
                         if x+local.bounds[2]>limit-margin or y+local.bounds[3]>length-margin:
                             continue
                         candidate=affinity.translate(Polygon(local.exterior),x,y)
-                        if not stock.covers(candidate) or any(candidate.intersects(p) or candidate.distance(p)<gap for p in taken):
+                        if not stock.covers(candidate) or any(candidate.intersects(p) or short_gap(candidate,p,gap) for p in taken):
                             continue
                         rows.append(dict(key=key,x=x,y=y,angle=angle,mirror=False,locked=False))
                         taken.append(candidate)

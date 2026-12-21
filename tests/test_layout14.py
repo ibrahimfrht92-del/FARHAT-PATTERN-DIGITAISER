@@ -70,3 +70,12 @@ class Layout(unittest.TestCase):
         self.assertFalse(layout([self.a],self.d)['valid'])
         self.a['meta']['grainRule']='any'
         self.assertEqual(layout([self.a],self.d)['rows'][0]['angle'],90)
+
+    def test_exact_spacing(self):
+        import math
+        self.a.update(offset=5,meta={'requiredQty':2,'grainRule':'any','mirrorRule':'allow'})
+        rows=[dict(key='arm/1',x=168,y=12,angle=90,mirror=True),dict(key='arm/2',x=196,y=129,mirror=True)]
+        self.d.update(rows=rows,width=350,machine=320,length=260,auto=False,gap=7,allowances=True)
+        self.assertTrue(layout([self.a],self.d)['valid'])
+        rows[1]['y']=math.nextafter(129,0)
+        self.assertFalse(layout([self.a],self.d)['valid'])
