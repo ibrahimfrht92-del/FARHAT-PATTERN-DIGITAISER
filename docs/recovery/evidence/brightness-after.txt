@@ -1,0 +1,12 @@
+region Draft: compare dark strokes at edges, openings and notches against the original. Correct any mismatch before approval. 1
+level128 The brightness mask reached the frame. Showing an automatic alternative only. Draft: compare dark strokes at edges, openings and notches against the original. Correct any mismatch before approval. 1
+level185 The brightness mask reached the frame. Showing an automatic alternative only. Draft: compare dark strokes at edges, openings and notches against the original. Correct any mismatch before approval. 1
+level215 The brightness mask reached the frame. Showing an automatic alternative only. Draft: compare dark strokes at edges, openings and notches against the original. Correct any mismatch before approval. 1
+brush Draft: compare dark strokes at edges, openings and notches against the original. Correct any mismatch before approval. 1
+clipped Outline touches frame. Expand selection / وسّع التحديد حول القطعة 0
+region Draft: compare dark strokes at edges, openings and notches against the original. Correct any mismatch before approval. 1
+level128 The brightness mask reached the frame. Showing an automatic alternative only. Draft: compare dark strokes at edges, openings and notches against the original. Correct any mismatch before approval. 1
+level185 The brightness mask reached the frame. Showing an automatic alternative only. Draft: compare dark strokes at edges, openings and notches against the original. Correct any mismatch before approval. 1
+level215 The brightness mask reached the frame. Showing an automatic alternative only. Draft: compare dark strokes at edges, openings and notches against the original. Correct any mismatch before approval. 1
+brush Draft: compare dark strokes at edges, openings and notches against the original. Correct any mismatch before approval. 1
+clipped Outline touches frame. Expand selection or retake / الحدود تلامس الحافة، وسّع التحديد أو أعد التصوير 0

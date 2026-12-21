@@ -456,8 +456,19 @@ def api(action):
                     image=cv.imread(str(root/(d['job']+'.png')),cv.IMREAD_GRAYSCALE)
                     _,report=rectify_alternative(image,'free',{})
                     report.update(region=region,paper_level=level)
-                    pieces=trace_image(image,report,settings,j['source'])
-                    return dict(exterior_only=bool(report.get('exterior_review')),rings=[r for a in pieces for r in a['rings']],count=len(pieces))
+                    alternative=False
+                    try:
+                        pieces=trace_image(image,report,settings,j['source'])
+                    except ValueError as issue:
+                        # Bright metal can cross the selected threshold at the ROI edge.
+                        # Retry once using the normal pipeline, with the SAME region and strokes.
+                        if level is None or not str(issue).startswith('Outline touches frame'):
+                            raise
+                        _,report=rectify_alternative(image,'free',{})
+                        report.update(region=region,paper_level=None)
+                        pieces=trace_image(image,report,dict(settings,paper_level=None),j['source'])
+                        alternative=True
+                    return dict(alternative=alternative,exterior_only=bool(report.get('exterior_review')),rings=[r for a in pieces for r in a['rings']],count=len(pieces))
                 return pool.submit(preview).result()
         elif not strokes or action=='preview-mask':
             raise ValueError('Mark visible corrections / حدّد التصحيحات المرئية')

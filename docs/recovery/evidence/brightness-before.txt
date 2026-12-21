@@ -1,0 +1,10 @@
+region Draft: compare dark strokes at edges, openings and notches against the original. Correct any mismatch before approval. 1
+level128 Outline touches frame. Expand selection or retake / الحدود تلامس الحافة، وسّع التحديد أو أعد التصوير 0
+level185 Outline touches frame. Expand selection or retake / الحدود تلامس الحافة، وسّع التحديد أو أعد التصوير 0
+level215 Outline touches frame. Expand selection or retake / الحدود تلامس الحافة، وسّع التحديد أو أعد التصوير 0
+brush Draft: compare dark strokes at edges, openings and notches against the original. Correct any mismatch before approval. 1
+region Draft: compare dark strokes at edges, openings and notches against the original. Correct any mismatch before approval. 1
+level128 Outline touches frame. Expand selection or retake / الحدود تلامس الحافة، وسّع التحديد أو أعد التصوير 0
+level185 Outline touches frame. Expand selection or retake / الحدود تلامس الحافة، وسّع التحديد أو أعد التصوير 0
+level215 Outline touches frame. Expand selection or retake / الحدود تلامس الحافة، وسّع التحديد أو أعد التصوير 0
+brush Draft: compare dark strokes at edges, openings and notches against the original. Correct any mismatch before approval. 1

@@ -326,9 +326,10 @@ async function repair(job){
  const controls=free?`<div class="row">
  <button id="region">${L('Drag around piece','اسحب حول القطعة')}</button>
  <button id="whole">${L('Whole photo','الصورة كاملة')}</button>
- <label>${L('Paper level · blank for auto','تمييز الورق · اتركه فارغًا للتلقائي')}<input id="paper-level" type="number" min="1" max="254" placeholder="${j.paper_level??''}" value="${j.settings.paper_level??''}"></label>
+ <label>${L('Paper level · blank for auto','تمييز الورق · اتركه فارغًا للتلقائي')}<input id="paper-level" type="number" min="1" max="254" placeholder="${L('Auto','تلقائي')}"  value="${j.settings.paper_level??''}"></label>
  <button id="preview-mask">${L('Preview outlines','معاينة الحدود')}</button>
- <output id="mask-result"></output></div>`:''
+ <output id="mask-result" role="status"></output>
+ <button id="use-auto" hidden>${L('Use automatic separation','استخدام الفصل التلقائي')}</button></div>`:''
 
  shell(`${controls}<div class="row"><button id="fg" class="on">${L('Paper','ورق')}</button><button id="bg">${L('Board','لوحة')}</button><input id="size" type="range" min="1" max="50" value="6"> ${free?'px':'mm'}<button id="back">↶</button><button class="primary" id="apply">${L('Trace new copies','تتبّع نسخاً جديدة')}</button></div><small>${L('Paint only visible evidence. Manual masks override the shadow guard.','حدّد المناطق المرئية فقط. التعديل اليدوي يتجاوز فحص الظل.')}</small>
  <svg id="mask" style="width:100%;height:68vh;touch-action:none;cursor:crosshair" viewBox="0 0 ${b.width} ${b.height}"><image href="/image/${job}${free?'?original=1':''}" width="${b.width}" height="${b.height}" preserveAspectRatio="none"/><g id="outlines"></g><g id="selection-box"></g><g id="ink"></g></svg>`)
@@ -339,26 +340,46 @@ async function repair(job){
  function invalidate(){
   revision++
   $('outlines').innerHTML=''
-  if(free)$('mask-result').textContent=''
+  if(free){
+   $('mask-result').textContent=''
+   $('use-auto').hidden=true
+   $('apply').disabled=$('preview-mask').disabled
+  }
   $('selection-box').innerHTML=region?`<rect x="${region[0]}" y="${region[1]}" width="${region[2]-region[0]}" height="${region[3]-region[1]}" fill="none" stroke="orange" stroke-width="2" vector-effect="non-scaling-stroke"/>`:''
  }
  if(free){
   $('region').onclick=()=>{selecting=true;$('region').classList.add('on')}
   $('whole').onclick=()=>{region=null;selecting=false;$('region').classList.remove('on');invalidate()}
   $('paper-level').oninput=invalidate
+  $('use-auto').onclick=()=>{
+   $('paper-level').value=''
+   $('use-auto').hidden=true
+   $('mask-result').textContent=L('Automatic separation selected. Check holes and edges before applying.','تم اختيار الفصل التلقائي. راجع الفتحات والحواف قبل التطبيق.')
+   $('apply').disabled=false
+  }
   $('preview-mask').onclick=async()=>{
    invalidate()
    const token=revision
    const button=$('preview-mask')
    button.disabled=true
+   $('apply').disabled=true
+   let blocked=true
    try{
     const result=await api('preview-mask',options())
     if(token!==revision||!svg.isConnected)return
     $('outlines').innerHTML=result.rings.map(r=>`<polygon points="${r.join(' ')}" fill="#00e89d" fill-opacity=".16" stroke="#00e89d" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')
     $('mask-result').textContent=result.exterior_only?exteriorNotice():result.count+L(' · Check holes and notches, then trace copies',' · راجع الفتحات والشقوق ثم استخرج نسخًا')
+    blocked=result.alternative
+    if(blocked){
+     $('mask-result').textContent=L('The brightness mask reached the frame. Showing an automatic alternative only. ','قناع السطوع وصل للحافة. المعروض بديل تلقائي للمراجعة فقط. ')+$('mask-result').textContent
+     $('use-auto').hidden=false
+    }
    }catch(error){
     if(token===revision&&svg.isConnected)$('mask-result').textContent=error.message
-   }finally{button.disabled=false}
+   }finally{
+    button.disabled=false
+    if(svg.isConnected)$('apply').disabled=token===revision&&blocked
+   }
   }
   invalidate()
  }
