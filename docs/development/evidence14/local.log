@@ -85,3 +85,5 @@ PASS native U notch, circular hole, alignment mark, rejected outside cuts and DX
 PASS mirrored duplicate keeps its guides and original stays reviewed; Arabic RTL precision and upholstery
 ==== 133-photo_recovery133
 PASS restored coordinates and original from separate job; units remain px
+==== 133-guides14
+PASS pointer arc selection, preview warning, dismiss and apply, preserved original
