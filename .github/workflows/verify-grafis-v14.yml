@@ -2,7 +2,7 @@ name: Verify V1.4 DXF preflight
 on:
   push:
     branches: [feature/v1.4-grafis-integration]
-    paths: ['dxf_import.py', 'app.py', 'web/library.js', 'tests/test_dxf_import.py', 'tests/audit/dxf*14.py', '.github/workflows/verify-grafis-v14.yml']
+    paths: ['library.py', 'upholstery.py', 'web/upholstery.js', 'tests/test_guides14.py', 'dxf_import.py', 'app.py', 'web/library.js', 'tests/test_dxf_import.py', 'tests/audit/dxf*14.py', '.github/workflows/verify-grafis-v14.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,8 @@ jobs:
       - run: python -m unittest -v
       - run: python -m unittest discover -s tests -p 'test_dxf_import.py' -v
       - run: python tests/audit/dxf_api14.py
+      - run: python -m unittest discover -s tests -p 'test_guides14.py' -v
+      - run: PYTHONPATH=. python tests/audit/phase_e_geometry.py
       - run: |
           python -m playwright install --with-deps chromium
           export CHROMIUM=$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path)')
