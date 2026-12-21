@@ -199,3 +199,6 @@
 
 ### C06 Persist named capture sessions and pending originals in IndexedDB
 حفظ محلي ورفع متتابع وإعادة محاولة يدوية. نجح فحص التركيب.
+
+### C07 Exercise browser camera, orientation, connection failure and SHA-256 retry
+Chromium بمحاكاة الكاميرا والحساسات. اكتشاف 12/12 على لوحة مولّدة ورفض فحص بلا رمز واستعادة الجلسة وإرسال صورتين بعد انقطاع. عالجنا انتظار إذن الحساس في الاختبار.

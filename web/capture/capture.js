@@ -52,11 +52,11 @@ $('controls').innerHTML=`<button id="level">${L('Enable level','تفعيل ال�
 $('level').onclick=async()=>{
  try{
   if(DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission()!=='granted')throw Error()
-  window.addEventListener('deviceorientation',orientation)
+  window.addEventListener('deviceorientation',updateTilt)
   $('angles').textContent=L('Waiting for sensor','انتظار الحساس')
  }catch{$('angles').textContent=L('Sensor unavailable','الحساس غير متاح')}
 }
-function orientation(e){
+function updateTilt(e){
  if(!track||![e.beta,e.gamma].every(Number.isFinite))return
  tilt=[e.beta,e.gamma]
  tiltAt=Date.now()
