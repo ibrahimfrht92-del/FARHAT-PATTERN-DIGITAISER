@@ -334,6 +334,9 @@ function save(before,accepted){
  payload.expected_version=before.version
  revision++
  saving=true
+ // Keep the next numeric command out of canEdit's rejection window.
+ const commands=document.querySelectorAll('#cad-input button:not(:disabled),#cad-start:not(:disabled),#cad-finish:not(:disabled)')
+ for(const button of commands)button.disabled=true
  $('saved').textContent=L('Checking…','جاري الفحص')
  chain=chain.then(async()=>{
   try{
@@ -358,6 +361,7 @@ function save(before,accepted){
    toast(error.message)
   }finally{
    saving=false
+   for(const button of commands)button.disabled=false
    refreshInspector()
   }
  })
