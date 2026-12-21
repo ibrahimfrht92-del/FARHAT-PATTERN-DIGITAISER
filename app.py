@@ -212,12 +212,36 @@ def original(key):
                 return send_from_directory(root,source,mimetype=Image.MIME[photo.format])
         return rectified(db.get(asset_id(key))["job"])
     return send_from_directory(root,source,as_attachment=True)
+@app.get('/original-dxf/<key>')
+def original_dxf(key):
+    import hashlib
+    from flask import Response
+    digest=db.get(asset_id(key))['dxf']['sha256']
+    with db.transaction() as c:
+        row=c.execute('SELECT content FROM dxf_sources WHERE digest=?',(digest,)).fetchone()
+    if not row or hashlib.sha256(row[0]).hexdigest()!=digest:
+        raise ValueError('Source integrity error / تعذر التحقق من الملف الأصلي')
+    return Response(row[0],mimetype='application/octet-stream',
+                    headers={'Content-Disposition':f'attachment; filename="{digest}.dxf"'})
+
 @app.post('/api/<action>')
 def api(action):
     d=request.get_json()
-    if action=='dxf-preview':
+    if action in ('dxf-preview','dxf-import'):
+        import hashlib
         from dxf_import import preview
-        return preview(d.get('text'),d.get('cut_layer','CUT'),d.get('hole_layer','HOLE'),d.get('unit'))
+        cut,hole=d.get('cut_layer','CUT'),d.get('hole_layer','HOLE')
+        result=preview(d.get('text'),cut,hole,d.get('unit'))
+        source=d['text'].encode('utf-8')
+        info=dict(sha256=hashlib.sha256(source).hexdigest(),cut_layer=cut,hole_layer=hole,
+                  unit_override=d.get('unit'),**{k:result[k] for k in
+                  ('source_unit','bounds','width','height','hole_count','excluded')})
+        proof=hashlib.sha256(db.pack(info).encode()).hexdigest()
+        if action=='dxf-preview':
+            return dict(result,proof=proof)
+        if d.get('confirmed') is not True or d.get('proof')!=proof:
+            raise ValueError('Preview and confirm layers and size again / راجع الطبقات والمقاسات مجددًا')
+        return db.create_vector(result['paths'],d.get('name'),source,info)
     if action in ('set-size','restore-drawing'):
         from dimensions import size
         piece=db.get(d['id'],d['version'] if action=='restore-drawing' else None)

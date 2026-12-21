@@ -20,6 +20,7 @@ with transaction() as c:
     CREATE TABLE IF NOT EXISTS config (id INTEGER PRIMARY KEY,value TEXT);
     CREATE TABLE IF NOT EXISTS original (id TEXT PRIMARY KEY,value TEXT);
     CREATE TABLE IF NOT EXISTS history (id TEXT,version INTEGER,value TEXT,summary TEXT,PRIMARY KEY(id,version));
+    CREATE TABLE IF NOT EXISTS dxf_sources (digest TEXT PRIMARY KEY, content BLOB NOT NULL);
     CREATE TABLE IF NOT EXISTS counts (job TEXT PRIMARY KEY, total INTEGER, checked REAL);
     PRAGMA user_version=2;
     ''')
@@ -51,11 +52,19 @@ def create_manual(nodes,name):
     if not isinstance(name,str) or not name.strip() or len(name)>160:
         raise ValueError('Enter a pattern name / أدخل اسم الباترون')
     validate_path(nodes,True)
+    return create_vector([nodes],name)
+
+def create_vector(paths,name,source=None,provenance=None):
+    if not isinstance(name,str) or not name.strip() or len(name)>160:
+        raise ValueError('Enter a pattern name / أدخل اسم الاسطمبة')
     key=uuid.uuid4().hex
     original=dict(id=key,origin='manual',source=None,job=None,raw=None,calibration=None,created=time.time())
     with transaction() as c:
+        if provenance:
+            original['dxf']=provenance
+            c.execute('INSERT OR IGNORE INTO dxf_sources VALUES (?,?)',(provenance['sha256'],source))
         c.execute('INSERT INTO original VALUES (?,?)',(key,pack(original)))
-        record(c,dict(original,paths=[nodes],name=name.strip(),version=0,lines=[],meta={},
+        record(c,dict(original,paths=paths,name=name.strip(),version=0,lines=[],meta={},
                       archived=False,tolerance=1,reviewed=False,physical={}))
     return dict(id=key)
 

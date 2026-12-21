@@ -30,7 +30,28 @@ def scenario(page):
         page.get_by_text('conflicting DXF units',exact=False).wait_for()
         assert page.locator('#dxf-result svg').count()==0
         assert page.evaluate("api('list')")==before
-        page.get_by_role('button',name='Close',exact=True).click()
+        page.locator('#dxf-unit').select_option('')
+        page.locator('#dxf-check').click()
+        page.locator('#dxf-confirm').check()
+        page.locator('#dxf-cut').fill('CUT2')
+        assert not page.locator('#dxf-save').count()
+        page.locator('#dxf-cut').fill('CUT')
+        page.locator('#dxf-check').click()
+        page.locator('#dxf-confirm').wait_for()
+        assert page.locator('#dxf-save').is_disabled()
+        page.locator('#dxf-confirm').check()
+        page.locator('#dxf-save').click()
+        page.locator("#cad").wait_for()
+        assert page.evaluate("part.metrics.width===1250")
+        key=page.evaluate('part.id')
+        assert len(page.evaluate("api('list')"))==len(before)+1
+        page.reload()
+        page.locator('nav').get_by_role('button',name='Pattern library').click()
+        page.locator('.tile').filter(has_text='preview').first.click()
+        page.locator("#cad").wait_for()
+        assert page.evaluate("part.id")==key
+        assert page.evaluate('part.metrics.height===500 && !part.reviewed && part.dxf.source_unit==="mm"')
+        print('PASS DXF invalidation, confirmation, save and reopen')
         print('PASS DXF view, scale, excluded entities, conflicting units, unchanged library')
 
 

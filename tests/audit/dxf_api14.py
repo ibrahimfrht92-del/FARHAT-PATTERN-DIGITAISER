@@ -24,3 +24,19 @@ with tempfile.TemporaryDirectory() as temp:
     assert client.post("/api/dxf-preview",json=body).status_code!=200
     assert app.db.listing()==before
     print("PASS isolated loopback endpoint: preview, unit rejection, header check, no library writes")
+    approved=dict(body,proof=out['proof'],confirmed=True,name='Import')
+    for change in [dict(confirmed=False),dict(hole_layer='OTHER'),dict(text=body['text']+'\n')]:
+        assert client.post('/api/dxf-import',json={**approved,**change},headers=headers).status_code==400
+    assert app.db.listing()==before
+    saved=client.post('/api/dxf-import',json=dict(approved,reviewed=True,paths=[]),headers=headers)
+    key=saved.json['id']
+    part=app.db.get(key)
+    assert part['paths']==out['paths'] and not part['reviewed']
+    assert client.get('/original-dxf/'+key).data==body['text'].encode()
+    try:
+        app.check_export(part,'dxf')
+    except ValueError as exc:
+        assert 'Review' in str(exc)
+    else:
+        raise AssertionError('Unreviewed export')
+    print('PASS confirmation, stale inputs, server geometry, source bytes, export gate')

@@ -13,7 +13,8 @@ let catalogRows=[],catalogDuplicates
 const catalogText=value=>String(value??'').normalize('NFKC').trim().toLowerCase()
 
 function catalogMetadata(a){
- return Object.entries(catalogFields).map(([key,names])=>
+ const link=a.dxf?`<a href="/original-dxf/${a.id}" download title="${a.dxf.sha256}">${L('Original DXF','ملف DXF الأصلي')} · ${esc(a.dxf.source_unit)} · ${a.dxf.sha256.slice(0,12)}</a>`:''
+ return link+Object.entries(catalogFields).map(([key,names])=>
   `<label>${L(...names)}<input id="${key}" value="${esc(a.meta?.[key])}" maxlength="${key==='notes'?2000:160}"></label>`).join('')
 }
 function readCatalogMetadata(a){
@@ -122,8 +123,8 @@ function filter(){
 function showDxfPreview(){
  const dialog=document.createElement('dialog')
  dialog.innerHTML=`<form method="dialog"><button>${L('Close','إغلاق')}</button></form>
- <h2>${L('DXF preflight · preview only','فحص DXF · معاينة فقط')}</h2>
- <p>${L('One closed exterior polyline and optional hole polylines. Other layers are reported, not imported. Nothing is saved.','محيط مغلق واحد وفتحات اختيارية. تُعرض الطبقات الأخرى في التقرير ولا تُستورد. لا يتم حفظ شيء.')}</p>
+ <h2>${L('Review and import DXF','مراجعة واستيراد DXF')}</h2>
+ <p>${L('One closed exterior polyline and optional hole polylines. Other layers are reported, not imported. Confirm after preview to save.','محيط مغلق واحد وفتحات اختيارية. تُعرض الطبقات الأخرى في التقرير ولا تُستورد. أكّد بعد المعاينة للحفظ.')}</p>
  <label>${L('ASCII DXF file','ملف DXF نصي')}<input type="file" accept=".dxf" id="dxf-source"></label>
  <label>${L('Exterior layer','طبقة المحيط')}<input id="dxf-cut" value="CUT" maxlength="255"></label>
  <label>${L('Hole layer','طبقة الفتحات')}<input id="dxf-hole" value="HOLE" maxlength="255"></label>
@@ -133,19 +134,50 @@ function showDxfPreview(){
  document.body.append(dialog)
  dialog.addEventListener('close',()=>dialog.remove(),{once:true})
  const q=id=>dialog.querySelector('#'+id)
+ let generation=0
+ dialog.addEventListener('input',event=>{
+  if(!event.target.closest('#dxf-result')){
+   generation++
+   q('dxf-result').replaceChildren()
+  }
+ })
  q('dxf-check').onclick=async()=>{
   const button=q('dxf-check'),target=q('dxf-result'),file=q('dxf-source').files[0]
   target.textContent=''
   if(!file||file.size>4*1024*1024){target.textContent=L('Select a DXF up to 4 MiB.','اختر ملف DXF حتى ٤ ميجابايت.');return}
   button.disabled=true
   try{
-   const result=await api('dxf-preview',{text:await file.text(),cut_layer:q('dxf-cut').value,hole_layer:q('dxf-hole').value,unit:q('dxf-unit').value||null})
-   if(!dialog.open)return
+   const ticket=++generation
+   const payload={text:new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer()),cut_layer:q('dxf-cut').value,hole_layer:q('dxf-hole').value,unit:q('dxf-unit').value||null}
+   const result=await api('dxf-preview',payload)
+   if(!dialog.open||ticket!==generation)return
    const [x,y,X,Y]=result.bounds,pad=Math.max(result.width,result.height)*.05
    const path=result.rings.map(ring=>'M'+ring.map(p=>p.join(',')).join('L')+'Z').join('')
    const summary=`${result.width.toFixed(2)} × ${result.height.toFixed(2)} mm · ${L('Holes','الفتحات')}: ${result.hole_count} · ${L('Source unit','وحدة المصدر')}: ${result.source_unit}`
    target.innerHTML=`<p>${esc(summary)}</p><svg width="100%" height="230" viewBox="${x-pad} ${y-pad} ${X-x+2*pad} ${Y-y+2*pad}" aria-label="${L('Outline preview','معاينة الحدود')}"><path d="${path}" fill="#0d948833" fill-rule="evenodd" stroke="#0d9488" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
    <p>${L('Excluded entities (not imported)','العناصر المستبعدة (غير مستوردة)')}</p><ul>${result.excluded.map(e=>'<li>'+esc(e.layer)+' · '+esc(e.entity_type)+' · '+e.count+'</li>').join('')||'<li>'+L('None','لا يوجد')+'</li>'}</ul><p>${L('Unverified preview. No pattern saved.','معاينة غير معتمدة. لم تُحفظ اسطمبة.')}</p>`
+   target.insertAdjacentHTML('beforeend',`<label>${L('Pattern name','اسم الاسطمبة')}<input id="dxf-name" maxlength="160"></label>
+   <label><input type="checkbox" id="dxf-confirm">${L('I checked layers, exclusions and size. Cutting review remains pending.','راجعت الطبقات والمستبعدات والمقاسات. اعتماد القص ما زال مطلوبًا.')}</label>
+   <button disabled id="dxf-save">${L('Save and edit','حفظ وتعديل')}</button><p id="dxf-error"></p>`)
+   q('dxf-name').value=file.name.replace(/\.dxf$/i,'').slice(0,160)
+   const save=q('dxf-save')
+   q('dxf-confirm').onchange=()=>save.disabled=!q('dxf-confirm').checked
+   save.onclick=async()=>{
+    if(ticket!==generation||!q('dxf-confirm').checked)return
+    dialog.querySelectorAll('input,button,select').forEach(el=>el.disabled=true)
+    dialog.oncancel=e=>e.preventDefault()
+    let saved
+    try{
+     saved=await api('dxf-import',{...payload,proof:result.proof,confirmed:true,name:q('dxf-name').value})
+    }catch(e){
+     dialog.oncancel=null
+     dialog.querySelectorAll('input,button,select').forEach(el=>el.disabled=false)
+     q('dxf-error').textContent=e.message
+     return
+    }
+    dialog.close()
+    await loadPart(saved.id)
+   }
   }catch(e){target.textContent=e.message}
   finally{button.disabled=false}
  }
