@@ -587,8 +587,6 @@ def remote(key,name='phone.html'):
     if name in jobs: return dict(state=jobs[name]['state'])
     abort(404)
 
-if __name__=='__main__':
-    serve(app,host='127.0.0.1',port=8731,threads=4,max_request_body_size=limit)
 
 @mobile.get('/capture/')
 @mobile.get('/capture/<name>')
@@ -598,3 +596,33 @@ def capture_shell(name='index.html'):
     if name not in ('index.html','capture.js','sw.js','app.webmanifest','192.png','512.png'):
         abort(404)
     return send_from_directory(ASSETS/'web'/'capture',name)
+
+preview_lock=threading.Lock()
+
+@mobile.post('/capture/inspect')
+def capture_inspect():
+    if not token or time.time()>expires or not secrets.compare_digest(request.headers.get('X-Capture',''),token):
+        abort(403)
+    if not 0<(request.content_length or 0)<=1024**2: abort(413)
+    with preview_lock:
+        data=request.get_data()
+        with Image.open(io.BytesIO(data),formats=['JPEG']) as im:
+            if max(im.size)>1024: abort(413)
+        g=decode(data)
+        found=detect(g)
+        profile=db.settings()['board']
+        pts=corners(profile,False)
+        missing=sorted(set(range(len(pts)))-set(found))
+        visible=False
+        if not missing:
+            H,_=cv.findHomography(pts.reshape(-1,2),np.vstack([found[i] for i in range(len(pts))]))
+            if H is not None:
+                outline=np.float32([[[0,0],[1500,0],[1500,1500],[0,1500]]])
+                p=cv.perspectiveTransform(outline,H)[0]
+                delta=cv.perspectiveTransform(pts.astype('f').reshape(1,-1,2),H)[0]-np.vstack([found[i] for i in range(len(pts))])
+                visible=bool(cv.isContourConvex(p) and cv.contourArea(p)>.15*g.size and
+                             np.all(p>3) and np.all(p<np.array(g.shape[::-1])-3) and np.max(np.linalg.norm(delta,axis=1))<5)
+        return dict(ids=sorted(found),missing=missing,visible=visible)
+
+if __name__=='__main__':
+    serve(app,host='127.0.0.1',port=8731,threads=4,max_request_body_size=limit)
