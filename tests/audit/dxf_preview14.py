@@ -1,0 +1,38 @@
+"""Read-only library preview: real file selection, response and no saved draft."""
+import tempfile
+from pathlib import Path
+
+import ezdxf
+from editor_v131 import main
+
+
+def scenario(page):
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / 'preview.dxf'
+        doc = ezdxf.new('R2010', units=4)
+        doc.layers.add('CUT')
+        doc.modelspace().add_lwpolyline([(0,0),(1250,0),(1250,500),(0,500)],
+                                        close=True, dxfattribs={'layer':'CUT'})
+        doc.modelspace().add_line((0,0),(1,1))
+        doc.saveas(path)
+        page.goto('http://127.0.0.1:18731')
+        page.locator('nav').get_by_role('button',name='Pattern library').click()
+        before = page.evaluate("api('list')")
+        page.get_by_role('button',name='DXF preview').click()
+        page.locator('#dxf-source').set_input_files(path)
+        page.get_by_role('button',name='Check and preview').click()
+        page.get_by_text('1250.00 × 500.00 mm',exact=False).wait_for()
+        assert page.locator('#dxf-result svg path').count() == 1
+        assert 'LINE' in page.locator('#dxf-result').inner_text()
+        assert page.evaluate("api('list')") == before
+        page.locator('#dxf-unit').select_option('cm')
+        page.get_by_role('button',name='Check and preview').click()
+        page.get_by_text('conflicting DXF units',exact=False).wait_for()
+        assert page.locator('#dxf-result svg').count()==0
+        assert page.evaluate("api('list')")==before
+        page.get_by_role('button',name='Close',exact=True).click()
+        print('PASS DXF view, scale, excluded entities, conflicting units, unchanged library')
+
+
+if __name__=='__main__':
+    main(scenario)

@@ -215,6 +215,9 @@ def original(key):
 @app.post('/api/<action>')
 def api(action):
     d=request.get_json()
+    if action=='dxf-preview':
+        from dxf_import import preview
+        return preview(d.get('text'),d.get('cut_layer','CUT'),d.get('hole_layer','HOLE'),d.get('unit'))
     if action in ('set-size','restore-drawing'):
         from dimensions import size
         piece=db.get(d['id'],d['version'] if action=='restore-drawing' else None)

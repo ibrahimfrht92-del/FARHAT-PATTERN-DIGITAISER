@@ -76,3 +76,7 @@
 - B8: measured point/curve edits, save and pan on both builds. Four additional tabs created and closed in Chromium. Heap recovery inconclusive.
 - e55db5a is the installer input. V133-TASK-MATRIX.md records the remaining release gates. tab_memory133 removed automation references and measured three close cycles.
 - Test candidate e55db5a. CI 50701594613, 50702191029 and 50702501087. Verified checksums and packaged artifacts. No release tag. See matrix and V133-TEST-INSTALL-AR.md for limitations and next checks.
+
+## V1.4 — خطة الدمج الهندسي المعتمدة (هدف متوسط 8 يناير)
+- [الخطة المحدثة](ROADMAP-2027-01-08-AR.md) مبنية على أحدث V1.3.3 ولا تلغي بنود القبول المفتوحة.
+- F02a تطوير معاينة DXF غير مدمرة على فرع مستقل: لا حفظ، لا اعتماد، لا تغيير للبيانات أو مهام V1.3.3. تشمل ستة اختبارات وحدات ناجحة محليًا واختبار API ناجحًا. اختبار الواجهة جاهز لـ CI؛ المتصفح المحلي غير متاح.

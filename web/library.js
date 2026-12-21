@@ -63,7 +63,7 @@ function library(){
  })
  shell(`<section class="catalog-options"><div class="row"><input id="search" type="search" aria-label="${L('Search name or metadata','ابحث في الاسم أو البيانات')}" placeholder="${L('Search name or metadata','ابحث في الاسم أو البيانات')}">
  <label><input type="checkbox" id="archive">${L('Archived','الأرشيف')}</label><label><input type="checkbox" id="sort">A–Z</label>
- <button onclick="newManualPattern()">${L('Free drawing · New manual pattern','رسم حر · باترون يدوي جديد')}</button>${btn('export')}
+ <button onclick="showDxfPreview()">${L('DXF preview','معاينة DXF')}</button><button onclick="newManualPattern()">${L('Free drawing · New manual pattern','رسم حر · باترون يدوي جديد')}</button>${btn('export')}
  <button id="clear-catalog-selection">${L('Clear selection','ألغِ التحديد')}</button></div><div class="catalog-facets">${facets.join('')}</div>
  <div class="row"><span id="catalog-count" role="status"></span><span class="grow"></span>
  <button id="catalog-prev">${L('Previous page','الصفحة السابقة')}</button><button id="catalog-next">${L('Next page','الصفحة التالية')}</button></div></section>
@@ -117,4 +117,37 @@ function filter(){
  $('catalog-next').disabled=catalogFilter.page>=pages-1
  Object.assign($('catalog-next').dataset,{pages,total:results.length})
  catalogStatus()
+}
+
+function showDxfPreview(){
+ const dialog=document.createElement('dialog')
+ dialog.innerHTML=`<form method="dialog"><button>${L('Close','إغلاق')}</button></form>
+ <h2>${L('DXF preflight · preview only','فحص DXF · معاينة فقط')}</h2>
+ <p>${L('One closed exterior polyline and optional hole polylines. Other layers are reported, not imported. Nothing is saved.','محيط مغلق واحد وفتحات اختيارية. تُعرض الطبقات الأخرى في التقرير ولا تُستورد. لا يتم حفظ شيء.')}</p>
+ <label>${L('ASCII DXF file','ملف DXF نصي')}<input type="file" accept=".dxf" id="dxf-source"></label>
+ <label>${L('Exterior layer','طبقة المحيط')}<input id="dxf-cut" value="CUT" maxlength="255"></label>
+ <label>${L('Hole layer','طبقة الفتحات')}<input id="dxf-hole" value="HOLE" maxlength="255"></label>
+ <label>${L('Source units','وحدة الملف الأصلية')}<select id="dxf-unit"><option value="">${L('From file header','من ترويسة الملف')}</option><option value="mm">mm</option><option value="cm">cm</option><option value="in">in</option></select></label>
+ <button id="dxf-check">${L('Check and preview','فحص ومعاينة')}</button>
+ <div id="dxf-result" role="status" aria-live="polite"></div>`
+ document.body.append(dialog)
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true})
+ const q=id=>dialog.querySelector('#'+id)
+ q('dxf-check').onclick=async()=>{
+  const button=q('dxf-check'),target=q('dxf-result'),file=q('dxf-source').files[0]
+  target.textContent=''
+  if(!file||file.size>4*1024*1024){target.textContent=L('Select a DXF up to 4 MiB.','اختر ملف DXF حتى ٤ ميجابايت.');return}
+  button.disabled=true
+  try{
+   const result=await api('dxf-preview',{text:await file.text(),cut_layer:q('dxf-cut').value,hole_layer:q('dxf-hole').value,unit:q('dxf-unit').value||null})
+   if(!dialog.open)return
+   const [x,y,X,Y]=result.bounds,pad=Math.max(result.width,result.height)*.05
+   const path=result.rings.map(ring=>'M'+ring.map(p=>p.join(',')).join('L')+'Z').join('')
+   const summary=`${result.width.toFixed(2)} × ${result.height.toFixed(2)} mm · ${L('Holes','الفتحات')}: ${result.hole_count} · ${L('Source unit','وحدة المصدر')}: ${result.source_unit}`
+   target.innerHTML=`<p>${esc(summary)}</p><svg width="100%" height="230" viewBox="${x-pad} ${y-pad} ${X-x+2*pad} ${Y-y+2*pad}" aria-label="${L('Outline preview','معاينة الحدود')}"><path d="${path}" fill="#0d948833" fill-rule="evenodd" stroke="#0d9488" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
+   <p>${L('Excluded entities (not imported)','العناصر المستبعدة (غير مستوردة)')}</p><ul>${result.excluded.map(e=>'<li>'+esc(e.layer)+' · '+esc(e.entity_type)+' · '+e.count+'</li>').join('')||'<li>'+L('None','لا يوجد')+'</li>'}</ul><p>${L('Unverified preview. No pattern saved.','معاينة غير معتمدة. لم تُحفظ اسطمبة.')}</p>`
+  }catch(e){target.textContent=e.message}
+  finally{button.disabled=false}
+ }
+ dialog.showModal()
 }
