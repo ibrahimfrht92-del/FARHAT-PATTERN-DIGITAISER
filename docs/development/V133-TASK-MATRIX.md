@@ -92,3 +92,23 @@ Commit e691e7c
 ## Follow-up A5 · In Progress
 app.py, candidates.py, tests/audit/ink_ui133.py. A mixed test at 480×650 first exposed a missed branch: successful brightness segmentation traced a dark pen line down to y=269.47 rather than y=80. The warm paper screen now runs on successful automatic brightness masks too. UI readback at y=80, slot depth 124.897 (reference 125), punch diameter 45.177 (reference 44), all in pixels. Export rejected for unscaled draft. The ±4 px synthetic slot/punch check is a feature-presence test only, not a metric accuracy gate.
 Real originals retested locally: each generated one draft, one ROI preview and one brush preview. First mask two largest convexity depths unchanged (249.93, 125.55 px); second 549.59/471 to 23.19/19.16 px. This checks removal of two long pen incursions, not physical accuracy. Review boxes group 288 and 224 raw candidates into 82 and 45 groups in the editor. Some dark openings can resemble ink. All ambiguous proposals need visual review. The original and overlays remain private.
+
+## V1.3.3 test build · e55db5a · supersedes the prior checkpoints
+
+|Task|Status|Evidence and continuation|
+|---|---|---|
+|A5|In Progress|4f9ba87, 6cba48e. Real images and ink_ui133 as above. Dark slots, printed lines and weak colour separation still require inspection. A region box is a review aid, not an independent measurement.|
+|A6|In Progress|b9cb7ba, tests/audit/tabs133.py. Undo and redo of seam on the saved A document did not affect saved B. Undo of the initial save into an empty document remains open.|
+|A7|In Progress|Signed offset dialog, mitred exterior and preview tested. Verify extreme corners and native curve offset fidelity before production use.|
+|B1|In Progress|Editor over original and navigation exercised in real imports. Audit all forward/back histories before release.|
+|B2|In Progress|b9cb7ba. Library tab history and view-only comparison verified. Native XFCE wheel and guide alignment need owner verification.|
+|B3|In Progress|8872317. New zero-opacity test preserves editable spans. Full construction tool regrouping remains.|
+|B4|In Progress|b9cb7ba. Advanced extraction folded, shortcuts in settings, local OFL fonts. Review remaining Arabic tool terms and categories.|
+|B5|In Progress|Keyboard manager remains configurable. Legacy tool bindings retained. Check reserved OS/browser command interception natively.|
+|B6|In Progress|ed89e5b. Manual image scratch points restored after reload using a new job and original SHA-256. Unscaled status retained. Storage scoped to browser origin; this does not protect unsaved work during browser profile deletion or a port change. Generated file dialog cannot confirm the user's final path or open its folder.|
+|B7|In Progress|e691e7c. Browser test passed muted playback, loop flag, persistent pause. Measure hidden window resource usage on native targets.|
+|B8|In Progress|7304cc9. See evidence/v133-acceptance. Native hardware measurements and the previous wheel regression remain open.|
+
+### Performance evidence
+Comparative Chromium synthetic single runs, milliseconds including input and readback. Rectangle 252 to 392, node 160 to 161, curve handle 161 to 192, pan 234 to 216. Four additional tabs including drawing took 1062 ms. No general speedup is claimed. Older V1.3.2 had no tab comparison. The first tab memory test retained elements through automation handles. A Chromium heap snapshot implicated the locator for cad-visible. Replacing that wait with an awaited save in tests/audit/tab_memory133.py left 1358 DOM nodes and 162 JS listeners after each of three close cycles, compared with 1357 and 162 before. Heap 2.517 to 2.871 MiB; no claim of complete memory release. The 12/48 MP runs above predate the final ink screen.
+Local unpacked DEB smoke and recovery logs apply to intermediate 4f9ba87 only. Original private photos and screenshots are excluded from the repository, source and Actions artifacts.

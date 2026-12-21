@@ -1,0 +1,9 @@
+Task queue depth is 1
+Rectangle input and save ms 392
+Drag + persisted readback ms 161
+Drag + persisted readback ms 192
+Pan 12 events ms 216
+1 doc JS MiB 2.69
+4 additional docs with input ms 1062
+5 docs JS MiB 2.89
+1 doc after closing JS MiB 2.89

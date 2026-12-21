@@ -1,0 +1,12 @@
+Task queue depth is 1
+Task queue depth is 2
+Task queue depth is 1
+Task queue depth is 2
+baseline {'documents': 1, 'nodes': 1357, 'jsEventListeners': 162} 2.517 JS MiB
+5 active and parked {'documents': 1, 'nodes': 5897, 'jsEventListeners': 652} 2.773 JS MiB
+1 remaining {'documents': 1, 'nodes': 1358, 'jsEventListeners': 162} 2.772 JS MiB
+5 active and parked {'documents': 1, 'nodes': 5898, 'jsEventListeners': 652} 2.824 JS MiB
+1 remaining {'documents': 1, 'nodes': 1358, 'jsEventListeners': 162} 2.824 JS MiB
+5 active and parked {'documents': 1, 'nodes': 5898, 'jsEventListeners': 652} 2.875 JS MiB
+1 remaining {'documents': 1, 'nodes': 1358, 'jsEventListeners': 162} 2.871 JS MiB
+PASS all parked references removed and original still active

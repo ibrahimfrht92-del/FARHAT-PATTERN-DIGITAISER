@@ -74,3 +74,4 @@
 - A5: real image repeat plus mixed pen/slot/hole regression. See V133-TASK-MATRIX.md. Unknown units remain blocked.
 - B3: temporary reference opacity now adjustable to zero; units_a1 verified paths remain visible and source unchanged.
 - B8: measured point/curve edits, save and pan on both builds. Four additional tabs created and closed in Chromium. Heap recovery inconclusive.
+- e55db5a is the installer input. V133-TASK-MATRIX.md records the remaining release gates. tab_memory133 removed automation references and measured three close cycles.
