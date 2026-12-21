@@ -66,15 +66,22 @@ function drawingShape(kind,points){
 function cadPanel(){
  const scratch=part.scratch
  const option=([key,[en,ar]])=>`<option value="${key}">${L(en,ar)}</option>`
- const buttons=Object.entries(constructionActions).map(([key,[en,ar]])=>
-  `<button type="button" data-cad-action="${key}" onclick="modifyConstruction('${key}')">${L(en,ar)}</button>`).join('')
+ const grouped=[
+  [L('Lines','خطوط'),['line','polyline']],
+  [L('Closed shapes','أشكال مغلقة'),['rectangle','polygon','circle']],
+  [L('Curves','منحنيات'),['arc','quadratic','cubic']]
+ ].filter((_,i)=>!scratch||i===1).map(([label,keys])=>
+  `<optgroup label="${label}">${keys.map(k=>option([k,drawingModes[k]])).join('')}</optgroup>`).join('')
+ const buttons=Object.entries(constructionActions).map(([key,[en,ar]])=>{
+  const group={move:L('Placement','تحريك وترتيب'),split:L('Endpoints and paths','الأطراف والمسارات'),toCurve:L('Conversion','تحويل الأضلاع')}[key]
+  return (group?`<strong style="flex-basis:100%">${group}</strong>`:'')+
+  `<button type="button" data-cad-action="${key}" onclick="modifyConstruction('${key}')">${L(en,ar)}</button>`}).join('')
  return `<details id="cad-panel" ${scratch?'open':''}>
  <summary>${scratch?L('Draw manual cutting outline','ارسم حد القص اليدوي'):L('Construction drawing','الرسم الإنشائي')}</summary>
  <p>${scratch?L('Finish one closed shape to create the pattern. Then edit edges and allowances.',
  'أكمل شكلاً مغلقاً لإنشاء الباترون. ثم عدّل الأضلاع وبدل الخياطة.'):L('Draws reference geometry. It does not alter the cutting boundary.',
  'يرسم عناصر مرجعية ولا يغيّر حدود القص.')}</p>
- <label>${L('Shape','الشكل')}<select id="cad-kind">${Object.entries(drawingModes)
-  .filter(([key])=>!scratch||['rectangle','polygon','circle'].includes(key)).map(option).join('')}</select></label>
+ <label>${L('Shape','الشكل')}<select id="cad-kind">${grouped}</select></label>
  <button id="cad-start" data-tool="draft" title="${L('Construction drawing','الرسم الإنشائي')}" aria-pressed="false" onclick="tool('draft')">${L('Start drawing','ابدأ الرسم')}</button>
  <form id="cad-input">
   <label>X (${unitLabel()})<input id="cad-x" type="number" step="any" required></label>
