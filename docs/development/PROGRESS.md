@@ -208,3 +208,6 @@ Chromium مع كاميرا افتراضية وإعادة تصوير وجلسة �
 
 ### C09 Prepare field checklist and bilingual illustrated Capture guides
 اختبار واجهة الحاسوب نجح في إنشاء QR وحجب النسخ الاحتياطي وإيقاف المنفذ. دليلان بثلاث صفحات لكل لغة. بوابة C09 الميدانية معلقة. مرشح التطبيق 4e5e57e.
+
+### Capture verification: run synthetic camera stream and negative receipt tests
+بث Y4M مولد وحساس محاكى. نجح التقاط صورة واحدة وتعطيل التصوير التلقائي بعدها. غياب ImageCapture واختلاف البصمة وعزل الجلسات نجحت في Chromium. لا استنتاج عن كاميرا حقيقية.

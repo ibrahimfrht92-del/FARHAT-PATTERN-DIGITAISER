@@ -3,3 +3,6 @@ Simulated camera, orientation, reload, offline failure, retry and two SHA-256 re
 Arabic RTL, offline reload, static-only cache and persisted records OK
 Trusted TLS, loopback proxy, manifest, QR generation, expiry and renewal OK
 Desktop pairing, QR, no mobile backup access and revoke OK
+No ImageCapture: auto blocked, file fallback OK. Session isolation, mismatched SHA pending, missing authorization and wrong digest rejected.
+Preview stable • verify edges Found 0,1,2,3,4,5,6,7,8,9,10,11 • Missing
+One-shot gate on synthetic Y4M stream with 12 markers and simulated level OK

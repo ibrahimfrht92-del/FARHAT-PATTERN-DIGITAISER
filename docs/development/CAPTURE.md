@@ -52,3 +52,10 @@ See [browser log](../extended/capture.log). Debian 13 Chromium, simulated stream
 ![Pair screen without live token](../extended/pair.png)
 ![Simulated camera](../extended/capture-en.png)
 ![Arabic saved receipts](../extended/capture-ar.png)
+
+Additional simulated device checks:
+
+    python tests/capture_safety.py .venv/bin/python
+    python tests/capture_auto.py .venv/bin/python
+
+![One shot on generated camera feed, simulated level](../extended/auto.png)
