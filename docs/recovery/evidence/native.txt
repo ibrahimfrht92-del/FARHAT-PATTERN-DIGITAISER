@@ -1,0 +1,7 @@
+PASS failed extraction, retry and dismissal
+PASS fallback and clear two failures without losing original or drawing
+PASS direct manual, no px PDF, two points, undo, uniform resize, units and reopen
+PASS partial crossing, two adjacent edges and whole pattern
+PASS piece drag, pan and single undo
+PASS crossing curved and circular edges
+PASS native restart and library geometry

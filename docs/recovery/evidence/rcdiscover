@@ -1,0 +1,26 @@
+test_mitre (test_allowance133.SeamTests.test_mitre) ... ok
+test_classic_and_circle (test_dxf_import.DXFPreflight.test_classic_and_circle) ... ok
+test_explicit_layer_and_bulge_limit (test_dxf_import.DXFPreflight.test_explicit_layer_and_bulge_limit) ... ok
+test_holes_native_arcs (test_dxf_import.DXFPreflight.test_holes_native_arcs) ... ok
+test_invalid_topology_and_unsupported_selected_entity (test_dxf_import.DXFPreflight.test_invalid_topology_and_unsupported_selected_entity) ... ok
+test_no_implicit_closure_or_multiple_exteriors (test_dxf_import.DXFPreflight.test_no_implicit_closure_or_multiple_exteriors) ... ok
+test_units_reflection_and_excluded (test_dxf_import.DXFPreflight.test_units_reflection_and_excluded) ... ok
+test_units_require_confirmation (test_dxf_import.DXFPreflight.test_units_require_confirmation) ... ok
+test_arc_and_cubic (test_guides14.Guides.test_arc_and_cubic) ... ok
+test_variable_corner (test_guides14.Guides.test_variable_corner) ... ok
+test_cut (test_layout14.Layout.test_cut) ... ok
+test_defect (test_layout14.Layout.test_defect) ... ok
+test_exact_spacing (test_layout14.Layout.test_exact_spacing) ... ok
+test_layout (test_layout14.Layout.test_layout) ... ok
+test_recheck (test_layout14.Layout.test_recheck) ... ok
+test_rotation (test_layout14.Layout.test_rotation) ... ok
+test_cut (test_outputs_ext.Outputs.test_cut) ... ok
+test_matching_layers (test_outputs_ext.Outputs.test_matching_layers) ... ok
+test_plot (test_outputs_ext.Outputs.test_plot) ... ok
+test_variable (test_outputs_ext.Outputs.test_variable) ... ok
+test_y (test_scale14.Scales.test_y) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 1.324s
+
+OK

@@ -27,10 +27,10 @@ with tempfile.TemporaryDirectory() as home, sync_playwright() as pw:
             c.on('Page.screencastFrame',frame)
             c.send('Page.startScreencast',{'format':'jpeg','quality':75})
             try:
-                case.scenario(page,base)
+                saved=case.scenario(page,base)
                 assert not errors,errors
                 if case==recovery93:
-                    prior=page.evaluate('[part.id,part.paths,part.metrics.width]')
+                    prior=[saved["id"],saved["paths"],saved["metrics"]["width"]]
                 else:
                     page.locator('nav').get_by_role('button',name='Pattern library').click()
                     page.locator('#results article button').first.click()

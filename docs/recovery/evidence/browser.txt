@@ -1,0 +1,90 @@
+=== recovery02
+PASS partial crossing, two adjacent edges and whole pattern
+PASS piece drag, pan and single undo
+PASS crossing curved and circular edges
+=== recovery04
+PASS False 1366 rail resize, layers, stable toolbar on zoom
+PASS False 1920 rail resize, layers, stable toolbar on zoom
+PASS True 1366 rail resize, layers, stable toolbar on zoom
+PASS True 1920 rail resize, layers, stable toolbar on zoom
+=== recovery93
+PASS failed extraction, retry and dismissal
+PASS fallback and clear two failures without losing original or drawing
+PASS direct manual, no px PDF, two points, undo, uniform resize, units and reopen
+=== history133
+PASS point history
+=== editor_bc
+PASS D01 no-motion keeps revision and D02 pointercancel/Escape discard drag
+PASS D03 context menu, D04 keyboard cancellation and safe switching, D05 live stitch preview and all three markings
+PASS two-point measurement and segment length are in mm and do not save
+PASS D06 incomplete cutout feedback, Enter confirmation and atomic rejection of a crossed hole
+PASS D07 preserves pan through undo/redo; D08 grid snap leaves wheel anchor unchanged
+PASS single, additive and box selection keep the saved geometry
+PASS insert and remove line node, split and exact join through the UI
+PASS Bézier, arc and V-cut preview, commit, numeric checks, undo and redo
+PASS rotation, mirror, seam, refit, layer controls, opacity, naming and review round trip
+PASS stale editor cannot overwrite a revision saved by another tab
+PASS Arabic RTL reload and compact editor at 1024×700
+=== tabs133
+PASS tab switching, library, independent persisted history
+=== dim_ext
+PASS dimension, visibility, undo, redo and reopen
+=== editor_f
+PASS invalid scratch contour remains unsaved; manual rectangle is exact and has no photo provenance
+PASS metadata, combined filters, duplicate hints, retained selections, actual DXF ZIP and batch review gate
+PASS real editor help, practice hole/undo/redo/reset, export disabled, customer database byte-identical
+PASS mouse-wheel zoom retains scene node identity and handle screen size
+PASS Arabic RTL library and help navigation
+=== brand133
+PASS local muted playback, loop flag and persistent pause
+=== recover133
+PASS free draft recovery
+=== grid_v131
+PASS ambiguous automatic grid detection falls back to selected intersections and explicit cm spacing
+=== ink_ui133
+PASS compared photo, mark review, slot, punch, export gate
+=== seam133
+PASS signed dialog and approval
+=== tree14
+PASS parent, partial, quantities and filtered groups
+=== dxf_preview14
+PASS assembly selection, constraints, quantity and no double counting
+PASS DXF invalidation, confirmation, save and reopen
+PASS DXF view, scale, excluded entities, conflicting units, unchanged library
+=== multi_ext
+PASS group edit and geometry preservation
+PASS orphan rejected, two cm parts with one hole, source and selection
+=== photo_recovery133
+PASS restored coordinates and original from separate job; units remain px
+=== calibration_v131
+PASS markerless photo, manual homography, independent residuals, automatic outline and review gate
+PASS pixel draft in px, reject/restore, export gate and recalibration from original
+PASS manual silhouette traced with clicks, saved from original and reopened in Arabic
+=== assisted_a3
+PASS markerless default, ROI, threshold, brush, preview, new copy and blocked DXF
+=== dimensions_a2
+PASS saved pixel edits, curve and hole
+PASS consent gate, cancel, proportional transform, units, seam and reopen
+PASS explicit stretch, vertical length and transformed hole
+PASS original restored and advanced references applied to same edited drawing
+=== integrity_a4
+PASS closure and review at wheel steps 0
+PASS closure and review at wheel steps 4
+PASS closure and review at wheel steps -3
+PASS crossing rejected and marked, draft retained
+PASS image review, direct sizing and blocked export
+=== units_a1
+PASS cm default, rectangle, repeated changes and both rulers
+PASS 5 mm [1260, 510]
+PASS 0.5 cm [1260, 510]
+PASS 0.5 in [1275.4, 525.4000000000001]
+PASS 0.75 in [1288.1, 538.0999999999999]
+PASS reopen and preference
+PASS square units and 10 x 20 mm V notch
+=== editor_v131
+PASS shortcut activation, preview/cancel, creation, undo, redo, existing help, conflict/reset and text focus
+=== workspace133
+en 1366 {'x': 235, 'y': 103, 'width': 850, 'height': 664} 0.686
+ar 1366 {'x': 281, 'y': 103, 'width': 850, 'height': 664} 0.478
+ar 1920 {'x': 281, 'y': 103, 'width': 1404, 'height': 976} 0.478
+en 1920 {'x': 235, 'y': 103, 'width': 1404, 'height': 976} 0.4

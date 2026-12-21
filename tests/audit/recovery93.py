@@ -72,4 +72,5 @@ def scenario(p,base="http://127.0.0.1:18731"):
         assert p.request.get(base+'/original/'+saved['id']).body()==path.read_bytes()
         print('PASS fallback and clear two failures without losing original or drawing')
         print('PASS direct manual, no px PDF, two points, undo, uniform resize, units and reopen')
+        return saved
 if __name__=='__main__': main(scenario)
