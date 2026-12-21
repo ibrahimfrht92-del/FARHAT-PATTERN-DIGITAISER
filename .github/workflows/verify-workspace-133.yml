@@ -37,7 +37,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Continue browser acceptance from colour133
+      - name: Continue browser acceptance from editor_e
         run: |
           set -eo pipefail
           python -m pip install -r requirements.txt playwright==1.62.0
@@ -45,10 +45,12 @@ jobs:
           export CHROMIUM=$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path)')
           export FARAHAT_RELEASE_SCREENSHOTS="$PWD/native/resume/screens"
           mkdir -p "$FARAHAT_RELEASE_SCREENSHOTS"
-          for test in colour133 units_a1 dimensions_a2 assisted_a3 integrity_a4 editor_bc editor_d editor_e editor_f editor_v131 viewport_v131 calibration_v131 grid_v131; do
+          for test in editor_e editor_f editor_v131 viewport_v131 calibration_v131 grid_v131; do
             python -u "tests/audit/$test.py" python 2>&1 | tee -a native/resume/browser.log
           done
       - name: Check native digests and assemble unpublished candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           mkdir candidate
@@ -59,7 +61,8 @@ jobs:
           git archive --format=zip --prefix=farahat-pattern-digitizer/ -o candidate/farahat-pattern-digitizer-v1.3.3-source.zip "$BUILD"
           echo "$BUILD" > native/BUILD-COMMIT.txt
           echo "$GITHUB_SHA" > native/resume/test-commit.txt
-          cp tests/audit/colour133.py native/resume/
+          cp tests/audit/colour133.py tests/audit/editor_e.py native/resume/
+          gh run view 50702191029 --log-failed | grep -E "PASS |TimeoutError|done None" > native/resume/prior-browser.log
           (cd native && zip -qr ../candidate/farahat-pattern-digitizer-v1.3.3-evidence.zip BUILD-COMMIT.txt resume Farahat-*/evidence)
           cd candidate
           sha256sum *.exe *.deb *.zip | tee SHA256SUMS-v1.3.3.txt

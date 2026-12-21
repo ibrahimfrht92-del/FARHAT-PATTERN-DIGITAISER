@@ -44,6 +44,7 @@ def snapping(work):
     work.draw('line',[(50,55),(50,75)])
     work.draw('circle',[(130,32),(140,32)])
     work.draw('line',[(134,37),(136,37)])
+    assert len(work.saved()['construction'])==4
     p.locator('#precision-panel > summary').click()
     for kind,click,expected,epsilon in [
         ('endpoint',[31,66],[30,65],1e-9),
@@ -55,7 +56,12 @@ def snapping(work):
     ]:
         tool(p,'measure')
         p.locator('#precision-snap').select_option(kind)
-        p.mouse.move(*screen_point(p,click))
+        # Wait for panel layout, then traverse the viewport with actual mouse events.
+        p.evaluate('()=>document.fonts.ready')
+        p.locator('#cad').hover()
+        x,y=screen_point(p,click)
+        print('snap',kind,x,y,flush=True)
+        p.mouse.move(x,y,steps=6)
         p.locator('.snap-candidate').wait_for()
         click_point(p,click)
         assert math.dist(points(p)[0],expected)<epsilon,(kind,points(p))
