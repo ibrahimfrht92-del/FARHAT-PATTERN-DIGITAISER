@@ -333,6 +333,7 @@ def api(action):
             check_export(a,'dxf')
             parts.append(a)
         return layout(parts,d)
+    if action=='classify': return db.classify(d['refs'],d['fields'])
     if action=='change-preview': return db.change_preview(d)
     if action=='seam-pair': return db.seam_pair(d)
     if action=='get': return db.get(d['id'],d.get('version'))

@@ -74,6 +74,7 @@ function library(){
  <button id="sheet-study" onclick="technicalSheet()">${L("Technical sheet","ورقة بيانات القطع")}</button>
  <button id="layout-study" onclick="layoutStudy()">${L("Layout study","تجربة ترتيب")}</button>
  <button id="pair-edges" onclick="pairEdges()">${L("Match two edges","مطابقة ضلعين")}</button>
+ <button id="classify" onclick="classifySelection()">${L("Edit group","تعديل المجموعة")}</button>
  <button id="pick-group">${L("Select all matches","تحديد كل النتائج")}</button><button id="clear-catalog-selection">${L('Clear selection','ألغِ التحديد')}</button></div><div class="catalog-facets">${facets.join('')}</div>
  <div class="row"><span id="catalog-count" role="status"></span><span class="grow"></span>
  <button id="catalog-prev">${L('Previous page','الصفحة السابقة')}</button><button id="catalog-next">${L('Next page','الصفحة التالية')}</button></div></section>
@@ -351,4 +352,31 @@ async function pairEdges(){
  el('pair-save').onclick=()=>compare(true)
  render()
  await history()
+}
+
+function classifySelection(){
+ const refs=catalogRows.filter(({item})=>catalogSelection.has(item.id)).map(({item:{id,version}})=>({id,version}))
+ if(!refs.length)return toast(L('Select pieces first','حدّد القطع أولًا'))
+ const dlg=document.createElement('dialog')
+ const keys=['make','model','generation','year','seat','component','assembly','material','requiredQty']
+ dlg.innerHTML=`<form method="dialog"><button>${L('Cancel','إلغاء')}</button></form>
+ <h3>${L('Edit group','تعديل المجموعة')} · ${refs.length}</h3>
+ <p>${L('Checked fields replace existing values. New revisions invalidate seam links. Reopen affected tabs.','الحقول المحددة تستبدل القيم القديمة. المراجعة الجديدة تبطل روابط الخياطة. أعد فتح التبويبات المتأثرة.')}</p>
+ ${keys.map(k=>`<div class="row"><label><input type="checkbox" id="use-${k}">${L(...catalogFields[k])}</label><input id="group-${k}" maxlength="160"></div>`).join('')}
+ <button id="group-save">${L('Apply to selection','تطبيق على المحدد')}</button><p role="status"></p>`
+ document.body.append(dlg)
+ dlg.onclose=()=>dlg.remove()
+ dlg.showModal()
+ keys.forEach(k=>$('group-'+k).oninput=()=>$('use-'+k).checked=true)
+ $('group-save').onclick=async e=>{
+  const button=e.target
+  button.disabled=true
+  const fields=Object.fromEntries(keys.filter(k=>$('use-'+k).checked).map(k=>[k,$('group-'+k).value.trim()]))
+  try{
+   const {count}=await api('classify',{refs,fields})
+   dlg.close()
+   await go('library')
+   toast(L('Updated','تم تعديل')+' · '+count)
+  }catch(err){dlg.querySelector('[role=status]').textContent=err.message;button.disabled=false}
+ }
 }

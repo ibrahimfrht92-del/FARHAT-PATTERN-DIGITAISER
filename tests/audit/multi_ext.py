@@ -31,6 +31,15 @@ def scenario(p):
         assert len(items)==2 and [len(a['paths']) for a in items]==[1,2]
         assert all(a['metrics']['width']==200 and not a['reviewed'] for a in items)
         assert items[0]['dxf']['sha256']==items[1]['dxf']['sha256']
+        p.locator('#classify').click()
+        p.locator('#group-make').fill('Seat')
+        p.locator('#group-requiredQty').fill('3')
+        p.locator('#group-save').click()
+        p.get_by_text('6 pieces required',exact=False).wait_for()
+        for old in items:
+            current=p.evaluate("id=>api('get',{id})",old['id'])
+            assert current['paths']==old['paths'] and current['meta']['make']=='Seat'
+        print('PASS group edit and geometry preservation')
         print('PASS orphan rejected, two cm parts with one hole, source and selection')
 if __name__=='__main__':
     main(scenario)

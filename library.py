@@ -299,3 +299,24 @@ def change_preview(d):
             keys=chain_keys(current,ref)
             marks.append(dict(code=pair['code'],edge_id=keys[0],changed=not ids.issuperset(keys)))
         return dict(marks=marks)
+
+
+def classify(refs,fields):
+    allowed={'make','model','year','generation','seat','component','assembly','material','requiredQty','grainRule','mirrorRule'}
+    if (not isinstance(refs,list) or not 1<=len(refs)<=50 or not isinstance(fields,dict)
+            or not fields or fields.keys()-allowed or any(not isinstance(v,str) or len(v)>160 for v in fields.values())):
+        raise ValueError('Check grouping fields / راجع بيانات المجموعة')
+    with transaction() as c:
+        c.execute('BEGIN IMMEDIATE')
+        batch=[get(r['id']) for r in refs]
+        if len(set(a['id'] for a in batch))!=len(refs) or any(
+                a['version']!=r['version'] for a,r in zip(batch,refs)):
+            raise ValueError('Refresh selection first / حدّث التحديد أولًا')
+        count=0
+        for a in batch:
+            updated={**a['meta'],**fields}
+            if updated!=a['meta']:
+                a['meta']=updated
+                record(c,a)
+                count+=1
+    return dict(count=count)

@@ -148,3 +148,6 @@
 
 ### DXF: import up to 50 disjoint outlines atomically with owned holes
 نجحت 7 اختبارات وdxf_api14 وmulti_ext. فُحص رفض الفتحة خارج القطع وتوزيع فتحة على الثانية ووحدات cm وحفظ بصمة المصدر.
+
+### Library: apply selected vehicle fields and quantities in a single transaction
+نجح multi_ext وtree14، بقيت الهندسة وتغيرت كمية المجموعة إلى ٦.
