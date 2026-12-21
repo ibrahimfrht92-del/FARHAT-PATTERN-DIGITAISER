@@ -31,6 +31,16 @@ def resume_activation(home):
     return previous
 
 
+def verify_source(db,record):
+    if 'dxf' not in record:
+        return
+    from hashlib import sha256
+    digest=record['dxf']['sha256']
+    row=db.execute('SELECT content FROM dxf_sources WHERE digest=?',(digest,)).fetchone()
+    if not row or sha256(row[0]).hexdigest()!=digest:
+        raise ValueError("Missing or changed DXF source / ملف DXF الأصلي مفقود أو متغير")
+
+
 def validate_library(directory):
     with closing(sqlite3.connect(f"{(directory / 'library.db').resolve().as_uri()}?mode=ro", uri=True)) as db:
         if db.execute("PRAGMA integrity_check").fetchone() != ("ok",):
@@ -41,6 +51,7 @@ def validate_library(directory):
             for value, in db.execute(f"SELECT value FROM {table}"):
                 record = json.loads(value)
                 if table == "original":
+                    verify_source(db,record)
                     from cad_geometry import image_assets
                     if not all((directory / name).is_file() for name in image_assets(record)):
                         raise ValueError("The backup is missing photographs or rectified images.")

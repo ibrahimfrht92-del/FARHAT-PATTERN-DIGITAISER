@@ -174,6 +174,8 @@ def restore(path,destination):
         if c.execute('pragma integrity_check').fetchone()!=('ok',): raise ValueError('Database')
         for data, in c.execute('SELECT value FROM original'):
             a=json.loads(data)
+            from desktop_recovery import verify_source
+            verify_source(c,a)
             from cad_geometry import image_assets
             if not all((dest/n).is_file() for n in image_assets(a)): raise ValueError('Missing assets')
 if __name__=='__main__':

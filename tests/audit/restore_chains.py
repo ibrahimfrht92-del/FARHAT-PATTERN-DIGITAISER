@@ -43,3 +43,12 @@ with tempfile.TemporaryDirectory() as temp:
         assert restored['paths']==preview['paths']
         assert client.get('/original-dxf/'+key).data==body['text'].encode()
     print('PASS desktop activation, old library retained, two DXF sources, hole arcs, seam chain across index zero')
+    with app.db.transaction() as db:
+        db.execute("UPDATE dxf_sources SET content=x'00'")
+    try:
+        recover_archive(home,app.db.backup())
+    except ValueError as e:
+        assert 'DXF' in str(e)
+    else:
+        raise AssertionError('damaged source accepted')
+    print('PASS corrupted DXF rejected before activation')
