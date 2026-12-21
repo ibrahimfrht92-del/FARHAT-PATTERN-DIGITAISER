@@ -21,6 +21,16 @@ def scenario(p):
     import os
     if os.environ.get('GRAFIS_SHOTS'):
         p.screenshot(path=os.path.join(os.environ['GRAFIS_SHOTS'],'roll.png'))
+    p.locator('#undo-place').click()
+    p.get_by_text('Overlap, spacing or bounds #1',exact=False).wait_for()
+    p.locator('#redo-place').click()
+    p.get_by_text('Study fits',exact=False).wait_for()
+    p.locator('details:has(#stock-rings) summary').click()
+    p.locator('#stock-rings').fill('0,0 400,0 400,300 0,240\n20,20 80,20 80,60 20,60')
+    p.locator('#check-place').click()
+    p.get_by_text('Overlap, spacing or bounds #1',exact=False).wait_for()
+    p.locator('#auto-place').click()
+    p.get_by_text('Study fits',exact=False).wait_for()
     p.locator('#save-place').click()
     p.locator('dialog form button').click()
     p.locator('#layout-study').click()

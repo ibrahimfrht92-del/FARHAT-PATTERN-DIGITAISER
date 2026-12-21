@@ -14,6 +14,8 @@ function layoutStudy(){
  <textarea id="stock-rings" placeholder="0,0 500,0 500,800 0,800"></textarea></label></details>
  <button id="auto-place">${L('Arrange unlocked','ترتيب غير المثبت')}</button>
  <button id="check-place">${L('Check positions','فحص المواضع')}</button>
+ <button id="undo-place" disabled>${L('Undo placement','تراجع عن الترتيب')}</button>
+ <button id="redo-place" disabled>${L('Redo placement','إعادة الترتيب')}</button>
  <button id="save-place" disabled>${L('Save study locally','حفظ التجربة محليًا')}</button>
  <p role="status"></p><div class="row"><div id="study-map"></div><div id="study-rows" style="max-height:40vh;overflow:auto"></div></div>`
  document.body.append(dlg)
@@ -21,7 +23,16 @@ function layoutStudy(){
  dlg.showModal()
  const q=s=>dlg.querySelector(s),msg=q('p'),save=q('#save-place')
  const stock=k=>q('[data-stock="'+k+'"]')
- let version=0
+ const snapshots=[]
+ let version=0,cursor=-1
+ function restore(snapshot,index){
+  q('#stock-rings').value=(snapshot.stockRings||[]).map(r=>r.join(' ')).join('\n')
+  q('#use-allowances').checked=snapshot.allowances===true
+  for(const [k] of fields)stock(k).value=snapshot[k]
+  run(false,snapshot.rows,index)
+ }
+ q('#undo-place').onclick=()=>{if(cursor>0)restore(snapshots[cursor-1],cursor-1)}
+ q('#redo-place').onclick=()=>{if(cursor+1<snapshots.length)restore(snapshots[cursor+1],cursor+1)}
  function invalidate(){
   version++
   save.disabled=true
@@ -39,7 +50,7 @@ function layoutStudy(){
     <label><input type="checkbox" class="locked" ${row?.locked?'checked':''}>${L('Lock','تثبيت')}</label></div>`
   }).join('')
  }
- async function run(auto,initial){
+ async function run(auto,initial,index){
   invalidate()
   const ticket=version
   try{
@@ -67,9 +78,19 @@ function layoutStudy(){
    const ids=keys=>keys.map(k=>r.required.indexOf(k)+1).join(', ')
    msg.textContent=r.valid?`${L('Study fits','الترتيب صالح للتجربة')} · ${r.used.toFixed(2)} mm · ${r.area.toFixed(2)} mm² · ${L('Unused','المتبقي')} ${r.unused.toFixed(2)} mm² · ${r.utilization.toFixed(2)}%`:
     L('Overlap, spacing or bounds','تداخل أو مسافة أو تجاوز')+' #'+ids([...invalid])+' · '+L('Unplaced','غير موضوع')+' #'+ids(r.missing)
+   const snapshot={...data,rows:r.rows,auto:false}
+   if(index!==undefined)cursor=index
+   else if(JSON.stringify(snapshot)!==JSON.stringify(snapshots[cursor])){
+    snapshots.splice(cursor+1)
+    snapshots.push(snapshot)
+    if(snapshots.length>40)snapshots.shift()
+    cursor=snapshots.length-1
+   }
+   q('#undo-place').disabled=cursor<=0
+   q('#redo-place').disabled=cursor===snapshots.length-1
    save.disabled=false
    save.onclick=()=>{
-    localStorage.setItem(cache,JSON.stringify({...data,rows:r.rows,auto:false}))
+    localStorage.setItem(cache,JSON.stringify(snapshot))
     msg.textContent+=' · '+L('Saved for this selection and revision','حُفظ لنفس التحديد والمراجعة')
    }
   }catch(e){if(ticket===version)msg.textContent=e.message}
@@ -77,12 +98,9 @@ function layoutStudy(){
  q('#auto-place').onclick=()=>run(true)
  q('#check-place').onclick=()=>run(false)
  const previous=JSON.parse(localStorage.getItem(cache)||'null')
- if(previous){
-  q('#stock-rings').value=(previous.stockRings||[]).map(r=>r.join(' ')).join('\n')
-  q('#use-allowances').checked=previous.allowances===true
- }
- if(previous)for(const [k] of fields)stock(k).value=previous[k]
- run(false,previous?.rows||[])
+ if(previous)restore(previous)
+ else run(false,[])
+
 }
 
 async function technicalSheet(){
