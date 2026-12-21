@@ -177,3 +177,14 @@ output{position:absolute;bottom:3px;left:5px;color:white;background:#111c;paddin
  #technical-sheet article+article {break-before:page}
  #technical-sheet article * {color:black}
 }
+
+.workmenus>button,.workmenus>details>summary{display:inline-flex;align-items:center;height:32px;box-sizing:border-box;background:var(--button);border:1px solid var(--line);border-radius:5px}
+.workmenus>button:hover,.workmenus>details>summary:hover{background:var(--tint)}
+.studio{position:relative}
+@media(min-width:961px){
+ #tools #rail-grip{display:block;position:absolute;inset-inline-start:calc(var(--rail,166px) - 6px);top:0;bottom:0;width:7px;background:var(--line);cursor:ew-resize;touch-action:none;z-index:3}
+ #tools #rail-grip:hover,#tools #rail-grip:active{background:var(--accent)}
+}
+aside .layers,#hint,#metrics{border:1px solid var(--line);border-radius:6px;padding:7px;margin-block:6px}
+aside .layers summary{cursor:pointer;font-weight:bold}
+.light #brand-motion{filter:invert(1) hue-rotate(180deg);mix-blend-mode:multiply}

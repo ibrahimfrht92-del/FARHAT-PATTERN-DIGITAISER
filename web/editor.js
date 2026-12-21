@@ -43,10 +43,31 @@ function openPart(a,keepReference=false){
  temporaryPan=false;lastViewPoint=undefined;alignmentGuides=[]
  a.rules??=[];a.dimensions??=[];a.paths??=a.rings.map(linesFor);a.offset??=0;a.construction??=[];a.edge_allowances??=[];part=a;cadSelected=null;undo=[];redo=[];selection.clear();allConstruction=false;mode='move';page='editor';editor()
 }
+function bindRail(){
+ const slider=$('rail'),tools=$('tools'),grip=$('rail-grip'),studio=tools.closest('.studio')
+ let frame
+ function resize(){
+  studio.style.setProperty('--rail',slider.value+'px')
+  tools.classList.toggle('compact',slider.valueAsNumber<125)
+  if(!frame)frame=requestAnimationFrame(()=>{frame=null;if(slider.isConnected)updateViewport()})
+ }
+ slider.value=localStorage.toolWidth||166
+ slider.oninput=resize
+ slider.onchange=()=>localStorage.toolWidth=slider.value
+ grip.onpointerdown=e=>{if(e.button===0)grip.setPointerCapture(e.pointerId)}
+ grip.onpointermove=e=>{
+  if(!grip.hasPointerCapture(e.pointerId))return
+  const bounds=tools.getBoundingClientRect()
+  slider.value=ar?bounds.right-e.clientX:e.clientX-bounds.left
+  resize()
+ }
+ grip.onlostpointercapture=slider.onchange
+ resize()
+}
 function editor(){
  if(!part)return go('library')
  const a=part
- shell(`<div class="studio ${a.scratch?'scratch':''} ${a.origin==='manual'?'manual':''}"><div id="tools"><input id="rail" type="range" min="52" max="235" value="166" aria-label="${L('Tool width','عرض الأدوات')}" oninput="this.closest('.studio').style.setProperty('--rail',this.value+'px');this.parentNode.classList.toggle('compact',this.value<125);updateViewport()">${Object.entries(toolGuide)
+ shell(`<div class="studio ${a.scratch?'scratch':''} ${a.origin==='manual'?'manual':''}"><div id="tools"><input id="rail"  type="range" min="52" max="235" value="166" aria-label="${L('Tool width','عرض الأدوات')}"><span id="rail-grip" aria-hidden="true"></span>${Object.entries(toolGuide)
  .map(([k,[en,ar]])=>`${toolHeading(k)}<button data-tool="${k}" title="${toolTitle(k,en,ar)}" aria-label="${L(en,ar)}" aria-pressed="false" onclick="tool('${k}')">${cadIcon(k)}<span>${L(en,ar)}</span></button>`).join('')}
  <hr><button onclick="historyStep(undo,redo)" title="${L('Undo','تراجع')}" aria-label="${L('Undo','تراجع')}">↶</button><button onclick="historyStep(redo,undo)" title="${L('Redo','إعادة')}" aria-label="${L('Redo','إعادة')}">↷</button><button onclick="fitView()" title="${L('Fit pattern','احتواء الباترون')}" aria-label="${L('Fit pattern','احتواء الباترون')}">⊡</button><button onclick="fitView(true)" title="${L('Fit board','احتواء اللوحة')}" aria-label="${L('Fit board','احتواء اللوحة')}">⛶</button></div>
  <section class="draft" aria-label="${L('Drawing workspace','مساحة الرسم')}">
@@ -82,13 +103,13 @@ function editor(){
  <label>${L('Notch width','عرض فتحة الشق عند الحافة')+' · '+unitLabel()}<input id="notchWidth" value="5" type="number" min=".1"></label>
  <label>${L('Notch depth (blank uses pointer)','عمق الشق (اتركه فارغاً لاستخدام المؤشر)')+' · '+unitLabel()}<input id="notchDepth" type="number" min="0" step="any"></label>
  ${a.calibration?.components?.exterior_only&&documentUnit()==='px'?`<label><input id="mark-review" type="checkbox" onchange="paint()">${L('Highlight review areas','إظهار مناطق المراجعة')}</label>`:''}
- <div class="layers"><h4>${L('LAYERS','الطبقات')}</h4>
+ <details class="layers" open><summary>${L('Layers','الطبقات')}</summary>
  ${[['extracted','Pixel contour','حدود البكسل'],['raw','Fitting reference','مرجع التقريب'],['cut','Cut','القص'],['hole','Holes','الفتحات'],['seam','Seam','البدل'],['ALIGN','Alignment marks','علامات المحاذاة'],['STITCH','Stitch','الغرز'],['GRAIN','Direction','الاتجاه'],['NOTCH','Notches','الشقوق']].map(([k,e,r])=>`<label class="${['extracted','raw'].includes(k)?'photo-layer':''}"><input type="checkbox" id="${k}" onchange="layerChanged()" ${['snap','nodeSnap','extracted','raw'].includes(k)?'':'checked'}>${L(e,r)}</label>`).join('')}
  <label class="photo-layer"><input type="checkbox" id="photo-on" checked onchange="paint()">${L('Original image opacity','شفافية الصورة الأصلية')} <output id="opacity">68%</output><input type="range" id="alpha" oninput="$('opacity').textContent=this.value+'%';paint()" value="68"></label></div>
- <h4>${L('Drawing snaps','التقاط الرسم')}</h4>
+ </details><details class="layers" open><summary>${L('Drawing snaps','التقاط الرسم')}</summary>
  <label><input id="nodeSnap" type="checkbox" onchange="layerChanged()">${L('Snap to nodes','التقاط النقاط')}</label>
  <label><input id="snap" type="checkbox" onchange="layerChanged()">${L('Snap to grid','الالتقاط للشبكة')}</label>
- </div><small id="saved" role="status"></small><small id="editor-review" role="status"></small></aside></div>`)
+ </details><small id="saved" role="status"></small><small id="editor-review" role="status"></small></aside></div>`)
  $('name').addEventListener('change',event=>{
   const name=event.target.value
   if(part.scratch)part.name=name
@@ -104,7 +125,7 @@ function editor(){
   }
   change(()=>part.offset=width)
  })
- svg=$('cad');bindUnits();bind();bindCadPanel();bindPrecision();bindAlignmentGuides();fitView();tool(mode)
+ svg=$('cad');bindRail();bindUnits();bind();bindCadPanel();bindPrecision();bindAlignmentGuides();fitView();tool(mode)
 }
 function box(){
  if(!part.rings.length)return [0,0,160,120]
