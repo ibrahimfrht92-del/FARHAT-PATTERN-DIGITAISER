@@ -1,0 +1,72 @@
+name: Complete V133 workspace acceptance
+on:
+  push:
+    branches: [feature/v1.3.3-workspace]
+    paths: ['.github/workflows/verify-workspace-133.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  resume:
+    runs-on: ubuntu-24.04
+    env:
+      BUILD: e55db5a79f8083570b4d3c3c693fc6893834971c
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require identical runtime and verified native steps
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --exit-code "$BUILD" HEAD -- . ':!tests/audit/' ':!docs/' ':!evidence/' ':!.github/'
+          test "$(gh run view 50701594613 --json headSha --jq .headSha)" = "$BUILD"
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/50701594613/jobs > jobs.json
+          python - <<'PY'
+          import json
+          jobs={j['name']:j for j in json.load(open('jobs.json'))['jobs']}
+          assert jobs['windows']['conclusion']=='success'
+          assert any(s['name']=='Verify clean install and V1.3.2 upgrade offline' and s['conclusion']=='success' for s in jobs['linux']['steps'])
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50701594613
+          pattern: Farahat-*-x64
+          path: native
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Continue browser acceptance from colour133
+        run: |
+          set -eo pipefail
+          python -m pip install -r requirements.txt playwright==1.62.0
+          python -m playwright install --with-deps chromium
+          export CHROMIUM=$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path)')
+          export FARAHAT_RELEASE_SCREENSHOTS="$PWD/native/resume/screens"
+          mkdir -p "$FARAHAT_RELEASE_SCREENSHOTS"
+          for test in colour133 units_a1 dimensions_a2 assisted_a3 integrity_a4 editor_bc editor_d editor_e editor_f editor_v131 viewport_v131 calibration_v131 grid_v131; do
+            python -u "tests/audit/$test.py" python 2>&1 | tee -a native/resume/browser.log
+          done
+      - name: Check native digests and assemble unpublished candidate
+        run: |
+          set -eu
+          mkdir candidate
+          for platform in Linux Windows; do
+            (cd "native/Farahat-$platform-x64/releases" && sha256sum -c SHA256SUMS)
+          done
+          cp native/Farahat-Linux-x64/releases/*.deb native/Farahat-Windows-x64/releases/*.exe candidate/
+          git archive --format=zip --prefix=farahat-pattern-digitizer/ -o candidate/farahat-pattern-digitizer-v1.3.3-source.zip "$BUILD"
+          echo "$BUILD" > native/BUILD-COMMIT.txt
+          echo "$GITHUB_SHA" > native/resume/test-commit.txt
+          cp tests/audit/colour133.py native/resume/
+          (cd native && zip -qr ../candidate/farahat-pattern-digitizer-v1.3.3-evidence.zip BUILD-COMMIT.txt resume Farahat-*/evidence)
+          cd candidate
+          sha256sum *.exe *.deb *.zip | tee SHA256SUMS-v1.3.3.txt
+          sha256sum -c SHA256SUMS-v1.3.3.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Farahat-V133-test-candidate
+          path: candidate/
+          compression-level: 0
+          if-no-files-found: error
