@@ -24,7 +24,18 @@ function jobAlternatives(id,job){
   button(L('Manual pixel tracing','رسم يدوي فوق الصورة'),`prepareReferences('${id}','free',true)`)
 }
 async function prepareReferences(job,method,manual=false){
- await api('prepare-references',{job,method,manual})
+ if(manual&&!allowReplacement())return
+ const result=await api('prepare-references',{job,method,manual})
+ if(manual){
+  const queue=$('queue')
+  for(let i=0;i<100&&queue&&$('queue')===queue;i++){
+   const state=(await (await fetch('/jobs')).json())[result.job]
+   if(state?.state==='references'&&$('queue')===queue)return tracePixel(result.job,true)
+   if(state?.state==='error')break
+   await new Promise(resolve=>setTimeout(resolve,150))
+  }
+  if($('queue')!==queue)return
+ }
  go('process')
 }
 async function recalibrateDraft(id,method){
