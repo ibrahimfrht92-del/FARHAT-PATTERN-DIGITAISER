@@ -1,5 +1,6 @@
 """Revision-bound layout study. No machine export or transformations of originals."""
-import math
+import math,time
+from layout_check import cutting_shape,verify
 from shapely import affinity
 from shapely.geometry import box, Polygon
 from geometry import polygon
@@ -13,7 +14,7 @@ def number(value, low=0, high=100000):
     return value
 
 
-def prepare(parts):
+def prepare(parts,confirmed=False):
     if not parts or len({a['id'] for a in parts})!=len(parts):
         raise ValueError('Select distinct pieces / اختر قطعًا مختلفة')
     stock=set()
@@ -23,12 +24,10 @@ def prepare(parts):
         stock.add(str(m.get('material','')).strip().casefold())
         if (a.get('calibration') or {}).get('units')=='px' or not a['metrics']['validation']['contour'] or a['archived']:
             raise ValueError('Review sized and active pieces first / راجع القطع النشطة وحدد مقاساتها')
-        if a.get('edge_allowances') or a.get('offset'):
-            raise ValueError('Confirm final cutting paths first. Separate allowance guides unsupported / يلزم خط قص نهائي دون أدلة بدل منفصلة')
         count=int(m.get('requiredQty',1))
         if len(stock)>1 or len(items)+count>100 or count<1:
             raise ValueError('One material and up to 100 copies / خامة واحدة وحتى ١٠٠ قطعة')
-        shape=polygon(a['rings'])
+        shape=cutting_shape(a,confirmed)
         for i in range(count):
             items[f"{a['id']}/{i+1}"]=(shape,m)
     return items
@@ -57,7 +56,7 @@ def validate(items,rows,stock,gap):
         if key in placed or key not in items:
             raise ValueError(INVALID)
         shape=place(items[key],row)
-        if not stock.covers(shape):
+        if not stock.covers(Polygon(shape.exterior)):
             errors.append(['bounds',key])
         outer=Polygon(shape.exterior)
         for prev,(_,other) in placed.items():
@@ -69,7 +68,7 @@ def validate(items,rows,stock,gap):
 
 
 def layout(parts,d):
-    items=prepare(parts)
+    items=prepare(parts,d.get('allowances') is True)
     width=number(d['width'],1)
     limit=min(width,number(d['machine'],1))
     length=number(d['length'],1)
@@ -78,6 +77,21 @@ def layout(parts,d):
     if min(limit,length)<=2*margin:
         raise ValueError(INVALID)
     stock=box(margin,margin,limit-margin,length-margin)
+    rings=d.get('stockRings',[])
+    material=box(0,0,width,length)
+    if rings:
+        if (not isinstance(rings,list) or len(rings)>101 or
+            any(not isinstance(r,list) or not 3<=len(r)<=1000 or
+                any(not isinstance(p,list) or len(p)!=2 or
+                    not all(type(v) in (float,int) and math.isfinite(v) for v in p) for p in r) for r in rings)):
+            raise ValueError(INVALID)
+        hide=polygon(rings)
+        if not material.covers(hide):
+            raise ValueError(INVALID)
+        material=hide
+        stock=stock.intersection(hide.buffer(-margin))
+        if stock.is_empty:
+            raise ValueError(INVALID)
     rows=d['rows']
     if not isinstance(rows,list) or len(rows)>len(items):
         raise ValueError(INVALID)
@@ -86,28 +100,51 @@ def layout(parts,d):
         fixed,errors,_=validate(items,rows,stock,gap)
         if errors:
             raise ValueError('Correct locked positions / صحح مواقع القطع المثبتة')
-        # Bounded shelf pass below locked pieces. Recheck every result from source.
         step=max(.001,gap)
-        x=margin
-        y=bottom=max((p.bounds[3]+step for p,_ in fixed.values()),default=margin)
-        for key,(shape,_) in sorted(items.items(),key=lambda pair:-pair[1][0].area):
+        deadline=time.monotonic()+2
+        xs,ys={margin},{margin}
+        def anchors(p):
+            x,y,X,Y=p.bounds
+            xs.update([x,X+step])
+            ys.update([y,Y+step])
+        for p,_ in fixed.values():
+            anchors(p)
+        if rings:
+            for ring in rings:
+                for x,y in ring:
+                    xs.add(x+margin+.001)
+                    ys.add(y+margin+.001)
+        taken=[p for _,p in fixed.values()]
+        for key,(shape,m) in sorted(items.items(),key=lambda pair:-pair[1][0].area):
             if key in fixed:
                 continue
-            a,b,c,e=shape.bounds
-            w,h=c-a,e-b
-            if w>limit-2*margin:
-                continue
-            if x+w>limit-margin:
-                x,y=margin,bottom
-            if y+h>length-margin:
-                continue
-            rows.append(dict(key=key,x=x,y=y,angle=0,mirror=False,locked=False))
-            bottom=max(bottom,y+h+step)
-            x+=w+step
+            angles={'any':[0,90,180,270],'half':[0,180]}.get(m.get('grainRule'),[0])
+            choices=[(angle,place((shape,m),dict(x=0,y=0,angle=angle))) for angle in angles]
+            found=False
+            for y in sorted(ys)[:256]:
+                if found or time.monotonic()>deadline:
+                    break
+                for x in sorted(xs)[:256]:
+                    if found or time.monotonic()>deadline:
+                        break
+                    for angle,local in choices:
+                        if x+local.bounds[2]>limit-margin or y+local.bounds[3]>length-margin:
+                            continue
+                        candidate=affinity.translate(Polygon(local.exterior),x,y)
+                        if not stock.covers(candidate) or any(candidate.intersects(p) or candidate.distance(p)<gap for p in taken):
+                            continue
+                        rows.append(dict(key=key,x=x,y=y,angle=angle,mirror=False,locked=False))
+                        taken.append(candidate)
+                        anchors(candidate)
+                        found=True
+                        break
     placed,errors,missing=validate(items,rows,stock,gap)
     used=max((s.bounds[3]+margin for s,_ in placed.values()),default=0)
     area=sum(s.area for s,_ in placed.values())
     valid=not errors and not missing
+    if valid and not verify(items,rows,placed,material,limit,length,margin,gap):
+        raise ValueError('Independent layout check failed / فشل الفحص المستقل للترتيب')
+    total=material.area if rings else width*used
     return dict(valid=valid,errors=errors,missing=missing,rows=rows,required=list(items),
-                used=used,area=area,utilization=100*area/(width*used) if valid else None,
+                used=used,area=area,stock_area=total,unused=total-area if valid else None,utilization=100*area/total if valid else None,
                 contours={k:[list(r.coords) for r in [s.exterior,*s.interiors]] for k,(s,_) in placed.items()})

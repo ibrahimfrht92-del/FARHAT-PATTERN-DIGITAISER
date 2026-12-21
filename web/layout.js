@@ -8,6 +8,10 @@ function layoutStudy(){
  dlg.innerHTML=`<form method="dialog"><button>${L('Close','إغلاق')}</button></form>
  <h3>${L('Roll study only · mm · no production output','تجربة رول فقط · مم · لا تصدير للقص')}</h3>
  <div class="row">${fields.map(([k,label,v])=>`<label>${label}<input type="number" step="any" style="width:7em" data-stock="${k}" value="${v}"></label>`).join('')}</div>
+ <label><input type="checkbox" id="use-allowances">${L('Use reviewed closed outer allowances as cuts (includes offset holes)','استخدم البدل الخارجي المغلق المراجع للقص بما فيه إزاحة الفتحات')}</label>
+ <details><summary>${L('Hide and defects · optional','حد الجلد والعيوب · اختياري')}</summary>
+ <label>${L('Outer polygon first, then one defect per line. x,y pairs in mm from top left. Blank for roll.','المحيط أولاً ثم كل عيب في سطر. اكتب س،ص بالملليمتر من أعلى اليسار. اتركه فارغًا للرول.')}
+ <textarea id="stock-rings" placeholder="0,0 500,0 500,800 0,800"></textarea></label></details>
  <button id="auto-place">${L('Arrange unlocked','ترتيب غير المثبت')}</button>
  <button id="check-place">${L('Check positions','فحص المواضع')}</button>
  <button id="save-place" disabled>${L('Save study locally','حفظ التجربة محليًا')}</button>
@@ -47,18 +51,21 @@ function layoutStudy(){
     }
     return row
    })
-   const data={refs,rows,auto}
+   const text=q('#stock-rings').value.trim()
+   const stockRings=text?text.split(/\n/).map(line=>line.trim().split(/\s+/).map(pair=>pair.replace('،',',').split(',').map(n=>n?Number(n):NaN))):[]
+   const data={refs,rows,auto,stockRings,allowances:q('#use-allowances').checked}
    for(const [k] of fields)data[k]=stock(k).valueAsNumber
    const r=await api('layout-study',data)
    if(ticket!==version)return
    drawRows(r)
    const invalid=new Set(r.errors.flatMap(e=>e.slice(1)))
-   const height=Math.max(data.width/3,Math.min(data.length,r.used||data.length))
+   const height=stockRings.length?data.length:Math.max(data.width/3,Math.min(data.length,r.used||data.length))
    q('#study-map').innerHTML=`<svg width="310" height="300" viewBox="0 0 ${data.width} ${height}" style="background:#8882">
+   ${stockRings.length?`<path d="${stockRings.map(r=>'M'+r.join('L')+'Z').join('')}" fill-rule="evenodd" fill="#caaa7466" stroke="#ab7823" vector-effect="non-scaling-stroke"/>`:''}
    <rect width="${Math.min(data.machine,data.width)}" height="${height}" fill="none" stroke="#888" vector-effect="non-scaling-stroke"/>
    ${Object.entries(r.contours).map(([key,rings])=>`<path fill="${invalid.has(key)?'#c54b46':'#13867d'}" fill-rule="evenodd" d="${rings.map(ring=>'M'+ring.join('L')+'Z').join('')}"/>`).join('')}</svg>`
    const ids=keys=>keys.map(k=>r.required.indexOf(k)+1).join(', ')
-   msg.textContent=r.valid?`${L('Study fits','الترتيب صالح للتجربة')} · ${r.used.toFixed(2)} mm · ${r.area.toFixed(2)} mm² · ${r.utilization.toFixed(2)}%`:
+   msg.textContent=r.valid?`${L('Study fits','الترتيب صالح للتجربة')} · ${r.used.toFixed(2)} mm · ${r.area.toFixed(2)} mm² · ${L('Unused','المتبقي')} ${r.unused.toFixed(2)} mm² · ${r.utilization.toFixed(2)}%`:
     L('Overlap, spacing or bounds','تداخل أو مسافة أو تجاوز')+' #'+ids([...invalid])+' · '+L('Unplaced','غير موضوع')+' #'+ids(r.missing)
    save.disabled=false
    save.onclick=()=>{
@@ -70,6 +77,10 @@ function layoutStudy(){
  q('#auto-place').onclick=()=>run(true)
  q('#check-place').onclick=()=>run(false)
  const previous=JSON.parse(localStorage.getItem(cache)||'null')
+ if(previous){
+  q('#stock-rings').value=(previous.stockRings||[]).map(r=>r.join(' ')).join('\n')
+  q('#use-allowances').checked=previous.allowances===true
+ }
  if(previous)for(const [k] of fields)stock(k).value=previous[k]
  run(false,previous?.rows||[])
 }
