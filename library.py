@@ -119,7 +119,7 @@ def record(c,a):
     summary={k:a[k] for k in ('id','name','meta','modified','archived','version','source')}
     summary.update(bounds=p.bounds,preview=[list(l.coords) for l in [q.exterior,*q.interiors]],**{k:m[k] for k in ('width','height','status')})
     if (a.get('calibration') or {}).get('units')=='px': summary['units']='px'
-    data={k:a[k] for k in ('dimensions','paths','construction','edge_allowances','fallback','rings','lines','name','meta','version','modified','metrics','tolerance','offset','archived','physical','reviewed') if k in a}
+    data={k:a[k] for k in ('rules','dimensions','paths','construction','edge_allowances','fallback','rings','lines','name','meta','version','modified','metrics','tolerance','offset','archived','physical','reviewed') if k in a}
     if a.get('transformed'):
         for key in ('transformed','calibration','job','raw','extracted','fine_features'):
             if key in a:
@@ -164,7 +164,11 @@ def save(d):
         changed=changed or ('construction' in d and (d['construction'] or [])!=(a.get('construction') or []))
         changed=changed or ('edge_allowances' in d and (d['edge_allowances'] or [])!=(a.get('edge_allowances') or []))
         changed=changed or ('offset' in d and (d['offset'] or 0)!=(a.get('offset') or 0))
-        for k in ('dimensions','paths','construction','edge_allowances','fallback','rings','lines','name','meta','tolerance','offset','archived','physical','reviewed'):
+        if d.get('rules') and (d['rules']!=a.get('rules') or d.get('paths',a.get('paths'))!=a.get('paths')):
+            from construction_rules import preview
+            if preview(a,d['rules'])['paths']!=d.get('paths'):
+                raise ValueError('Preview rules again / أعد معاينة العلاقات')
+        for k in ('rules','dimensions','paths','construction','edge_allowances','fallback','rings','lines','name','meta','tolerance','offset','archived','physical','reviewed'):
             if k in d:a[k]=d[k]
         if changed:
             a.update(reviewed=False,physical={})
@@ -331,3 +335,15 @@ def classify(refs,fields):
                 record(c,a)
                 count+=1
     return dict(count=count)
+
+def construction_log(key):
+    with transaction() as c:
+        entries=[]
+        previous={}
+        for version,value in c.execute('SELECT version,value FROM history WHERE id=? ORDER BY version',(key,)):
+            data=json.loads(value)
+            changes=[field for field in ('paths','rules','offset','edge_allowances','lines','construction','dimensions','meta','reviewed')
+                     if data.get(field)!=previous.get(field)]
+            entries.append(dict(version=version,changes=changes,rules=data.get('rules',[])))
+            previous=data
+        return entries

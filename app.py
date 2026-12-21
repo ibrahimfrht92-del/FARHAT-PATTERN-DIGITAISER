@@ -378,6 +378,14 @@ def api(action):
                 c.execute('INSERT INTO studies VALUES (?,?,?,?)',(key,name.strip(),time.time(),db.pack(snapshot)))
             return dict(id=key)
         return result
+    if action=='length-preview':
+        from construction_rules import preview
+        piece=db.get(d['id'])
+        if piece['version']!=d['version']:
+            raise ValueError('Revision changed / تغيرت المراجعة')
+        return preview(piece,d['rules'])
+    if action=='construction-log':
+        return dict(entries=db.construction_log(d['id']))
     if action=='classify': return db.classify(d['refs'],d['fields'])
     if action=='change-preview': return db.change_preview(d)
     if action=='seam-pair': return db.seam_pair(d)

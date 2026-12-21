@@ -40,7 +40,7 @@ function openPart(a,keepReference=false){
  }
  cancelDrawing()
  temporaryPan=false;lastViewPoint=undefined;alignmentGuides=[]
- a.dimensions??=[];a.paths??=a.rings.map(linesFor);a.offset??=0;a.construction??=[];a.edge_allowances??=[];part=a;cadSelected=null;undo=[];redo=[];selection.clear();allConstruction=false;mode='move';page='editor';editor()
+ a.rules??=[];a.dimensions??=[];a.paths??=a.rings.map(linesFor);a.offset??=0;a.construction??=[];a.edge_allowances??=[];part=a;cadSelected=null;undo=[];redo=[];selection.clear();allConstruction=false;mode='move';page='editor';editor()
 }
 function editor(){
  if(!part)return go('library')
@@ -320,7 +320,8 @@ function change(fn,before=copy(part)){
  if(!canEdit())return
  fn()
  const geometry=differs(part,before,editableGeometry)
- if(!geometry&&part.name===before.name&&!differs(part,before,['dimensions']))return
+ if(geometry&&differs(part,before,['paths'])&&!differs(part,before,['rules']))part.rules=[]
+ if(!geometry&&part.name===before.name&&!differs(part,before,['dimensions','rules']))return
  if(geometry)for(const d of part.dimensions||[]){
   const old=before.paths[d.r],now=part.paths[d.r]
   if(!old||!now||old.length!==now.length||old.filter((n,i)=>dist(n.p,now[i].p)>0).length>1)d.stale=true

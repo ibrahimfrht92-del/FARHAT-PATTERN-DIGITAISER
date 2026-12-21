@@ -169,3 +169,6 @@
 
 ### Output: generic HPGL pen files and checked saved layout export
 اختبار parser مستقل لوحدات 20 و40 وقلمي الرسم. نجح study_ext لقراءة إحداثيات DXF ورفض ترتيب غير كامل أو متغير وlayout14. لا تأهيل جهاز. تصدير الترتيب حدود فقط.
+
+### Rules: preview directed length relations and inspect revision differences
+نجح rules_ext وdim_ext مع رفض دورة وعدم كتابة المعاينة والتحقق بعد التطبيق والتراجع والإعادة. يقتصر المحرك على علاقات أطوال أضلاع خارجية مستقيمة بتطبيق صريح. السجل فروق نسخ وليس إعادة إنشاء تاريخ سابق.
