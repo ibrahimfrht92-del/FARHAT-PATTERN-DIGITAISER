@@ -9,10 +9,9 @@ def scenario(p):
         path=Path(d)/'test.png'
         source(p,path)
         p.locator('nav').get_by_role('button',name='New digitization').click()
-        p.locator('#import-method').select_option('free')
         p.locator('#import-trace').select_option('manual')
         p.locator('#files').set_input_files(str(path))
-        p.get_by_role('button',name='Trace outline in pixels').first.click()
+        p.locator('#cad').wait_for()
         for xy in [(130,140),(640,140),(505,450)]:
             point(p,'#cad',*xy)
         before=p.evaluate('[part.draftSource,pending,part.pixelJob]')

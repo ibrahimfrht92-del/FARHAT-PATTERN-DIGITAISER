@@ -92,36 +92,66 @@ function firstRunGuide(){
  <p><bdi>${esc(desktopInfo.data)}</bdi></p><div class="row">${btn('board')}${btn('camera')}${btn('new')}${btn('settings')}</div></details></section>`
 }
 async function sample(){await importFiles([await (await fetch('/sample')).blob()])}
-async function importFiles(files){
+async function importFiles(files,mode=$('import-trace')?.value||'automatic',method=$('import-method')?.value||'auto'){
  stop=false
  importErrors=[]
- const method=$('import-method')?.value||'auto',trace=$('import-trace')?.value||'automatic'
+ if(mode==='manual'){
+  if(files.length!==1)return toast(L('Choose one photo to draw on','اختر صورة واحدة للرسم عليها'))
+  if(!allowReplacement())return
+  method='free'
+ }
  for(const f of files){
-  try{await send(f,'/upload?method='+encodeURIComponent(method)+'&trace='+encodeURIComponent(trace))}
-  catch(error){if(!stop)importErrors.push({name:f.name||L('Sample','عينة'),message:error.message})}
+  try{
+   const result=await send(f,'/upload?method='+encodeURIComponent(method)+'&trace='+mode)
+   if(mode==='manual')return tracePixel(result.job,true)
+  }catch(error){
+   if(!stop)importErrors.push({file:f,mode,method,name:f.name||L('Sample','عينة'),message:error.message})
+  }
   if(stop)break
  }
  go('process')
 }
+function retryTransfer(i){
+ const {file,mode,method}=importErrors[i]
+ return importFiles([file],mode,method)
+}
 function acquire(){
- shell(`<div class="cols"><section id="drop"><h2>${L('Original photographs','الصور الأصلية')}</h2><p>JPEG • PNG • TIFF &nbsp; / &nbsp; 40 MiB • 50 MP</p><label>${L('Calibration method','طريقة ضبط المقاسات')}<select id="import-method"><option value="auto">${L('Automatic · board or ordinary photo','تلقائي · لوح تصوير أو صورة عادية')}</option>${methodOptions(['aruco','free'])}<optgroup label="${L('Advanced sizing','ضبط المقاسات المتقدم')}">${methodOptions(['grid','manual','scale'])}</optgroup></select></label>
- <label>${L('Digitization','الرقمنة')}<select id="import-trace"><option value="automatic">${L('Automatic extraction','استخراج تلقائي')}</option><option value="manual" disabled>${L('Manual pixel outline','رسم فوق الصورة')}</option></select></label>
+ shell(`<div class="cols"><section id="drop"><h2>${L('Add a pattern','إضافة اسطمبة')}</h2>
+ <button onclick="newManualPattern()">${L('Draw from scratch','رسم اسطمبة جديدة من الصفر')}</button>
+ <label>${L('From a photo','من صورة')}<select id="import-trace"><option value="automatic">${L('Automatic extraction','استخراج تلقائي من صورة')}</option><option value="manual">${L('Draw manually on a photo','رسم يدوي فوق صورة')}</option></select></label>
+ <label id="import-options">${L('Sizing method','طريقة ضبط المقاسات')}<select id="import-method"><option value="auto">${L('Automatic · board or ordinary photo','تلقائي · لوح تصوير أو صورة عادية')}</option>${methodOptions(['aruco','free'])}<optgroup label="${L('Advanced sizing','ضبط المقاسات المتقدم')}">${methodOptions(['grid','manual','scale'])}</optgroup></select></label>
+ <p>JPEG • PNG • TIFF &nbsp; / &nbsp; 40 MiB • 50 MP</p>
  <input id="files" type="file" accept="image/*" multiple onchange="importFiles(this.files)"><p>${L('Drop files here or select a folder','اسحب الصور هنا أو اختر مجلداً')}</p><input type="file" webkitdirectory multiple onchange="importFiles([...this.files].filter(f=>/image/.test(f.type)))"><progress id="progress" max="1"></progress><button onclick="stop=true;transfer?.abort()">${L('Cancel transfer','إلغاء النقل')}</button></section>
  <section><h2>${L('Phone upload','رفع من الهاتف')}</h2><p>${L('Trusted local Wi-Fi only • HTTP • 10 min. Enter laptop IPv4.','شبكة محلية موثوقة فقط • اتصال غير مشفر لعشر دقائق. أدخل عنوان الحاسوب.')}</p><input id="ip" placeholder="192.168.1.20"><button onclick="phone($('ip').value)">QR</button><button onclick="phone($('ip').value,true)">Farhat Capture · HTTPS</button><small>${L('Requires local TLS proxy on 8743. Revoke before switching.', 'يتطلب وكيل HTTPS محلي على 8743. ألغِ الرابط قبل التبديل.')}</small><button onclick="phone('')">${L('Revoke','إلغاء الرابط')}</button><div id="qr"></div></section></div><section><h3>${L('Capture guide','إرشادات التصوير')}</h3><p>${guide}</p>${btn('process')}</section>`)
- $('import-method').onchange=()=>{
-  const select=$('import-trace')
-  select.options[1].disabled=$('import-method').value!=='free'
-  if(select.options[1].disabled)select.value='automatic'
+ $('import-trace').onchange=()=>{
+  const manual=$('import-trace').value==='manual'
+  $('import-options').hidden=manual
+  $('files').multiple=!manual
+  $('drop').querySelector('[webkitdirectory]').disabled=manual
  }
  $('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();importFiles(e.dataTransfer.files)}
 }
 async function phone(address,capture=false){let r=await api('phone',{address,capture});$('qr').innerHTML=r.url?`<img width="200" src="data:image/png;base64,${r.qr}"><small>${esc(r.url)}</small>`:''}
+async function handleAttempt(action,job){
+ await api(action,{job})
+ go('process')
+}
+function failureHint(j){
+ if(/cancel/i.test(j.reason))return L('Cancelled. Retry or remove.','أُلغيت المحاولة. أعدها أو أزلها.')
+ if(/frame|border|clip/i.test(j.reason))return L('Edge touches frame. Include a margin or correct the mask.','الحد يلامس الإطار. اترك فراغًا حول القطعة أو صحح التحديد.')
+ if(/blur|focus/i.test(j.reason))return L('Blurred image. Steady the camera and retake.','الصورة مهزوزة. ثبّت الهاتف وأعد التصوير.')
+ if(j.rectified)return L('No reliable closed outline. Adjust the region or trace by hand.','لم نجد حدودًا مغلقة موثوقة. عدّل منطقة التحديد أو ارسم يدويًا.')
+ return L('Cannot interpret the photo. Check the image and sizing method.','تعذر قراءة الصورة أو ضبطها. تحقق من الملف وطريقة تحديد المقاسات.')
+}
 async function processing(){
  shell('<div id="queue"></div>')
  async function update(){
  let jobs=await (await fetch('/jobs')).json()
  if(!$('queue'))return
- $('queue').innerHTML=importErrors.map(error=>`<section>${esc(error.name)} · ${esc(error.message)}</section>`).join('')+(Object.entries(jobs).sort((a,b)=>b[1].created-a[1].created).map(([k,j])=>`<section><div class="row"><b class="mono">${k.slice(0,8)}</b> ${ar?({queued:'انتظار',inspect:'فحص',calibrate:'معايرة',trace:'تتبع',store:'حفظ',references:'بانتظار المراجع',done:'اكتمل',error:'تعذرت المعالجة'})[j.state]:j.state} ${j.missing_markers?L('Insufficient markers. Keep all markers visible or choose another method below.','علامات أروكو غير كافية. أظهر العلامات كاملة أو اختر طريقة أخرى أدناه.'):esc(j.reason)} ${!['done','error','references'].includes(j.state)?`<button onclick="api('cancel',{job:'${k}'})">×</button>`:''}</div>${inspection({...j,job:k})}<div class="row">${jobAlternatives(k,j)}</div><div class="row">${j.ids.map((id,i)=>`<button onclick="loadPart('${id}')">${L('Edit piece','تحرير القطعة')} ${i+1} ↗</button>`).join('')}</div></section>`).join('')||btn('new'))
+ const entries=Object.entries(jobs).sort((a,b)=>b[1].created-a[1].created)
+ const failures=entries.filter(([,j])=>j.state==='error'&&!j.dismissed)
+ $('queue').innerHTML=(failures.length?`<button id="clear-failed" onclick="handleAttempt('dismiss-failures')">${L('Clear failed attempts','تنظيف المحاولات الفاشلة')} (${failures.length})</button>`:'')+importErrors.map((error,i)=>`<section>${esc(error.name)} · ${esc(error.message)}
+ <button onclick="retryTransfer(${i})">${L('Retry','إعادة المحاولة')}</button><button onclick="importErrors.splice(${i},1);go('process')">${L('Dismiss','إلغاء المحاولة')}</button></section>`).join('')+(entries.filter(entry=>!entry[1].direct&&!entry[1].dismissed&&(entry[1].state!=='error'||entry===entries[0])).map(([k,j])=>`<section><div class="row"> ${ar?({queued:'انتظار',inspect:'فحص',calibrate:'معايرة',trace:'تتبع',store:'حفظ',references:'أدخل بيانات المقاسات',done:'اكتمل',error:'تعذرت المعالجة'})[j.state]:j.state} ${j.missing_markers?L('Insufficient markers. Keep all markers visible or choose another method below.','علامات أروكو غير كافية. أظهر العلامات كاملة أو اختر طريقة أخرى أدناه.'):j.state==='error'?failureHint(j):''} ${!['done','error','references'].includes(j.state)?`<button onclick="api('cancel',{job:'${k}'})">×</button>`:''}</div>${inspection({...j,job:k})}<div class="row">${jobAlternatives(k,j)}</div><div class="row">${j.ids.map((id,i)=>`<button onclick="loadPart('${id}')">${L('Edit piece','تحرير القطعة')} ${i+1} ↗</button>`).join('')}</div></section>`).join('')||btn('new'))
  }
  await update();poll=setInterval(update,1500)
 }

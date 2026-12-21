@@ -16,10 +16,9 @@ def scenario(p):
         image = Path(tmp)/'piece.png'
         source(p,image)
         nav.get_by_role('button',name='New digitization').click()
-        p.locator('#import-method').select_option('free')
         p.locator('#import-trace').select_option('manual')
         p.locator('#files').set_input_files(str(image))
-        p.get_by_role('button',name='Trace outline in pixels').first.click()
+        p.locator('#cad').wait_for()
         p.locator('#set-size').click()
         p.locator('#size-length').fill('50')
         p.locator('#size-width').fill('30')

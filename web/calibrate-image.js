@@ -3,7 +3,7 @@ const calibrationChoices={
  aruco:['ArUco board','لوح التصوير بعلامات أروكو'],grid:['Cutting-mat grid','شبكة لوح القص'],
  manual:['Measured points or rectangle','نقاط مقاسة أو مستطيل'],
  scale:['Scale only · already rectified','تغيير المقياس فقط · صورة مصححة'],
- free:['Free image · pixels','رسم فوق الصورة']
+ free:['Extract without scale','استخراج دون تحديد المقاسات']
 }
 const methodName=id=>L(...(calibrationChoices[id]||calibrationChoices.aruco))
 const methodOptions=(items=Object.keys(calibrationChoices).filter(k=>k!=='dimensions'))=>items.map(id=>
@@ -17,7 +17,9 @@ function jobAlternatives(id,job){
   return button(L('Place calibration references','ضع نقاط ضبط المقاسات'),`imageCalibration('${id}')`)
  }
  if(job.state!=='error')return ''
- return Object.keys(calibrationChoices).filter(k=>k!=='dimensions').map(method=>
+ return button(L('Retry','إعادة المحاولة'),`handleAttempt('retry-photo','${id}')`)+
+  button(L('Dismiss','إلغاء المحاولة'),`handleAttempt('dismiss-failures','${id}')`)+
+  Object.keys(calibrationChoices).filter(k=>k!=='dimensions').map(method=>
   button(methodName(method),`prepareReferences('${id}','${method}')`)).join('')+
   button(L('Manual pixel tracing','رسم يدوي فوق الصورة'),`prepareReferences('${id}','free',true)`)
 }
@@ -29,8 +31,9 @@ async function recalibrateDraft(id,method){
  await api('recalibrate-draft',{id,method})
  go('process')
 }
-async function tracePixel(job){
- if(!allowReplacement())return
+async function tracePixel(job,confirmed=false){
+ clearInterval(poll)
+ if(!confirmed&&!allowReplacement())return
  const j=(await (await fetch('/jobs')).json())[job]
  if(!j||j.state!=='references')return toast(L('Wait for the source image.','انتظر الصورة الأصلية.'))
  cancelDrawing()

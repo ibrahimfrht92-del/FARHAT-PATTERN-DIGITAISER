@@ -148,6 +148,7 @@ def process(job,settings):
         finally:
             if method=='free':
                 j['paper_level']=r.get('paper_level')
+        if not parts: raise ValueError('No outline')
         j['components']=r['components']
         stage('store')
         j['ids']=db.create(parts,r,j['source'],job,settings)
@@ -160,11 +161,14 @@ def process(job,settings):
 
 def upload(phone=False):
     with lock:
-        if sum(j['state'] not in ('error','done','references') for j in jobs.values())>=6 or shutil.disk_usage(root).free<1500000000: raise ValueError('Queue or disk full')
+        if shutil.disk_usage(root).free<1500000000:
+            raise ValueError('Free at least 1.5 GB of disk space / وفّر ١٫٥ جيجابايت على الأقل في مكان حفظ الصور')
+        if (phone or request.args.get('trace')!='manual') and sum(j['state'] not in ('error','done','references') for j in jobs.values())>=6:
+            raise ValueError('Wait for another photo to finish / انتظر انتهاء معالجة صورة أخرى')
         data=request.get_data()
         sha=hashlib.sha256(data).hexdigest()
         if request.headers.get('X-Digest')!=sha: raise ValueError('Checksum')
-        decode(data)
+        decoded=decode(data)
         source=sha+'.photo'
         if not (root/source).exists(): atomic(root/source,data)
         if not phone and request.args.get('camera'): return dict(source=source,sha=sha)
@@ -172,7 +176,15 @@ def upload(phone=False):
         trace_mode='automatic' if phone else request.args.get('trace','automatic')
         if method not in METHODS|{'aruco','auto'} or trace_mode not in {'automatic','manual'} or (trace_mode=='manual' and method!='free'):
             raise ValueError('Invalid digitization mode / وضع رقمنة غير صالح')
-        return enqueue(source,dict(db.settings(),method=method,trace_mode=trace_mode),sha)
+        settings=dict(db.settings(),method=method,trace_mode=trace_mode)
+        if trace_mode=='manual':
+            job=uuid.uuid4().hex
+            h,w=decoded.shape
+            atomic(root/(job+'.png'),cv.imencode('.png',decoded)[1].tobytes())
+            jobs[job]=dict(source=source,state='references',ids=[],method=method,settings=settings,
+                           width=w,height=h,created=time.time(),direct=True)
+            return dict(job=job,sha=sha)
+        return enqueue(source,settings,sha)
 
 def enqueue(source,s,sha=''):
     job=uuid.uuid4().hex
@@ -301,6 +313,22 @@ def api(action):
         return enqueue(source,dict(db.settings(),method='free',trace_mode='manual'))
     if action=='manual': return db.get(db.create_manual(d['nodes'],d['name'])['id'])
     if action=='confirm': return db.confirm(d['id'],d['total'],d['separate'])
+    if action in ('dismiss-failures','retry-photo'):
+        with lock:
+            key=d.get('job')
+            if action=='dismiss-failures':
+                for k,j in list(jobs.items()):
+                    if j['state']=='error' and (not key or key==k):
+                        j['dismissed']=True
+                return {}
+            j=jobs[key]
+            if j['state']!='error' or j.get('dismissed'):
+                raise ValueError('Attempt already handled / تمت معالجة هذه المحاولة')
+            if sum(x['state'] not in ('error','done','references') for x in jobs.values())>=6:
+                raise ValueError('Queue full / انتظر انتهاء محاولة أخرى')
+            result=enqueue(j['source'],dict(j['settings']))
+            j['dismissed']=True
+            return result
     if action=='cancel':
         jobs[d['job']]['cancel']=True
         return {}
@@ -433,7 +461,9 @@ def api(action):
                 return pool.submit(preview).result()
         elif not strokes or action=='preview-mask':
             raise ValueError('Mark visible corrections / حدّد التصحيحات المرئية')
-        return enqueue(j['source'],settings)
+        result=enqueue(j['source'],settings)
+        if j['state']=='error': j['dismissed']=True
+        return result
     if action=='retry':
         a=db.get(d['id'])
         if (a.get('calibration') or {}).get('method') in METHODS:
@@ -454,7 +484,9 @@ def alternative_job(action, data):
         if method not in METHODS|{'aruco'}:
             raise ValueError('Select a calibration method / اختر طريقة المعايرة')
         mode='manual' if method=='free' and data.get('manual') is True else 'automatic'
-        return enqueue(job['source'],dict(db.settings(),method=method,trace_mode=mode))
+        result=enqueue(job['source'],dict(db.settings(),method=method,trace_mode=mode))
+        if job['state']=='error': job['dismissed']=True
+        return result
     if job['state']!='references':
         raise ValueError('Reference image is not ready / الصورة المرجعية غير جاهزة')
     if action=='grid-proposal':
