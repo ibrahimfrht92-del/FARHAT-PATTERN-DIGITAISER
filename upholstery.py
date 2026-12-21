@@ -91,3 +91,53 @@ def edge_seams(pattern, outline):
                     (starts.get(tuple(entries[j]["b"]))==i and overlap.equals(Point(result[j][-1])))):
                     raise ValueError(INVALID)
     return result
+
+
+def point_at(node,end,distance,length):
+    """Point at a measured distance along the original segment in mm."""
+    import numpy as np
+    from curves import arc, spans, integrate
+    p,q=np.array([node["p"],end],float)
+    if not 0<=distance<=length or not length:
+        raise ValueError("Mark outside edge / العلامة خارج الضلع")
+    if node["k"]=="L":
+        return (p+(q-p)*(distance/length)).tolist()
+    if node["k"]=="A":
+        from math import cos,sin
+        c,_,s=arc(p,q,node["b"])
+        t=s*distance/length
+        return (c+np.array([[cos(t),-sin(t)],[sin(t),cos(t)]])@(p-c)).tolist()
+    for cubic in spans(node,q):
+        size=integrate(cubic)
+        if distance>size:
+            distance-=size
+            continue
+        lo,hi=0.,1.
+        for _ in range(32):
+            t=(lo+hi)/2
+            a,b,c,d=cubic
+            u,v,w=[(1-t)*x+t*y for x,y in ((a,b),(b,c),(c,d))]
+            r,s=(1-t)*u+t*v,(1-t)*v+t*w
+            last=(1-t)*r+t*s
+            if integrate((a,u,r,last))<distance:
+                lo=t
+            else:
+                hi=t
+        return last.tolist()
+    return q.tolist()
+
+
+def match_edge(part,ref,distance):
+    from curves import lengths
+    if (part.get('calibration') or {}).get('units')=='px' or part['version']!=ref['version']:
+        raise ValueError('Size or revision changed / حدد المقاسات وأعد اختيار النسخة')
+    nodes=part['paths'][0] if part.get('paths') else [dict(k='L',p=p) for p in part['rings'][0]]
+    index=ref['edge']
+    if type(index)!=int or not 0<=index<len(nodes) or type(ref['reverse'])!=bool:
+        raise ValueError(INVALID)
+    n=nodes[index]
+    end=nodes[(index+1)%len(nodes)]['p']
+    length=lengths([[n,dict(k='L',p=end)]])[0][0]['length']
+    start=length-distance if ref['reverse'] else distance
+    return dict(id=part['id'],version=part['version'],edge=index,reverse=ref['reverse'],
+                length=length,point=point_at(n,end,start,length))

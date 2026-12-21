@@ -20,6 +20,7 @@ with transaction() as c:
     CREATE TABLE IF NOT EXISTS config (id INTEGER PRIMARY KEY,value TEXT);
     CREATE TABLE IF NOT EXISTS original (id TEXT PRIMARY KEY,value TEXT);
     CREATE TABLE IF NOT EXISTS history (id TEXT,version INTEGER,value TEXT,summary TEXT,PRIMARY KEY(id,version));
+    CREATE TABLE IF NOT EXISTS seam_pairs (a TEXT,b TEXT,id TEXT PRIMARY KEY,value TEXT);
     CREATE TABLE IF NOT EXISTS dxf_sources (digest TEXT PRIMARY KEY, content BLOB NOT NULL);
     CREATE TABLE IF NOT EXISTS counts (job TEXT PRIMARY KEY, total INTEGER, checked REAL);
     PRAGMA user_version=2;
@@ -193,3 +194,36 @@ def commit_transform(piece, expected):
         piece.update(version=expected, reviewed=False, physical={})
         record(c,piece)
     return get(piece['id'])
+
+
+def seam_pair(data):
+    from math import isfinite
+    from upholstery import match_edge
+    refs=data['refs']
+    if len(refs)!=2 or refs[0]['id']==refs[1]['id']:
+        raise ValueError('Select two pieces / اختر قطعتين')
+    with transaction() as c:
+        parts=[get(ref['id']) for ref in refs]
+        keys=sorted(a['id'] for a in parts)
+        if data.get('history'):
+            rows=c.execute('SELECT value FROM seam_pairs WHERE a=? AND b=? ORDER BY rowid DESC',keys)
+            versions={a['id']:a['version'] for a in parts}
+            records=[]
+            for row, in rows:
+                record=json.loads(row)
+                record['stale']=any(versions[r['id']]!=r['version'] for r in record['refs'])
+                records.append(record)
+            return dict(records=records)
+        distance,ease,tolerance=(data[k] for k in ('distance','ease','tolerance'))
+        code=data['code']
+        if (not all(type(v) in (int,float) and isfinite(v) for v in (distance,ease,tolerance))
+                or min(distance,tolerance)<0 or not isinstance(code,str) or not 1<=len(code.strip())<=40):
+            raise ValueError('Check code and distances / راجع الرمز والمسافات')
+        edges=[match_edge(a,r,distance) for a,r in zip(parts,refs)]
+        delta=edges[1]['length']-edges[0]['length']
+        result=dict(refs=edges,distance=distance,code=code.strip(),ease=ease,tolerance=tolerance,
+                    delta=delta,mismatch=abs(delta-ease)>tolerance)
+        if data.get('save') is True:
+            result['id']=uuid.uuid4().hex
+            c.execute('INSERT INTO seam_pairs VALUES (?,?,?,?)',(*keys,result['id'],pack(result)))
+        return result

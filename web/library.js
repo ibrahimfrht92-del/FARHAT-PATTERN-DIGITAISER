@@ -71,6 +71,7 @@ function library(){
  shell(`<section class="catalog-options"><div class="row"><input id="search" type="search" aria-label="${L('Search name or metadata','ابحث في الاسم أو البيانات')}" placeholder="${L('Search name or metadata','ابحث في الاسم أو البيانات')}">
  <label><input type="checkbox" id="archive">${L('Archived','الأرشيف')}</label><label><input type="checkbox" id="sort">A–Z</label>
  <button onclick="showDxfPreview()">${L('DXF preview','معاينة DXF')}</button><button onclick="newManualPattern()">${L('Free drawing · New manual pattern','رسم حر · باترون يدوي جديد')}</button>${btn('export')}
+ <button id="pair-edges" onclick="pairEdges()">${L("Match two edges","مطابقة ضلعين")}</button>
  <button id="pick-group">${L("Select all matches","تحديد كل النتائج")}</button><button id="clear-catalog-selection">${L('Clear selection','ألغِ التحديد')}</button></div><div class="catalog-facets">${facets.join('')}</div>
  <div class="row"><span id="catalog-count" role="status"></span><span class="grow"></span>
  <button id="catalog-prev">${L('Previous page','الصفحة السابقة')}</button><button id="catalog-next">${L('Next page','الصفحة التالية')}</button></div></section>
@@ -196,4 +197,90 @@ function showDxfPreview(){
   finally{button.disabled=false}
  }
  dialog.showModal()
+}
+
+async function pairEdges(){
+ if(catalogSelection.size!==2)return toast(L('Select two patterns first','حدد اسطمبتين أولاً'))
+ const parts=await Promise.all([...catalogSelection].map(id=>api('get',{id})))
+ if(parts.some(a=>a.calibration?.units==='px'))return toast(L('Set dimensions first','حدد المقاسات أولاً'))
+ const dialog=document.createElement('dialog')
+ const paths=parts.map(a=>a.paths?.[0]||linesFor(a.rings[0]))
+ const refs=parts.map(({id,version})=>({id,version,edge:0,reverse:false}))
+ const fields=[['distance',L('Mark distance','مسافة العلامة'),0],['ease',L('Expected difference (2 − 1)','الفرق المقصود (٢ − ١)'),0],['tolerance',L('Tolerance','الفرق المسموح'),1]]
+ dialog.innerHTML=`<form method="dialog"><button>${L('Close','إغلاق')}</button></form>
+ <p>${L('Original outside edges only, excluding allowance. Select a coloured span.','الأضلاع الأصلية فقط دون البدل. اختر ضلعًا من الرسم.')}</p>
+ <div class="row">${parts.map((a,i)=>`<section>${i+1}. ${esc(a.name)} · v${a.version}
+ <div id="map${i}"></div><label>${L('Edge','ضلع')} <input id="edge${i}" type="number" min="1" max="${paths[i].length}" value="1"></label>
+ <label><input type="checkbox" id="reverse${i}">${L('From end','من النهاية')}</label></section>`).join('')}</div>
+ <label>${L('Mark','العلامة')}<input id="pair-code" value="A1" maxlength="40"></label>
+ ${fields.map(([id,label,value])=>`<label>${label} mm<input id="pair-${id}" type="number" step="any" value="${value}"></label>`).join('')}
+ <button id="pair-preview">${L('Compare','مقارنة')}</button>
+ <button id="pair-save" disabled>${L('Save reference','حفظ الربط')}</button>
+ <p id="pair-result" role="status"></p><div id="pair-history"></div>`
+ document.body.append(dialog)
+ dialog.onclose=()=>dialog.remove()
+ dialog.showModal()
+ const el=id=>dialog.querySelector('#'+id)
+ let generation=0
+ function render(points=[]){
+  paths.forEach((nodes,i)=>{
+   const ring=parts[i].rings[0],x=Math.min(...ring.map(p=>p[0])),y=Math.min(...ring.map(p=>p[1]))
+   const {width:w,height:h}=parts[i].metrics,pad=Math.max(w,h)/20
+   el('map'+i).innerHTML=`<svg width="260" height="145" viewBox="${x-pad} ${y-pad} ${w+2*pad} ${h+2*pad}">
+   ${nodes.map((n,j)=>`<path data-index="${j}" d="M${n.p}${pathD(n,nodes[(j+1)%nodes.length].p)}" fill="none" stroke="${refs[i].edge===j?'#ef9827':'#238d88'}" stroke-width="5" vector-effect="non-scaling-stroke"/>`).join('')}
+   ${points[i]?`<circle cx="${points[i][0]}" cy="${points[i][1]}" r="${pad/2}" fill="#e04768"/>`:''}</svg>`
+  })
+ }
+ function invalidate(){
+  generation++
+  refs.forEach((r,i)=>{r.edge=+el('edge'+i).value-1;r.reverse=el('reverse'+i).checked})
+  el('pair-save').disabled=true
+  el('pair-result').textContent=''
+  render()
+ }
+ dialog.oninput=invalidate
+ dialog.onclick=e=>{
+  const path=e.target.closest('[data-index]')
+  if(path){el('edge'+path.closest('div').id.slice(-1)).value=+path.dataset.index+1;invalidate()}
+ }
+ const summary=r=>`${r.code} · ${r.refs.map(a=>a.length.toFixed(3)).join(' / ')} mm · Δ ${r.delta.toFixed(3)} mm · ${r.mismatch?L('Mismatch, review','اختلاف يحتاج مراجعة'):L('Within tolerance','ضمن الفرق المسموح')}`
+ async function history(){
+  const {records}=await api('seam-pair',{refs,history:true})
+  el('pair-history').replaceChildren(...records.map(record=>{
+   const row=document.createElement('button')
+   row.disabled=record.stale
+   row.textContent=summary(record)+(record.stale?L(' · Revision changed',' · تغيرت النسخة'):'')
+   row.onclick=()=>{
+    const ordered=refs.map(r=>record.refs.find(a=>a.id===r.id))
+    ordered.forEach((a,i)=>{el('edge'+i).value=a.edge+1;el('reverse'+i).checked=a.reverse})
+    el('pair-code').value=record.code
+    for(const [k] of fields)el('pair-'+k).value=k==='ease'&&ordered[0]!==record.refs[0]?-record.ease:record[k]
+    invalidate()
+    render(ordered.map(a=>a.point))
+   }
+   return row
+  }))
+ }
+ async function compare(save){
+  const ticket=++generation
+  el('pair-save').disabled=true
+  try{
+   const payload={refs,code:el('pair-code').value,save}
+   for(const [k] of fields){
+    const input=el('pair-'+k)
+    if(!input.value)throw Error(L('Enter all distances','أدخل كل المسافات'))
+    payload[k]=+input.value
+   }
+   const result=await api('seam-pair',payload)
+   if(ticket!==generation)return
+   render(result.refs.map(r=>r.point))
+   el('pair-result').textContent=summary(result)
+   if(save)await history()
+   else el('pair-save').disabled=false
+  }catch(e){if(ticket===generation)el('pair-result').textContent=e.message}
+ }
+ el('pair-preview').onclick=()=>compare(false)
+ el('pair-save').onclick=()=>compare(true)
+ render()
+ await history()
 }
