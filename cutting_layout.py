@@ -95,18 +95,22 @@ def layout(parts,d):
     rows=d['rows']
     if not isinstance(rows,list) or len(rows)>len(items):
         raise ValueError(INVALID)
-    if d.get('auto') is True:
-        rows=[r for r in rows if r.get('locked')]
+    def attempt(initial,detail,deadline):
+        rows=[r for r in initial if r.get('locked')]
         fixed,errors,_=validate(items,rows,stock,gap)
         if errors:
             raise ValueError('Correct locked positions / صحح مواقع القطع المثبتة')
         step=max(.001,gap)
-        deadline=time.monotonic()+2
         xs,ys={margin},{margin}
         def anchors(p):
             x,y,X,Y=p.bounds
             xs.update([x,X+step])
             ys.update([y,Y+step])
+            if detail:
+                coords=list(p.exterior.coords)
+                for u,v in coords[::max(1,len(coords)//20)]:
+                    xs.add(u+step)
+                    ys.add(v+step)
         for p,_ in fixed.values():
             anchors(p)
         if rings:
@@ -116,6 +120,7 @@ def layout(parts,d):
                     ys.add(y+margin+.001)
         taken=[p for _,p in fixed.values()]
         for key,(shape,m) in sorted(items.items(),key=lambda pair:-pair[1][0].area):
+            if time.monotonic()>deadline: break
             if key in fixed:
                 continue
             angles={'any':[0,90,180,270],'half':[0,180]}.get(m.get('grainRule'),[0])
@@ -138,6 +143,22 @@ def layout(parts,d):
                         anchors(candidate)
                         found=True
                         break
+        return rows
+
+    if d.get('auto') is True:
+        start=time.monotonic()
+        options=[attempt(rows,False,start+2)]
+        if time.monotonic()-start<2:
+            options.append(attempt(rows,True,start+2))
+        def score(candidate):
+            trial,issues,_=validate(items,candidate,stock,gap)
+            if issues:
+                return (1,0,0)
+            return (0,-len(trial),max((s.bounds[3] for s,_ in trial.values()),default=0))
+        # Preserve a better manual result, including all locked copies.
+        if rows:
+            options.append(rows)
+        rows=min(options,key=score)
     placed,errors,missing=validate(items,rows,stock,gap)
     used=max((s.bounds[3]+margin for s,_ in placed.values()),default=0)
     area=sum(s.area for s,_ in placed.values())
