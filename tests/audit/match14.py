@@ -24,6 +24,16 @@ def scenario(p):
     p.locator('#pair-save').click()
     p.locator('#pair-history button').wait_for()
     p.locator('dialog form button').click()
+    a=p.evaluate("id=>api('get',{id})",pieces[0]['id'])
+    assert a['linked_marks']
+    nodes=a['paths'][0]
+    def inspect(path):
+        return p.evaluate("d=>api('change-preview',d)",dict(id=a['id'],expected_version=a['version'],paths=[path]))['marks'][0]
+    before=inspect(nodes)
+    assert not before['changed'] and inspect(nodes[1:]+nodes[:1])==before
+    assert inspect([dict(k='L',p=[5,0])]+nodes[1:])['changed']
+    assert p.evaluate("id=>api('get',{id})",a['id'])['version']==a['version']
+    print('PASS stable span identity, preview without commit, changed edge detection')
     p.evaluate("id=>api('save',{id,name:'Changed'})",pieces[0]['id'])
     p.locator('#pair-edges').click()
     p.locator('#pair-history button:disabled').wait_for()

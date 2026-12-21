@@ -322,9 +322,17 @@ function save(before,accepted){
  $('saved').textContent=L('Checking…','جاري الفحص')
  chain=chain.then(async()=>{
   try{
+   if(!current.practice&&before.linked_marks){
+    const {marks}=await api('change-preview',{id:current.id,expected_version:before.version,paths:current.paths})
+    const labels=marks.map(m=>m.code+(m.changed?L(' (edge changed)',' (تغيّر الضلع)'):''))
+    if(marks.length&&!confirm(L('Saving invalidates these seam references. Continue?','الحفظ يستلزم مراجعة هذه الروابط. متابعة؟')+'\n'+labels.join(', '))){
+     throw Error(L('Cancelled. References kept.','أُلغي التعديل واحتُفظ بالروابط.'))
+    }
+   }
    const result=await api(current.practice?'practice':'save',payload)
    if(current.practice)result.version=before.version+1
    Object.assign(current,result)
+   current.linked_marks=false
    accepted()
    if($('saved'))$('saved').textContent=current.practice?L('Practice edit · temporary','تعديل تدريب مؤقت'):L('Saved','محفوظ')+' · v'+result.version
   }catch(error){

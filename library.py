@@ -105,6 +105,8 @@ def get(key,v=None):
         orig,data=c.execute('SELECT o.value,h.value FROM original o JOIN history h USING(id) WHERE id=? AND (? IS NULL OR version=?) ORDER BY version DESC LIMIT 1',(key,v,v)).fetchone()
         a=json.loads(orig)|json.loads(data)
         row=c.execute('SELECT total,checked FROM counts WHERE job=?',(a['job'],)).fetchone()
+        if v is None and any(active_marks(c,key,a['version'])):
+            a['linked_marks']=True
         if 'validation' not in a['metrics']: a['metrics']=evaluate(a)
         if row: a['count_check']=dict(total=row[0],checked=row[1])
         return a
@@ -220,6 +222,9 @@ def seam_pair(data):
                 or min(distance,tolerance)<0 or not isinstance(code,str) or not 1<=len(code.strip())<=40):
             raise ValueError('Check code and distances / راجع الرمز والمسافات')
         edges=[match_edge(a,r,distance) for a,r in zip(parts,refs)]
+        # Only derived marks may depend on edges. Source edges never depend on marks.
+        for edge,part in zip(edges,parts):
+            edge['edge_id']=edge_key(part,edge['edge'])
         delta=edges[1]['length']-edges[0]['length']
         result=dict(refs=edges,distance=distance,code=code.strip(),ease=ease,tolerance=tolerance,
                     delta=delta,mismatch=abs(delta-ease)>tolerance)
@@ -227,3 +232,43 @@ def seam_pair(data):
             result['id']=uuid.uuid4().hex
             c.execute('INSERT INTO seam_pairs VALUES (?,?,?,?)',(*keys,result['id'],pack(result)))
         return result
+
+
+def edge_key(part,index):
+    """Exact unchanged exterior spans survive reindexing. Never guess after an edit."""
+    nodes=part.get('paths')
+    if nodes:
+        path=nodes[0]
+        node,end=path[index],path[(index+1)%len(path)]['p']
+    else:
+        ring=part['rings'][0]
+        node,end=dict(k='L',p=ring[index]),ring[(index+1)%len(ring)]
+    def point(p): return [float(v) or 0. for v in p]
+    signature=[node['k'],point(end),*[point(node[k]) for k in ('p','c','d','e') if k in node],
+               float(node.get('b',0))]
+    return uuid.uuid5(uuid.UUID(part['id']),pack(signature)).hex
+
+
+def active_marks(c,key,version):
+    for row, in c.execute('SELECT value FROM seam_pairs WHERE a=? OR b=?',(key,key)):
+        pair=json.loads(row)
+        local,other=sorted(pair['refs'],key=lambda r:r['id']!=key)
+        if local['version']!=version:
+            continue
+        latest=c.execute('SELECT max(version) FROM history WHERE id=?',(other['id'],)).fetchone()[0]
+        if latest==other['version']:
+            yield pair,local
+
+
+def change_preview(d):
+    with transaction() as c:
+        current=get(d['id'])
+        if current['version']!=d['expected_version']:
+            raise ValueError('Reopen the current revision / أعد فتح النسخة الحالية')
+        proposed=dict(current,paths=d['paths'])
+        ids={edge_key(proposed,i) for i in range(len(proposed['paths'][0]))}
+        marks=[]
+        for pair,ref in active_marks(c,current['id'],current['version']):
+            key=edge_key(current,ref['edge'])
+            marks.append(dict(code=pair['code'],edge_id=key,changed=key not in ids))
+        return dict(marks=marks)

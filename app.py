@@ -321,6 +321,7 @@ def api(action):
         return profile
     if action=='phone': return phone(d['address'])
     if action=='duplicate': return db.duplicate(d['id'])
+    if action=='change-preview': return db.change_preview(d)
     if action=='seam-pair': return db.seam_pair(d)
     if action=='get': return db.get(d['id'],d.get('version'))
     if action=='curve': return quadratic(*d['points'],d['t'])
