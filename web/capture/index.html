@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Farhat Capture</title><meta name="theme-color" content="#102328">
+<style>
+@font-face{font-family:Cairo;src:url(Cairo.ttf)}
+body{background:#102328;color:#ecffff;font:16px Cairo,sans-serif;margin:auto;max-width:580px;padding:12px}
+header,section{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+button,input,select{font:inherit;color:inherit;background:#244249;border:1px solid #548287;border-radius:8px;padding:8px;max-width:95%}
+button{min-height:48px}button:disabled{opacity:.5}
+#shoot,#start{background:#006d65;flex:auto}
+video{width:100%;max-height:48vh;background:#071417;border-radius:10px}
+output{display:block;color:#ffe497;overflow-wrap:anywhere}
+img{max-width:100%}progress{width:100%}
+</style></head>
+<body><header><img width="56" src="farhat.png" alt=""><strong>Farhat Capture</strong><button onclick="language()">عربي / EN</button></header>
+<output id="status" role="status"></output>
+<video muted autoplay playsinline id="view"></video>
+<section><button id="start"></button><button id="shoot" disabled></button><button id="end"></button></section>
+<div id="info"></div><div id="controls"></div><div id="queue"></div>
+<details><summary>Guide · إرشادات</summary><p id="tips"></p></details>
+<script src="upload.js"></script><script src="capture.js"></script></body></html>

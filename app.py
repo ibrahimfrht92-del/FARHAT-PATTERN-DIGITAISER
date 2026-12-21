@@ -589,3 +589,12 @@ def remote(key,name='phone.html'):
 
 if __name__=='__main__':
     serve(app,host='127.0.0.1',port=8731,threads=4,max_request_body_size=limit)
+
+@mobile.get('/capture/')
+@mobile.get('/capture/<name>')
+def capture_shell(name='index.html'):
+    if name in ('Cairo.ttf','upload.js','farhat.png'):
+        return send_from_directory(ASSETS/'web',name)
+    if name not in ('index.html','capture.js','sw.js','app.webmanifest','192.png','512.png'):
+        abort(404)
+    return send_from_directory(ASSETS/'web'/'capture',name)

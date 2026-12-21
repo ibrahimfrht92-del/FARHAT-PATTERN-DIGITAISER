@@ -184,3 +184,6 @@
 
 ### C01 Audit mobile trust boundary and preview options
 مراجعة مسار الرفع والبصمة وقيود HTTPS. توثيق فقط.
+
+### C02 Isolate bilingual camera preview on mobile listener
+فحص تركيب JavaScript ناجح. اختبار الكاميرا مع التكامل لاحقاً.
