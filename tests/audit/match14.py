@@ -21,6 +21,9 @@ def scenario(p):
         mark=p.locator('#map'+str(i)+' circle')
         x,y=[float(mark.get_attribute(k)) for k in ('cx','cy')]
         assert math.dist([x,y],[[25*math.pi,0],[50,-50]][i])<1e-6
+    import os
+    if os.environ.get('GRAFIS_SHOTS'):
+        p.screenshot(path=os.path.join(os.environ['GRAFIS_SHOTS'],'match.png'))
     p.locator('#pair-save').click()
     p.locator('#pair-history button').wait_for()
     p.locator('dialog form button').click()

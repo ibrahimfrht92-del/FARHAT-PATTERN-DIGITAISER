@@ -18,6 +18,9 @@ def scenario(p):
     p.get_by_text('Overlap, spacing or bounds #1',exact=False).wait_for()
     p.locator('#auto-place').click()
     p.get_by_text('Study fits',exact=False).wait_for()
+    import os
+    if os.environ.get('GRAFIS_SHOTS'):
+        p.screenshot(path=os.path.join(os.environ['GRAFIS_SHOTS'],'roll.png'))
     p.locator('#save-place').click()
     p.locator('dialog form button').click()
     p.locator('#layout-study').click()
@@ -27,6 +30,9 @@ def scenario(p):
     p.locator("#sheet-study").click()
     p.locator("#technical-sheet article").wait_for()
     assert "Quantity 2" in p.locator("#technical-sheet").inner_text()
+    import os
+    if os.environ.get('GRAFIS_SHOTS'):
+        p.screenshot(path=os.path.join(os.environ['GRAFIS_SHOTS'],'sheet.png'))
     import subprocess, shutil
     pdf=p.pdf(format="A4")
     if shutil.which("pdftotext"):

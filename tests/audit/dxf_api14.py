@@ -40,3 +40,12 @@ with tempfile.TemporaryDirectory() as temp:
     else:
         raise AssertionError('Unreviewed export')
     print('PASS confirmation, stale inputs, server geometry, source bytes, export gate')
+    import sqlite3
+    duplicate=app.db.duplicate(key)
+    assert client.get('/original-dxf/'+duplicate['id']).data==body['text'].encode()
+    dest=Path(temp)/'restore'
+    app.db.restore(app.db.backup(),dest)
+    with sqlite3.connect(dest/'library.db') as restored:
+        assert restored.execute('SELECT content FROM dxf_sources').fetchall()==[(body['text'].encode(),)]
+        assert restored.execute('SELECT count(*) FROM original').fetchone()[0]==2
+    print('PASS duplicate provenance and restored SQLite DXF source deduplication')

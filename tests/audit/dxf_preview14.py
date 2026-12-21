@@ -40,6 +40,9 @@ def scenario(page):
         page.locator('#dxf-confirm').wait_for()
         assert page.locator('#dxf-save').is_disabled()
         page.locator('#dxf-confirm').check()
+        import os
+        if os.environ.get('GRAFIS_SHOTS'):
+            page.screenshot(path=os.path.join(os.environ['GRAFIS_SHOTS'],'dxf.png'))
         page.locator('#dxf-save').click()
         page.locator("#cad").wait_for()
         assert page.evaluate("part.metrics.width===1250")

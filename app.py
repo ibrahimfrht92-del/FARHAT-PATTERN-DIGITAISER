@@ -214,7 +214,6 @@ def original(key):
     return send_from_directory(root,source,as_attachment=True)
 @app.get('/original-dxf/<key>')
 def original_dxf(key):
-    import hashlib
     from flask import Response
     digest=db.get(asset_id(key))['dxf']['sha256']
     with db.transaction() as c:
@@ -228,7 +227,6 @@ def original_dxf(key):
 def api(action):
     d=request.get_json()
     if action in ('dxf-preview','dxf-import'):
-        import hashlib
         from dxf_import import preview
         cut,hole=d.get('cut_layer','CUT'),d.get('hole_layer','HOLE')
         result=preview(d.get('text'),cut,hole,d.get('unit'))

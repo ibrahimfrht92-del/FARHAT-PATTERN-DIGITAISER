@@ -1,0 +1,87 @@
+==== grafis-final
+test_area_sampled_capture (test_accuracy.Accuracy.test_area_sampled_capture) ... ok
+test_native (test_accuracy.Accuracy.test_native) ... ok
+test_zero_and_fallback (test_accuracy.Accuracy.test_zero_and_fallback) ... ok
+test_camera (test_accuracy.Calibration.test_camera) ... ok
+test_map (test_accuracy.Calibration.test_map) ... ok
+test_deleted_hole (test_accuracy.Deviations.test_deleted_hole) ... ok
+test_arc_cubic_hole (test_accuracy.Exports.test_arc_cubic_hole) ... ok
+test_evidence (test_accuracy.Gate.test_evidence) ... ok
+test_low_resolution_is_flagged (test_accuracy.Gate.test_low_resolution_is_flagged) ... ok
+test_original_3600 (test_accuracy.Gate.test_original_3600) ... ok
+test_free_retains_pixels (test_alternative_calibration.AlternativeCalibration.test_free_retains_pixels) ... ok
+test_grid_proposal_requires_regular_spacing_and_explicit_pitch (test_alternative_calibration.AlternativeCalibration.test_grid_proposal_requires_regular_spacing_and_explicit_pitch) ... ok
+test_manual_perspective_units_and_holdout (test_alternative_calibration.AlternativeCalibration.test_manual_perspective_units_and_holdout) ... ok
+test_scale_requires_explicit_confirmation (test_alternative_calibration.AlternativeCalibration.test_scale_requires_explicit_confirmation) ... ok
+test_clipped (test_candidates.Candidates.test_clipped) ... ok
+test_crossing_guard (test_candidates.Candidates.test_crossing_guard) ... ok
+test_inside_guard (test_candidates.Candidates.test_inside_guard) ... ok
+test_long_piece (test_candidates.Candidates.test_long_piece) ... ok
+test_marker (test_candidates.Candidates.test_marker) ... ok
+test_small (test_candidates.Candidates.test_small) ... ok
+test_touch_overlap (test_candidates.Candidates.test_touch_overlap) ... ok
+test_new_layout (test_candidates.Proposal.test_new_layout) ... ok
+test_repair (test_candidates.Stability.test_repair) ... ok
+test_stress (test_candidates.Stability.test_stress) ... ok
+test_bad (test_engine.Engine.test_bad) ... ok
+test_calibration (test_engine.Engine.test_calibration) ... ok
+test_contours (test_engine.Engine.test_contours) ... ok
+test_curves (test_engine.Engine.test_curves) ... ok
+test_displaced_control (test_engine.Engine.test_displaced_control) ... ok
+test_export (test_engine.Engine.test_export) ... ok
+test_known_lens (test_engine.Engine.test_known_lens) ... ok
+test_acute_slot_hole_v (test_fine_features.FineFeatures.test_acute_slot_hole_v) ... ok
+test_direct_control (test_fine_features.FineFeatures.test_direct_control) ... ok
+test_fading_point_review (test_fine_features.FineFeatures.test_fading_point_review) ... ok
+test_faint_hole_not_invented (test_fine_features.FineFeatures.test_faint_hole_not_invented) ... ok
+test_geometry_on_fixed_four (test_fine_features.FineFeatures.test_geometry_on_fixed_four) ... ok
+test_lost_source_detail_and_refit (test_fine_features.FineFeatures.test_lost_source_detail_and_refit) ... ok
+test_no_bridging_disconnected_signal (test_fine_features.FineFeatures.test_no_bridging_disconnected_signal) ... ok
+test_operator_mask_untouched (test_fine_features.FineFeatures.test_operator_mask_untouched) ... ok
+test_review_gate_and_invalidation (test_fine_features.FineFeatures.test_review_gate_and_invalidation) ... ok
+test_tip_island_logged (test_fine_features.FineFeatures.test_tip_island_logged) ... ok
+test_unresolved_submillimetre_features (test_fine_features.FineFeatures.test_unresolved_submillimetre_features) ... ok
+test_physical_pages (test_print.Print.test_physical_pages) ... ok
+test_invalidating_native_edits (test_workflow.Workflow.test_invalidating_native_edits) ... ok
+test_legacy_and_invalidation (test_workflow.Workflow.test_legacy_and_invalidation) ... ok
+test_phone (test_workflow.Workflow.test_phone) ... ok
+test_security (test_workflow.Workflow.test_security) ... ok
+Ran 47 tests in 50.265s
+OK
+==== grafis-more
+test_mitre (test_allowance133.SeamTests.test_mitre) ... ok
+test_explicit_layer_and_bulge_limit (test_dxf_import.DXFPreflight.test_explicit_layer_and_bulge_limit) ... ok
+test_holes_native_arcs (test_dxf_import.DXFPreflight.test_holes_native_arcs) ... ok
+test_invalid_topology_and_unsupported_selected_entity (test_dxf_import.DXFPreflight.test_invalid_topology_and_unsupported_selected_entity) ... ok
+test_no_implicit_closure_or_multiple_exteriors (test_dxf_import.DXFPreflight.test_no_implicit_closure_or_multiple_exteriors) ... ok
+test_units_reflection_and_excluded (test_dxf_import.DXFPreflight.test_units_reflection_and_excluded) ... ok
+test_units_require_confirmation (test_dxf_import.DXFPreflight.test_units_require_confirmation) ... ok
+test_arc_and_cubic (test_guides14.Guides.test_arc_and_cubic) ... ok
+test_variable_corner (test_guides14.Guides.test_variable_corner) ... ok
+test_layout (test_layout14.Layout.test_layout) ... ok
+Ran 10 tests in 0.109s
+OK
+==== grafis-api
+PASS isolated loopback endpoint: preview, unit rejection, header check, no library writes
+PASS confirmation, stale inputs, server geometry, source bytes, export gate
+PASS duplicate provenance and restored SQLite DXF source deduplication
+==== grafis-upgrade
+PASS opening F02a SQLite from aba17e9, entire two revisions and metadata unchanged
+==== 133-dxf_preview14
+PASS assembly selection, constraints, quantity and no double counting
+PASS DXF invalidation, confirmation, save and reopen
+PASS DXF view, scale, excluded entities, conflicting units, unchanged library
+==== 133-match14
+PASS stable span identity, preview without commit, changed edge detection
+PASS arc vs chord, actual mark coordinates, persistence and stale revision
+==== 133-layout14
+PASS Chromium sheet PDF text readback
+PASS two L shapes, overlap, replan, reopen, source unchanged
+==== 133-editor_e
+PASS invalid scratch contour remains unsaved; manual rectangle is exact and has no photo provenance
+PASS endpoint, vertex, midpoint, intersection, centre, nearest, adjustable radius/grid, ortho, Cartesian/relative/polar and angle
+PASS per-edge widths and outward direction, no cut change, undo/redo, stale-edge rejection and reopen
+PASS native U notch, circular hole, alignment mark, rejected outside cuts and DXF layer readback
+PASS mirrored duplicate keeps its guides and original stays reviewed; Arabic RTL precision and upholstery
+==== 133-photo_recovery133
+PASS restored coordinates and original from separate job; units remain px
