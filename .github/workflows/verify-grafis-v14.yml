@@ -2,7 +2,7 @@ name: Verify Farahat engineering workflow
 on:
   push:
     branches: [feature/v1.4-grafis-integration]
-    paths: ['cutting_layout.py', 'web/layout.js', 'web/editor.js', 'tests/test_layout14.py', 'tests/audit/layout14.py', 'tests/audit/photo_recovery133.py', 'library.py', 'upholstery.py', 'web/upholstery.js', 'tests/test_guides14.py', 'tests/audit/match14.py', 'dxf_import.py', 'app.py', 'web/library.js', 'tests/test_dxf_import.py', 'tests/audit/dxf*14.py', '.github/workflows/verify-grafis-v14.yml']
+    paths: ['layout_check.py', 'drawing.py', 'exports.py', 'web/cad.js', 'tests/audit/*14.py', 'tests/test_scale14.py', 'cutting_layout.py', 'web/layout.js', 'web/editor.js', 'tests/test_layout14.py', 'tests/audit/layout14.py', 'tests/audit/photo_recovery133.py', 'library.py', 'upholstery.py', 'web/upholstery.js', 'tests/test_guides14.py', 'tests/audit/match14.py', 'dxf_import.py', 'app.py', 'web/library.js', 'tests/test_dxf_import.py', 'tests/audit/dxf*14.py', '.github/workflows/verify-grafis-v14.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,3 +27,7 @@ jobs:
           python tests/audit/match14.py python
           python tests/audit/layout14.py python
           python tests/audit/photo_recovery133.py python
+          python tests/audit/guides14.py python
+          python tests/audit/initial14.py python
+          python tests/audit/tabs133.py python
+          python tests/audit/ink_ui133.py python
