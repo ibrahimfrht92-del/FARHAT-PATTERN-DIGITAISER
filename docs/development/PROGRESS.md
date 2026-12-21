@@ -181,3 +181,6 @@
 
 ### Record desktop acceptance and approved browser PWA specification before capture work
 نجح بناء 50782993208 عند 61ec822 والتثبيت والترقية وفحص SHA256. اعتمد تصحيح PWA بدل المشروع الأصلي قبل أي تنفيذ للهاتف.
+
+### C01 Audit mobile trust boundary and preview options
+مراجعة مسار الرفع والبصمة وقيود HTTPS. توثيق فقط.
