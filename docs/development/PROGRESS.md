@@ -163,3 +163,6 @@
 
 ### Packing: test concave vertex placements and retain better manual layouts
 مقارنة bb06d73 لقطعتين L بعرض 125 مم: 135 إلى 70 مم واستخدام 30.81% إلى 59.43% في حالة واحدة. نجح packing_ext و6 اختبارات و400 حالة وlayout14. لا تعميم للنتيجة.
+
+### Layouts: version-bound SQLite snapshots and backup recovery
+نجحت layout14 بعد حذف نسخة المتصفح وstudy_ext بعد استرجاع نسخة SQLite ورفض المراجعة القديمة.

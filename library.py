@@ -20,6 +20,7 @@ with transaction() as c:
     CREATE TABLE IF NOT EXISTS config (id INTEGER PRIMARY KEY,value TEXT);
     CREATE TABLE IF NOT EXISTS original (id TEXT PRIMARY KEY,value TEXT);
     CREATE TABLE IF NOT EXISTS history (id TEXT,version INTEGER,value TEXT,summary TEXT,PRIMARY KEY(id,version));
+    CREATE TABLE IF NOT EXISTS studies (id TEXT PRIMARY KEY,name TEXT,created REAL,body TEXT);
     CREATE TABLE IF NOT EXISTS seam_pairs (a TEXT,b TEXT,id TEXT PRIMARY KEY,value TEXT);
     CREATE TABLE IF NOT EXISTS dxf_sources (digest TEXT PRIMARY KEY, content BLOB NOT NULL);
     CREATE TABLE IF NOT EXISTS counts (job TEXT PRIMARY KEY, total INTEGER, checked REAL);

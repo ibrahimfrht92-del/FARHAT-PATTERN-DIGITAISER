@@ -321,7 +321,18 @@ def api(action):
         return profile
     if action=='phone': return phone(d['address'])
     if action=='duplicate': return db.duplicate(d['id'])
-    if action=='layout-study':
+    if action=='studies':
+        with db.transaction() as c:
+            return dict(items=[dict(id=i,name=n,created=t) for i,n,t in c.execute(
+                'SELECT id,name,created FROM studies ORDER BY created DESC')])
+    if action=='open-study':
+        with db.transaction() as c:
+            row=c.execute('SELECT name,body FROM studies WHERE id=?',(d['id'],)).fetchone()
+        if not row:
+            raise ValueError('Unknown study / المشروع غير موجود')
+        import json as decoder
+        return dict(name=row[0],snapshot=decoder.loads(row[1]))
+    if action in ('layout-study','save-study'):
         from cutting_layout import layout
         if not isinstance(d['refs'],list) or not 1<=len(d['refs'])<=50:
             raise ValueError('Select 1–50 patterns / اختر من ١ إلى ٥٠ اسطمبة')
@@ -332,7 +343,22 @@ def api(action):
                 raise ValueError('Changed revision. Reopen layout / تغيرت النسخة، أعد فتح الترتيب')
             check_export(a,'dxf')
             parts.append(a)
-        return layout(parts,d)
+        result=layout(parts,d)
+        if action=='save-study':
+            name=d.get('name')
+            if not isinstance(name,str) or not 0<len(name.strip())<=120:
+                raise ValueError('Enter a project name / أدخل اسم المشروع')
+            snapshot={k:d[k] for k in ('refs','width','machine','length','gap','margin','stockRings','allowances')}
+            snapshot.update(rows=result['rows'],auto=False)
+            key=uuid.uuid4().hex
+            with db.transaction() as c:
+                c.execute('BEGIN IMMEDIATE')
+                for ref in d['refs']:
+                    if c.execute('SELECT max(version) FROM history WHERE id=?',(ref['id'],)).fetchone()[0]!=ref['version']:
+                        raise ValueError('Revision changed / تغيّرت المراجعة')
+                c.execute('INSERT INTO studies VALUES (?,?,?,?)',(key,name.strip(),time.time(),db.pack(snapshot)))
+            return dict(id=key)
+        return result
     if action=='classify': return db.classify(d['refs'],d['fields'])
     if action=='change-preview': return db.change_preview(d)
     if action=='seam-pair': return db.seam_pair(d)

@@ -1,4 +1,30 @@
-function layoutStudy(){
+async function openStudies(){
+ const {items}=await api('studies')
+ const dlg=document.createElement('dialog')
+ dlg.innerHTML=`<form method="dialog"><button>${L('Close','إغلاق')}</button></form>
+ <h3>${L('Saved layouts','مشروعات الترتيب')} · ${items.length}</h3><p role="status"></p>`
+ for(const item of items){
+  const button=document.createElement('button')
+  button.textContent=item.name+' · '+new Date(item.created*1000).toLocaleString()
+  button.onclick=async()=>{
+   const study=await api('open-study',{id:item.id})
+   if(study.snapshot.refs.some(ref=>!catalogRows.some(({item})=>item.id===ref.id&&item.version===ref.version))){
+    dlg.querySelector('p').textContent=L('Piece revision changed. Start a new study.','تغيّرت مراجعة قطعة. أنشئ ترتيبًا جديدًا.')
+    return
+   }
+   catalogSelection.clear()
+   study.snapshot.refs.forEach(r=>catalogSelection.add(r.id))
+   filter()
+   dlg.close()
+   layoutStudy(study)
+  }
+  dlg.append(button,document.createElement('br'))
+ }
+ document.body.append(dlg)
+ dlg.onclose=()=>dlg.remove()
+ dlg.showModal()
+}
+function layoutStudy(project){
  const pieces=catalogRows.filter(({item})=>catalogSelection.has(item.id)).map(({item})=>item)
  if(!pieces.length)return toast(L('Select reviewed patterns','حدد اسطمبات تمت مراجعتها'))
  const refs=pieces.map(({id,version})=>({id,version}))
@@ -16,7 +42,8 @@ function layoutStudy(){
  <button id="check-place">${L('Check positions','فحص المواضع')}</button>
  <button id="undo-place" disabled>${L('Undo placement','تراجع عن الترتيب')}</button>
  <button id="redo-place" disabled>${L('Redo placement','إعادة الترتيب')}</button>
- <button id="save-place" disabled>${L('Save study locally','حفظ التجربة محليًا')}</button>
+ <label>${L('Project name','اسم المشروع')}<input id="study-name" maxlength="120" value="${esc(project?.name||pieces[0].name.slice(0,120))}"></label>
+ <button id="save-place" disabled>${L('Save new snapshot','حفظ نسخة جديدة')}</button>
  <p role="status"></p><div class="row"><div id="study-map"></div><div id="study-rows" style="max-height:40vh;overflow:auto"></div></div>`
  document.body.append(dlg)
  dlg.onclose=()=>dlg.remove()
@@ -39,7 +66,7 @@ function layoutStudy(){
   q('#study-map').replaceChildren()
   msg.textContent=L('Check after editing','افحص بعد التعديل')
  }
- dlg.oninput=invalidate
+ dlg.oninput=e=>{if(e.target.id!=='study-name')invalidate()}
  function drawRows(result){
   q('#study-rows').innerHTML=result.required.map((key,i)=>{
    const [id,no]=key.split('/'),row=result.rows.find(r=>r.key===key)
@@ -89,15 +116,20 @@ function layoutStudy(){
    q('#undo-place').disabled=cursor<=0
    q('#redo-place').disabled=cursor===snapshots.length-1
    save.disabled=false
-   save.onclick=()=>{
-    localStorage.setItem(cache,JSON.stringify(snapshot))
+   save.onclick=async()=>{
+    save.disabled=true
+    try{
+     await api('save-study',{...snapshot,name:q('#study-name').value})
+    }catch(err){msg.textContent=err.message;save.disabled=false;return}
+    try{localStorage.setItem(cache,JSON.stringify(snapshot))}catch{}
+    if(ticket!==version)return
     msg.textContent+=' · '+L('Saved for this selection and revision','حُفظ لنفس التحديد والمراجعة')
    }
   }catch(e){if(ticket===version)msg.textContent=e.message}
  }
  q('#auto-place').onclick=()=>run(true)
  q('#check-place').onclick=()=>run(false)
- const previous=JSON.parse(localStorage.getItem(cache)||'null')
+ const previous=project?.snapshot??JSON.parse(localStorage.getItem(cache)||'null')
  if(previous)restore(previous)
  else run(false,[])
 

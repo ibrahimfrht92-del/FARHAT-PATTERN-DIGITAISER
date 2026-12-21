@@ -31,9 +31,15 @@ def scenario(p):
     p.get_by_text('Overlap, spacing or bounds #1',exact=False).wait_for()
     p.locator('#auto-place').click()
     p.get_by_text('Study fits',exact=False).wait_for()
-    p.locator('#save-place').click()
+    p.locator('#study-name').fill('Bench roll')
+    with p.expect_response('**/api/save-study') as saved:
+        p.locator('#save-place').click()
+    assert saved.value.ok
+    p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('study:')).forEach(k=>localStorage.removeItem(k))")
     p.locator('dialog form button').click()
-    p.locator('#layout-study').click()
+    p.locator('#open-studies').click()
+    p.get_by_role('button',name='Bench roll',exact=False).click()
+    assert '20,20' in p.locator('#stock-rings').input_value()
     p.get_by_text('Study fits',exact=False).wait_for()
     assert p.evaluate("id=>api('get',{id})",a['id'])['paths']==[nodes]
     p.locator("dialog form button").click()

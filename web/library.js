@@ -72,6 +72,7 @@ function library(){
  <label><input type="checkbox" id="archive">${L('Archived','الأرشيف')}</label><label><input type="checkbox" id="sort">A–Z</label>
  <button onclick="showDxfPreview()">${L('DXF preview','معاينة DXF')}</button><button onclick="newManualPattern()">${L('Free drawing · New manual pattern','رسم حر · باترون يدوي جديد')}</button>${btn('export')}
  <button id="sheet-study" onclick="technicalSheet()">${L("Technical sheet","ورقة بيانات القطع")}</button>
+ <button id="open-studies" onclick="openStudies()">${L('Saved layouts','مشروعات الترتيب')}</button>
  <button id="layout-study" onclick="layoutStudy()">${L("Layout study","تجربة ترتيب")}</button>
  <button id="pair-edges" onclick="pairEdges()">${L("Match two edges","مطابقة ضلعين")}</button>
  <button id="classify" onclick="classifySelection()">${L("Edit group","تعديل المجموعة")}</button>
