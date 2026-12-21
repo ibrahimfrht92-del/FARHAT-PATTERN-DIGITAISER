@@ -193,3 +193,6 @@
 
 ### C04 Gate single automatic shot and camera controls on reported capabilities
 فحص تركيب ناجح. دقة الصورة والعدسة الفعلية تعتمد على الجهاز. ربط الحفظ في C06.
+
+### C05 Pair through fragment QR and verify desktop SHA-256 acknowledgements
+نجح فحص التركيب. وضع HTTPS يستمع على loopback للوكيل المحلي فقط. الرمز مؤقت في الذاكرة.

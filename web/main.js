@@ -107,7 +107,7 @@ function acquire(){
  shell(`<div class="cols"><section id="drop"><h2>${L('Original photographs','الصور الأصلية')}</h2><p>JPEG • PNG • TIFF &nbsp; / &nbsp; 40 MiB • 50 MP</p><label>${L('Calibration method','طريقة ضبط المقاسات')}<select id="import-method"><option value="auto">${L('Automatic · board or ordinary photo','تلقائي · لوح تصوير أو صورة عادية')}</option>${methodOptions(['aruco','free'])}<optgroup label="${L('Advanced sizing','ضبط المقاسات المتقدم')}">${methodOptions(['grid','manual','scale'])}</optgroup></select></label>
  <label>${L('Digitization','الرقمنة')}<select id="import-trace"><option value="automatic">${L('Automatic extraction','استخراج تلقائي')}</option><option value="manual" disabled>${L('Manual pixel outline','رسم فوق الصورة')}</option></select></label>
  <input id="files" type="file" accept="image/*" multiple onchange="importFiles(this.files)"><p>${L('Drop files here or select a folder','اسحب الصور هنا أو اختر مجلداً')}</p><input type="file" webkitdirectory multiple onchange="importFiles([...this.files].filter(f=>/image/.test(f.type)))"><progress id="progress" max="1"></progress><button onclick="stop=true;transfer?.abort()">${L('Cancel transfer','إلغاء النقل')}</button></section>
- <section><h2>${L('Phone upload','رفع من الهاتف')}</h2><p>${L('Trusted local Wi-Fi only • HTTP • 10 min. Enter laptop IPv4.','شبكة محلية موثوقة فقط • اتصال غير مشفر لعشر دقائق. أدخل عنوان الحاسوب.')}</p><input id="ip" placeholder="192.168.1.20"><button onclick="phone($('ip').value)">QR</button><button onclick="phone('')">${L('Revoke','إلغاء الرابط')}</button><div id="qr"></div></section></div><section><h3>${L('Capture guide','إرشادات التصوير')}</h3><p>${guide}</p>${btn('process')}</section>`)
+ <section><h2>${L('Phone upload','رفع من الهاتف')}</h2><p>${L('Trusted local Wi-Fi only • HTTP • 10 min. Enter laptop IPv4.','شبكة محلية موثوقة فقط • اتصال غير مشفر لعشر دقائق. أدخل عنوان الحاسوب.')}</p><input id="ip" placeholder="192.168.1.20"><button onclick="phone($('ip').value)">QR</button><button onclick="phone($('ip').value,true)">Farhat Capture · HTTPS</button><small>${L('Requires local TLS proxy on 8743. Revoke before switching.', 'يتطلب وكيل HTTPS محلي على 8743. ألغِ الرابط قبل التبديل.')}</small><button onclick="phone('')">${L('Revoke','إلغاء الرابط')}</button><div id="qr"></div></section></div><section><h3>${L('Capture guide','إرشادات التصوير')}</h3><p>${guide}</p>${btn('process')}</section>`)
  $('import-method').onchange=()=>{
   const select=$('import-trace')
   select.options[1].disabled=$('import-method').value!=='free'
@@ -115,7 +115,7 @@ function acquire(){
  }
  $('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();importFiles(e.dataTransfer.files)}
 }
-async function phone(address){let r=await api('phone',{address});$('qr').innerHTML=r.url?`<img width="200" src="data:image/png;base64,${r.qr}"><small>${esc(r.url)}</small>`:''}
+async function phone(address,capture=false){let r=await api('phone',{address,capture});$('qr').innerHTML=r.url?`<img width="200" src="data:image/png;base64,${r.qr}"><small>${esc(r.url)}</small>`:''}
 async function processing(){
  shell('<div id="queue"></div>')
  async function update(){

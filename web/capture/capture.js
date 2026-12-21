@@ -142,3 +142,21 @@ $('shoot').onclick=async()=>{
  }catch{tell(L('Capture or storage failed. Check space or select original file.','تعذر التصوير أو الحفظ. راجع المساحة أو اختر الملف الأصلي.'))}
  finally{busy=false;stable=0}
 }
+
+$('queue').innerHTML=`<section><input type="password" autocomplete="off" id="link" placeholder="${L('New QR link','رابط QR جديد')}"><button id="pair">${L('Pair','ربط')}</button><span id="paired"></span></section>
+<progress value="0" max="1" id="progress"></progress>`
+function pair(text){
+ try{
+  const u=new URL(text)
+  if(!isSecureContext||u.origin!==location.origin||u.pathname!=='/capture/'||!/^#[\w-]{8,64}$/.test(u.hash))throw Error()
+  key=u.hash.slice(1)
+  $('paired').textContent=L('Code loaded • 10 minutes from issue','تم إدخال الرمز • ١٠ دقائق من إنشائه')
+ }catch{key='';$('paired').textContent=L('Use a new QR link for this laptop','استخدم رابطًا جديدًا لنفس الحاسوب')}
+ $('link').value=''
+}
+$('pair').onclick=()=>pair($('link').value)
+function acceptLink(){
+ if(location.hash){pair(location.href);history.replaceState(null,'','./')}
+}
+acceptLink()
+window.addEventListener('hashchange',acceptLink)

@@ -319,7 +319,7 @@ def api(action):
         profile['name']=d['name']
         profile['identity']=identities[0]
         return profile
-    if action=='phone': return phone(d['address'])
+    if action=='phone': return phone(d['address'],d.get('capture') is True)
     if action=='duplicate': return db.duplicate(d['id'])
     if action=='studies':
         with db.transaction() as c:
@@ -554,26 +554,26 @@ def stop_mobile():
         mobile_server=None
         listener=None
 
-def phone(address):
+def phone(address,capture=False):
     global listener,token,expires,mobile_server
     if not address:
         stop_mobile()
         return {}
     ip=ipaddress.IPv4Address(address)
     if not any(ip in ipaddress.ip_network(s) for s in ['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16']): raise ValueError('Private IPv4 required')
-    if listener and listener!=address: raise ValueError('Restart to change address')
+    if listener and listener!=(address,capture): raise ValueError('Restart to change address')
     if not listener:
         from waitress import create_server
         try:
-            mobile_server=create_server(mobile,host=address,port=8732,threads=2,max_request_body_size=limit)
+            mobile_server=create_server(mobile,host='127.0.0.1' if capture else address,port=8733 if capture else 8732,threads=2,max_request_body_size=limit)
         except OSError as exc:
             raise ValueError('Mobile port unavailable. Check Wi-Fi address and port 8732 / تحقق من عنوان الشبكة والمنفذ 8732') from exc
         threading.Thread(target=mobile_server.run,daemon=True).start()
-        listener=address
+        listener=(address,capture)
     token=secrets.token_urlsafe(32)
     expires=time.time()+600
     import base64
-    url=f'http://{address}:8732/{token}/'
+    url=f'https://{address}:8743/capture/#{token}' if capture else f'http://{address}:8732/{token}/'
     buf=io.BytesIO()
     qrcode.make(url).save(buf,format='PNG')
     return dict(url=url,qr=base64.b64encode(buf.getvalue()).decode())
@@ -598,6 +598,12 @@ def capture_shell(name='index.html'):
     return send_from_directory(ASSETS/'web'/'capture',name)
 
 preview_lock=threading.Lock()
+
+@mobile.post('/capture/send')
+def capture_send():
+    if not token or time.time()>expires or not secrets.compare_digest(request.headers.get('X-Capture',''),token):
+        abort(403)
+    return upload(True)
 
 @mobile.post('/capture/inspect')
 def capture_inspect():

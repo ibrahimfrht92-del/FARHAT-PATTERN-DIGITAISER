@@ -3,17 +3,27 @@ let ar=localStorage.lang==='ar',L=(e,a)=>ar?a:e,transfer,stop=false
 function language(){localStorage.lang=ar?'en':'ar';location.reload()}
 document.documentElement.dir=ar?'rtl':'ltr'
 document.documentElement.lang=ar?'ar':'en'
-function send(file,url){
+function send(file,url,pairKey){
  return new Promise((resolve,reject)=>{
+ let expected
  const r=transfer=new XMLHttpRequest()
  r.open('POST',url);r.setRequestHeader('X-Farahat','1')
+ if(pairKey){
+  r.setRequestHeader('X-Capture',pairKey)
+  r.timeout=180000
+  r.ontimeout=()=>reject(Error('Timeout'))
+ }
  r.upload.onprogress=e=>{if($('progress'))$('progress').value=e.loaded/e.total}
  r.onerror=r.onabort=()=>reject(Error(L('Transfer stopped','توقف النقل')))
- r.onload=()=>{if(r.status!==200)return reject(Error(r.responseText));resolve(JSON.parse(r.responseText))}
+ r.onload=()=>{if(r.status!==200)return reject(Error(r.responseText));try{
+  const result=JSON.parse(r.responseText)
+  if(pairKey&&result.sha!==expected)throw Error('SHA-256')
+  resolve(result)
+ }catch(error){reject(error)}}
  file.arrayBuffer().then(b=>{
  // LAN HTTP lacks Web Crypto. Use local SHA-256 when unavailable.
  return window.crypto?.subtle?crypto.subtle.digest('SHA-256',b).then(a=>Array.from(new Uint8Array(a),n=>n.toString(16).padStart(2,'0')).join('')):digest(b)
- }).then(hash=>{r.setRequestHeader('X-Digest',hash);if(stop)reject(Error('Cancelled'));else r.send(file)}).catch(reject)
+ }).then(hash=>{expected=hash;r.setRequestHeader('X-Digest',hash);if(stop)reject(Error('Cancelled'));else r.send(file)}).catch(reject)
  })
 }
 function digest(b){
