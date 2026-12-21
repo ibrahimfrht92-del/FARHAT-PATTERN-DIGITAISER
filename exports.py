@@ -28,6 +28,13 @@ def export(a,fmt,dpi=96,*,allowance=False,marks=False):
     for k,p in a.get('lines',[]):
         if k not in ['NOTCH','STITCH','GRAIN','ALIGN'] or len(p)<2: raise ValueError('Line')
         paths.append((k,p,False))
+    if marks:
+        for mark in a.get('assembly_marks',[]):
+            if mark['mismatch']:
+                raise ValueError('Resolve mismatched seam before marking / راجع فرق الخياطة قبل تصدير العلامة')
+            x,y=mark['point']
+            label='ASSEMBLY_'+mark['pair_id'][:12]
+            paths.extend([(label,[(x-1,y),(x+1,y)],False),(label,[(x,y-1),(x,y+1)],False)])
     pts=np.vstack([p for _,p,_ in paths])
     x,y=pts.min(axis=0)-5
     w,h=pts.max(axis=0)-[x,y]+5

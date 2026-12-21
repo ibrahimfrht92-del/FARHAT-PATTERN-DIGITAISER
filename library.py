@@ -134,7 +134,7 @@ def get(key,v=None):
         if v is None and any(active_marks(c,key,a['version'])):
             a['linked_marks']=True
             a['assembly_marks']=[dict(code=pair['code'],distance=pair['distance'],edge=ref['edge'],count=ref.get('count',1),
-                                      reverse=ref['reverse'],mismatch=pair['mismatch'])
+                                      reverse=ref['reverse'],mismatch=pair['mismatch'],point=ref['point'],pair_id=pair['id'])
                                  for pair,ref in active_marks(c,key,a['version'])]
         if 'validation' not in a['metrics']: a['metrics']=evaluate(a)
         if row: a['count_check']=dict(total=row[0],checked=row[1])

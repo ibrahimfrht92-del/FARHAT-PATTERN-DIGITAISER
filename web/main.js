@@ -131,7 +131,7 @@ function links(board=false){
 }
 async function downloadFile(fmt,b){
  await chain
- let url=b?'/board/'+fmt:'/export/'+fmt+'?dpi='+$('dpi').value+selected.map(id=>'&id='+id).join('')+($('use-cut')?.checked?'&allowance=1':'')
+ let url=b?'/board/'+fmt:'/export/'+fmt+'?dpi='+$('dpi').value+selected.map(id=>'&id='+id).join('')+($('use-cut')?.checked?'&allowance=1':'')+($('use-marks')?.checked?'&marks=1':'')
  let r=await fetch(url)
  if(!r.ok)throw Error(await r.text())
  let a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=(b?'board':'pattern')+'.'+(!b&&selected.length>1?'zip':['a3','a4'].includes(fmt)?'pdf':fmt);a.click();presentFile(a)
@@ -252,6 +252,7 @@ async function review(){
 function exportsPage(){
  shell(`<section><h2>${selected.length} • ${L('Saved patterns','باترونات محفوظة')}</h2><p>${L('Check geometry before cutting. Print at 100% with fit disabled. Measure the 100 mm ruler. PNG is preview only.','راجع الحدود قبل القص. اطبع بنسبة ١٠٠٪ دون ملاءمة وقس مسطرة ١٠٠ مم. الصورة للمعاينة فقط.')}</p>
  <label><input type="checkbox" id="use-cut">${L('Use reviewed closed outer allowance as CUT. Original becomes STITCH. JSON keeps project geometry.','تصدير البدل الخارجي المغلق المراجع كحد قص والأصل كخط خياطة. يحتفظ JSON بالمشروع الأصلي.')}</label>
+ <label><input type="checkbox" id="use-marks">${L('Include matching crosses on ASSEMBLY layers (draw only)','إضافة علامات المطابقة على طبقات ASSEMBLY للرسم فقط')}</label>
  <label>PNG DPI<input type="number" id="dpi" value="96"></label><div class="row">${links()}</div></section><div class="cards">${cards(list.filter(a=>selected.includes(a.id)))}</div>`)
 }
 async function go(k,direction){

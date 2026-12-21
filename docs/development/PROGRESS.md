@@ -157,3 +157,6 @@
 
 ### Cut profiles: opt in to checked closed allowances and keep stitching separate
 نجحت حالتا قراءة DXF للبدل الكامل والمتغير ورفض الداخل والحد المفتوح. مسار البدل مشتق كمضلع ولا يغيّر الأصل.
+
+### Seam matches: opt-in paired marks on separate draw layers
+نجح اختبار موضع العلامة وفصل الطبقة ورفض عدم التطابق وrestore_chains. الربط بمعرّف مشترك والكود في ورقة البيانات وJSON.

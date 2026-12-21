@@ -28,3 +28,14 @@ class Outputs(unittest.TestCase):
         self.a['edge_allowances'].pop()
         with self.assertRaises(ValueError):
             export(self.a,'dxf',allowance=True)
+
+    def test_matching_layers(self):
+        self.a.update(offset=0,assembly_marks=[dict(mismatch=False,point=[25,0],pair_id='a'*32)])
+        self.assertEqual(len(read_ascii(export(self.a,'dxf').decode())),1)
+        cut,h,v=read_ascii(export(self.a,'dxf',marks=True).decode())
+        self.assertEqual(h['layer'],v['layer'])
+        self.assertTrue(h['layer'].startswith('ASSEMBLY_'))
+        self.assertEqual(sum(p[0] for p in h['points'])/2,25)
+        self.a['assembly_marks'][0]['mismatch']=True
+        with self.assertRaises(ValueError):
+            export(self.a,'dxf',marks=True)
