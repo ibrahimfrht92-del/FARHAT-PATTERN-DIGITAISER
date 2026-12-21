@@ -7,6 +7,7 @@ $('shoot').textContent=L('Capture','تصوير')
 $('end').textContent=L('Stop','إيقاف')
 function closeCamera(){
  generation++
+ stable=0;previous=null;tilt=null;$('quality').textContent=$('markers').textContent=$('angles').textContent='';$('auto').checked=false;$('modes').replaceChildren()
  view.srcObject?.getTracks().forEach(t=>t.stop())
  view.srcObject=null
  track=null
@@ -30,6 +31,7 @@ $('start').onclick=async()=>{
   await view.play()
   if(session!==generation)return
   const s=track.getSettings()
+ modes()
   $('info').textContent=track.label+' · '+s.width+' × '+s.height
   $('shoot').disabled=!window.ImageCapture?.prototype.takePhoto
   tell($('shoot').disabled?L('Use original file selection','اختر ملف الصورة الأصلية'):L('Preview only • check framing','معاينة فقط • راجع الإطار'))
@@ -110,3 +112,33 @@ async function check(){
  }finally{checking=false}
 }
 setInterval(check,850)
+
+$('controls').insertAdjacentHTML('beforeend',`<label><input type="checkbox" id="auto">${L('One automatic shot after stable checks (requires level and board checks)','صورة تلقائية واحدة بعد الاستقرار وفحص الميزان واللوح')}</label><section id="modes"></section>`)
+function modes(){
+ const caps=track.getCapabilities?.()||{}
+ for(const [name,title] of [['focusMode',L('Focus','تركيز')],['exposureMode',L('Exposure','تعريض')],['whiteBalanceMode',L('White balance','توازن الأبيض')]]){
+  if(!caps[name]?.length)continue
+  const field=document.createElement('select')
+  field.add(new Option(title,''))
+  for(const mode of caps[name])field.add(new Option(mode,mode))
+  field.onchange=async()=>{
+   if(!field.value)return
+   try{
+    await track.applyConstraints({advanced:[{[name]:field.value}]})
+    if(track.getSettings()[name]!==field.value)throw Error()
+    stable=0
+   }catch{field.value='';tell(L('Setting not confirmed','تعذر تأكيد الإعداد'))}
+  }
+  $('modes').append(field)
+ }
+}
+$('shoot').onclick=async()=>{
+ if(busy||!track)return
+ const camera=new ImageCapture(track), settings=track.getSettings()
+ busy=true
+ try{
+  const blob=await camera.takePhoto()
+  await retain(blob,{settings,level:tilt,preview:$('quality').textContent,markers:$('markers').textContent})
+ }catch{tell(L('Capture or storage failed. Check space or select original file.','تعذر التصوير أو الحفظ. راجع المساحة أو اختر الملف الأصلي.'))}
+ finally{busy=false;stable=0}
+}

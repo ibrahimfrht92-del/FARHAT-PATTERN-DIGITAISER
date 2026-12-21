@@ -190,3 +190,6 @@
 
 ### C03 Add opt-in transient preview checks with existing ArUco detector
 نجح فحص تركيب Python وJS. مؤشرات الإضاءة والحركة تقريبية. ظهور اللوح لا يثبت اكتمال القطعة.
+
+### C04 Gate single automatic shot and camera controls on reported capabilities
+فحص تركيب ناجح. دقة الصورة والعدسة الفعلية تعتمد على الجهاز. ربط الحفظ في C06.
