@@ -131,6 +131,7 @@ function addConstructionPoint(p){
  if(count&&pending.length===count)pending.pop()
  clearReview()
  pointRedo=[]
+ if(part.scratch)redo=[]
  pending.push(p)
  if(pending.length===1)scheduleViewport()
  editorMessage=''
@@ -156,6 +157,12 @@ async function finishConstruction(close=false){
     if(part===draft&&page==='editor'){
      if(draft.recoveryKey)localStorage.removeItem(draft.recoveryKey)
      openPart(saved)
+     if(!draft.pixelJob&&!draft.practice){
+      const blank=copy(draft)
+      delete blank.recoveryKey
+      blank.name=saved.name
+      undo.initialDraft=blank
+     }
      if(draft.plannedSize)sizeDialog(draft.plannedSize)
     }
    }catch(error){

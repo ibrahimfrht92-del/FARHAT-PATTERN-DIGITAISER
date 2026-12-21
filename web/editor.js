@@ -32,9 +32,9 @@ function setDrawingReference(file){
  drawingReference=file?URL.createObjectURL(file):null
  paint()
 }
-function openPart(a){
+function openPart(a,keepReference=false){
  suspendedEditor=null
- if(drawingReference&&!(part?.scratch&&a.origin==='manual')){
+ if(!keepReference&&drawingReference&&!(part?.scratch&&a.origin==='manual')){
   URL.revokeObjectURL(drawingReference)
   drawingReference=null
  }
@@ -283,7 +283,22 @@ function historyStep(from,to){
   if(src.length)dst.push(src.pop())
   cursorSnap=null;previewPoint=undefined;paint();updateHint();return
  }
- if(!from.length||!canEdit())return
+ if((!from.length&&!from.initialDraft)||!canEdit())return
+ if(from===undo&&!from.length&&from.initialDraft){
+  const initial=from.initialDraft,saved=part,later=redo
+  openPart(copy(initial),true)
+  tool('draft')
+  redo=[...later,{initial,saved}]
+  feedback(L('Blank drawing. Saved copy remains in Library. Redo to reopen.','رسم فارغ. النسخة المحفوظة باقية بالمكتبة. استخدم الإعادة لفتحها.'))
+  return
+ }
+ if(from===redo&&from.at(-1).initial){
+  const {initial,saved}=from.pop(),later=from
+  openPart(saved,true)
+  undo.initialDraft=initial
+  redo=later
+  return
+ }
  cancelDrawing()
  const current=part
  const next=copy(from.at(-1))
@@ -309,7 +324,7 @@ function change(fn,before=copy(part)){
  paint()
  save(before,()=>{
   undo.push(before)
-  if(undo.length>40)undo.shift()
+  if(undo.length>40){undo.shift();delete undo.initialDraft}
   redo=[]
  })
 }
