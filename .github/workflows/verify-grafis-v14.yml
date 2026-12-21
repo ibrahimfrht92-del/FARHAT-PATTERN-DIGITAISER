@@ -31,3 +31,4 @@ jobs:
           python tests/audit/initial14.py python
           python tests/audit/tabs133.py python
           python tests/audit/ink_ui133.py python
+          python tests/audit/tree14.py python
