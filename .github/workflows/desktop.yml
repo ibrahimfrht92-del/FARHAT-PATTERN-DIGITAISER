@@ -63,8 +63,10 @@ jobs:
           mkdir -p "$FARAHAT_RELEASE_SCREENSHOTS"
           (
             set -e
+            PYTHONPATH=. python tests/audit/warm133.py
+            python -m unittest discover -s tests -p test_allowance133.py
             python -u tests/run_browser.py python
-            for test in tabs133 photo_recovery133 recover133 brand133 seam133 history133 workspace133 colour133 units_a1 dimensions_a2 assisted_a3 integrity_a4 editor_bc editor_d editor_e editor_f editor_v131 viewport_v131 calibration_v131 grid_v131; do
+            for test in ink_ui133 tabs133 photo_recovery133 recover133 brand133 seam133 history133 workspace133 colour133 units_a1 dimensions_a2 assisted_a3 integrity_a4 editor_bc editor_d editor_e editor_f editor_v131 viewport_v131 calibration_v131 grid_v131; do
               python -u "tests/audit/$test.py" python
             done
           ) 2>&1 | tee evidence/desktop-ci/ci-browser.log
@@ -114,3 +116,35 @@ jobs:
         with:
           name: Farahat-Windows-failure-logs
           path: evidence/desktop-ci/ci-*.log
+
+  verify-candidate:
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Farahat-*-x64
+          path: native
+      - name: Verify downloads and package test evidence without publishing a release
+        run: |
+          set -eu
+          version=$(cat VERSION)
+          mkdir candidate
+          for platform in Linux Windows; do
+            (cd "native/Farahat-$platform-x64/releases" && sha256sum -c SHA256SUMS)
+          done
+          cp native/Farahat-Linux-x64/releases/*.deb native/Farahat-Windows-x64/releases/*.exe candidate/
+          git archive --format=zip --prefix=farahat-pattern-digitizer/ -o "candidate/farahat-pattern-digitizer-v$version-source.zip" HEAD
+          echo "$GITHUB_SHA" > native/BUILD-COMMIT.txt
+          (cd native && zip -qr "../candidate/farahat-pattern-digitizer-v$version-evidence.zip" BUILD-COMMIT.txt Farahat-*/evidence)
+          cd candidate
+          sha256sum *.exe *.deb *.zip > "SHA256SUMS-v$version.txt"
+          sha256sum -c "SHA256SUMS-v$version.txt"
+          while read -r digest filename; do echo "::notice title=SHA256::$digest  $filename"; done < "SHA256SUMS-v$version.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Farahat-V133-test-candidate
+          path: candidate/
+          compression-level: 0
+          if-no-files-found: error
