@@ -332,7 +332,18 @@ def api(action):
             raise ValueError('Unknown study / المشروع غير موجود')
         import json as decoder
         return dict(name=row[0],snapshot=decoder.loads(row[1]))
-    if action in ('layout-study','save-study'):
+    if action in ('layout-study','save-study','layout-file'):
+        if action=='layout-file':
+            from exports import render_paths
+            import json as decoder
+            fmt=d['format']
+            if fmt not in ('dxf','svg','pdf','a4','a3'):
+                raise ValueError('Format')
+            with db.transaction() as c:
+                row=c.execute('SELECT body FROM studies WHERE id=?',(d['id'],)).fetchone()
+            if not row:
+                raise ValueError('Unknown layout / مشروع غير موجود')
+            d=decoder.loads(row[0])
         from cutting_layout import layout
         if not isinstance(d['refs'],list) or not 1<=len(d['refs'])<=50:
             raise ValueError('Select 1–50 patterns / اختر من ١ إلى ٥٠ اسطمبة')
@@ -344,6 +355,14 @@ def api(action):
             check_export(a,'dxf')
             parts.append(a)
         result=layout(parts,d)
+        if action=='layout-file':
+            if not result['valid']:
+                raise ValueError('Invalid or incomplete layout / ترتيب غير صالح أو غير مكتمل')
+            paths=[('HOLE' if i else 'CUT',ring[:-1],True)
+                   for rings in result['contours'].values() for i,ring in enumerate(rings)]
+            if fmt in ('a4','a3') and d['width']*result['used']>100000000:
+                raise ValueError('Too many pages / مساحة طباعة كبيرة')
+            return attachment(render_paths(paths,fmt),'layout.'+('pdf' if fmt in ('a4','a3') else fmt))
         if action=='save-study':
             name=d.get('name')
             if not isinstance(name,str) or not 0<len(name.strip())<=120:
@@ -505,7 +524,7 @@ def download(fmt):
         check_export(a,fmt)
         if (a.get('calibration') or {}).get('units')=='px':
             return export(a,fmt),a['id']+'.json'
-        return export(a,fmt,int(request.args.get('dpi',96)),allowance=request.args.get('allowance')=='1',marks=request.args.get('marks')=='1'),a['id']+'.'+('pdf' if fmt in ('a3','a4') else fmt)
+        return export(a,fmt,int(request.args.get('dpi',96)),allowance=request.args.get('allowance')=='1',marks=request.args.get('marks')=='1',plot_units=int(request.args.get('units',40))),a['id']+'.'+('pdf' if fmt in ('a3','a4') else fmt)
     if len(ids)==1: return attachment(*single(ids[0]))
     if not 1<len(ids)<=50: abort(400)
     buf=io.BytesIO()

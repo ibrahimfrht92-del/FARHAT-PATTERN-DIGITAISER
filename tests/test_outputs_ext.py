@@ -39,3 +39,26 @@ class Outputs(unittest.TestCase):
         self.a['assembly_marks'][0]['mismatch']=True
         with self.assertRaises(ValueError):
             export(self.a,'dxf',marks=True)
+
+    def test_plot(self):
+        import re
+        for units in (20,40):
+            commands=export(self.a,'plt',allowance=True,plot_units=units).decode().strip(';').split(';')
+            self.assertEqual(commands[:2],['IN','PA'])
+            lines=[]
+            for command in commands[2:]:
+                if command.startswith('SP'):
+                    pen=int(command[2:])
+                elif command=='PU':
+                    self.assertEqual(positions[0],positions[-1])
+                    lines.append((pen,positions))
+                else:
+                    match=re.fullmatch(r'P([UD])(\d+),(\d+)',command)
+                    self.assertIsNotNone(match)
+                    if match[1]=='U':
+                        positions=[]
+                    positions.append((int(match[2])/units,int(match[3])/units))
+            self.assertEqual(pen,0)
+            self.assertEqual([pen for pen,_ in lines],[1,2])
+            for (_,pts),expected in zip(lines,[(110,60),(100,50)]):
+                self.assertEqual(tuple(max(a)-min(a) for a in zip(*pts)),expected)

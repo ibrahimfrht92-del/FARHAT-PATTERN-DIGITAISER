@@ -3,7 +3,7 @@ from drawing import render
 from vector_io import dxf_vertices,svg_path,read_ascii
 from geometry import evaluate,np,cv
 
-def export(a,fmt,dpi=96,*,allowance=False,marks=False):
+def export(a,fmt,dpi=96,*,allowance=False,marks=False,plot_units=40):
     from curves import flatten
     units=(a.get('calibration') or {}).get('units','mm')
     if units=='px' and fmt!='json':
@@ -35,6 +35,13 @@ def export(a,fmt,dpi=96,*,allowance=False,marks=False):
             x,y=mark['point']
             label='ASSEMBLY_'+mark['pair_id'][:12]
             paths.extend([(label,[(x-1,y),(x+1,y)],False),(label,[(x,y-1),(x,y+1)],False)])
+    return render_paths(paths,fmt,models,dpi,plot_units)
+
+
+def render_paths(paths,fmt,models=(),dpi=96,plot_units=40):
+    if fmt=='plt':
+        from plotter import pen_plot
+        return pen_plot(paths,plot_units)
     pts=np.vstack([p for _,p,_ in paths])
     x,y=pts.min(axis=0)-5
     w,h=pts.max(axis=0)-[x,y]+5

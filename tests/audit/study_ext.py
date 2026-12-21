@@ -16,9 +16,15 @@ with tempfile.TemporaryDirectory() as t:
     sid=post('save-study',d).json
     snapshot=post('open-study',sid).json['snapshot']
     assert snapshot['rows'][0]['x']==10
+    from vector_io import read_ascii
+    cut,=read_ascii(post('layout-file',dict(sid,format='dxf')).data.decode())
+    assert cut['closed'] and cut['layer']=='CUT' and min(x[0] for x in cut['points'])==10
+    bad=post('save-study',dict(d,auto=False)).json
+    assert post('layout-file',dict(bad,format='pdf')).status_code==400
     archive=app.db.backup()
     app.db.save(dict(id=key,name='Changed'))
     assert post('layout-study',snapshot).status_code==400
+    assert post('layout-file',dict(sid,format='svg')).status_code==400
     recover_archive(home,archive)
     assert post('open-study',sid).json['snapshot']==snapshot
     assert post('layout-study',snapshot).json['valid']

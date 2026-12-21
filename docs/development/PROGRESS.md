@@ -166,3 +166,6 @@
 
 ### Layouts: version-bound SQLite snapshots and backup recovery
 نجحت layout14 بعد حذف نسخة المتصفح وstudy_ext بعد استرجاع نسخة SQLite ورفض المراجعة القديمة.
+
+### Output: generic HPGL pen files and checked saved layout export
+اختبار parser مستقل لوحدات 20 و40 وقلمي الرسم. نجح study_ext لقراءة إحداثيات DXF ورفض ترتيب غير كامل أو متغير وlayout14. لا تأهيل جهاز. تصدير الترتيب حدود فقط.

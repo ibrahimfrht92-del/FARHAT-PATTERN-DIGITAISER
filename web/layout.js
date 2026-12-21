@@ -18,7 +18,21 @@ async function openStudies(){
    dlg.close()
    layoutStudy(study)
   }
-  dlg.append(button,document.createElement('br'))
+  const format=document.createElement('select')
+  for(const f of ['dxf','svg','pdf','a4','a3'])format.add(new Option(f.toUpperCase(),f))
+  const download=document.createElement('button')
+  download.textContent=L('Recheck and export outlines','فحص وتصدير الحدود')
+  download.onclick=async()=>{
+   const f=format.value
+   const res=await fetch('/api/layout-file',{method:'POST',headers:{'Content-Type':'application/json','X-Farahat':'1'},body:JSON.stringify({id:item.id,format:f})})
+   if(!res.ok){dlg.querySelector('p').textContent=await res.text();return}
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(await res.blob())
+   a.download='layout.'+(['a3','a4'].includes(f)?'pdf':f)
+   a.click()
+   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  }
+  dlg.append(button,format,download,document.createElement('br'))
  }
  document.body.append(dlg)
  dlg.onclose=()=>dlg.remove()
