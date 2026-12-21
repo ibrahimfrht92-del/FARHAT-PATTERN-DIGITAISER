@@ -38,7 +38,9 @@ with tempfile.TemporaryDirectory() as home, sync_playwright() as pw:
                     assert page.evaluate('[part.id,part.paths,part.metrics.width]')==prior
                     print('PASS native restart and library geometry')
             finally:
+                c.remove_listener('Page.screencastFrame',frame)
                 c.send('Page.stopScreencast')
+                c.send('Page.getFrameTree')  # Flush outstanding frame acknowledgments before detach.
                 c.detach()
                 pipe.stdin.close()
                 assert pipe.wait()==0
