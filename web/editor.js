@@ -60,7 +60,7 @@ function editor(){
  ${unitPicker()}${sizeButton(a)}
  ${a.origin==='manual'?`<details><summary>${L('Visual reference (temporary)','مرجع بصري مؤقت')}</summary>
  <input type="file" accept="image/png,image/jpeg" onchange="setDrawingReference(this.files[0])">
- <button onclick="setDrawingReference(null)">${L('Remove image','إزالة الصورة')}</button></details>`:''}
+ <label>${L("Reference opacity","شفافية الصورة الأصلية")}<input id="ref-opacity" type="range" value="45" oninput="this.nextElementSibling.textContent=this.value+'%';paint()"><output>45%</output></label><button onclick="setDrawingReference(null)">${L('Remove image','إزالة الصورة')}</button></details>`:''}
  ${a.calibration?.method==='free'&&a.source?`<label><input id="compare-photo" type="checkbox" onchange="svg.classList.toggle('compare-photo',this.checked);paint()">${L('Outline over original · hide nodes','مقارنة الحد بالأصل وإخفاء النقاط')}</label>`:''}
  <div id="metrics"></div><p id="hint" role="status"></p>
  ${a.practice?'':`<button id="review-drawing" onclick="reviewDrawing()">${L('Review pattern','مراجعة الاسطمبة')}</button>
@@ -128,7 +128,7 @@ function paint(redrawPreview=true){
  const line=(p,c,closed=true,props='')=>`<${closed?'polygon':'polyline'} points="${p.join(' ')}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke" ${props}/>`
  let html=b&&$('photo-on').checked?`<image href="${a.calibration?.method==='free'&&a.source?'/original/'+a.id+'?preview=1':'/image/'+a.job}" width="${b.width}" height="${b.height}" preserveAspectRatio="none" opacity="${$('compare-photo')?.checked?1:$('alpha').value/100}"/>`:''
  if(a.origin==='manual'&&drawingReference){
-  html=`<image href="${drawingReference}" x="0" y="0" width="160" height="120" opacity=".45" pointer-events="none"/>`
+  html=`<image href="${drawingReference}" x="0" y="0" width="160" height="120" opacity="${$("ref-opacity").value/100}" pointer-events="none"/>`
  }
  if($('mark-review')?.checked){
   for(const [x,y,r,b] of reviewGroups(a.calibration.components))html+=`<rect x="${x}" y="${y}" width="${r-x}" height="${b-y}" fill="#ffb04122" stroke="#ffad32" vector-effect="non-scaling-stroke" pointer-events="none"/>`

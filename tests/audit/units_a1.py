@@ -23,6 +23,9 @@ def drawing(page):
     page.get_by_text('Visual reference (temporary)').click()
     page.locator('.manual input[type=file]').set_input_files('tests/sample.png')
     page.locator('#cad-scene image').wait_for(state='attached')
+    page.locator('#ref-opacity').press('Home')
+    assert page.locator('#cad-scene image').get_attribute('opacity')=='0'
+    assert page.locator('#cad-scene [data-seg]').count()>=4
     page.get_by_role('button',name='Remove image').click()
     assert page.locator('#cad-scene image').count() == 0
     assert work.saved()['source'] is None

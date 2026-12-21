@@ -72,3 +72,4 @@
 - B6: photo_recovery133 restored a new job from hash-checked source and preserved draft points, unknown units. recover133 and brand133 passed.
 - A5: warm133 dark ink vs same-width neutral slot and round punch passed. Updated overlay of original JPEG and grouped review regions. Real-image edge-connected artefacts addressed provisionally; inspect dark slots and tight corners.
 - A5: real image repeat plus mixed pen/slot/hole regression. See V133-TASK-MATRIX.md. Unknown units remain blocked.
+- B3: temporary reference opacity now adjustable to zero; units_a1 verified paths remain visible and source unchanged.
